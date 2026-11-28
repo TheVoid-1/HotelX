@@ -36,7 +36,7 @@ export function CabinetAuthCard({
               >
                 HotelX Resort
               </div>
-              <div className="text-[11px] uppercase tracking-[0.16em] text-[#8B6F47] mt-0.5">
+              <div className="text-[11px] uppercase tracking-[0.16em] text-[#7A5E35] mt-0.5">
                 {t.brandSub}
               </div>
             </div>

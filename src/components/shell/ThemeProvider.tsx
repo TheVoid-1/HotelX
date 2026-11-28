@@ -24,6 +24,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const initial: ThemeMode = saved === "light" ? "light" : "dark";
     setThemeState(initial);
     document.documentElement.setAttribute("data-theme", initial);
+    return () => {
+      document.documentElement.removeAttribute("data-theme");
+    };
   }, []);
 
   const setTheme = (mode: ThemeMode) => {

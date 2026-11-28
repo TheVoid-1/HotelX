@@ -156,7 +156,10 @@ export async function PATCH(
   }
 
   await supabase.from("notifications").insert({
-    category: "booking_request",
+    category: "xizmat",
+    target_role: "resepsionist",
+    priority: "muhim",
+    action_url: "/xizmatlar",
     title: decision === "rozilik_berildi" ? "Mijoz narxga rozi bo'ldi" : "Mijoz narxni rad etdi",
     message: `${booking?.booking_code ?? sr.booking_id}: ${sr.service_name_snapshot} (${sr.proposed_price} so'm) — ${auth.customer.full_name}`,
     is_read: false,

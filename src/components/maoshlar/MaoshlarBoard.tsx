@@ -235,6 +235,9 @@ export function MaoshlarBoard() {
             : `Jarima belgilandi: ${target.full_name}`,
         message: `${formatSom(payload.amount)} — ${payload.reason}`,
         category: "maosh",
+        target_role: "all",
+        priority: "oddiy",
+        action_url: "/maoshlar",
       });
     }
 
@@ -312,6 +315,9 @@ export function MaoshlarBoard() {
         title: `Oylik maosh to'landi: ${row.staff.full_name}`,
         message: `${periodMonth} davri uchun ${formatSom(row.netSalary)} (${method === "karta" ? "Karta" : "Naqd"}) to'landi.`,
         category: "maosh",
+        target_role: "all",
+        priority: "oddiy",
+        action_url: "/maoshlar",
       });
       await supabase.from("audit_logs").insert({
         actor_name: user.fullName,

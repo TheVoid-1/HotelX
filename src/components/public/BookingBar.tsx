@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, Users, BedDouble, ArrowRight } from "lucide-react";
 import { usePublicLang } from "./PublicLangContext";
@@ -19,14 +19,29 @@ function getTodayIso(offsetDays = 0): string {
   return `${y}-${m}-${day}`;
 }
 
+function addDaysToIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return getTodayIso(days);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function BookingBar({ categories }: BookingBarProps) {
   const router = useRouter();
   const { t } = usePublicLang();
+  const baseId = useId();
 
   const [checkIn, setCheckIn] = useState(getTodayIso(1));
   const [checkOut, setCheckOut] = useState(getTodayIso(3));
   const [guests, setGuests] = useState("2");
   const [category, setCategory] = useState(categories[0] ?? "");
+
+  const handleCheckInChange = (nextCheckIn: string) => {
+    setCheckIn(nextCheckIn);
+    if (nextCheckIn && (!checkOut || checkOut <= nextCheckIn)) {
+      setCheckOut(addDaysToIso(nextCheckIn, 1));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,43 +58,55 @@ export function BookingBar({ categories }: BookingBarProps) {
       onSubmit={handleSubmit}
       className="mx-auto -mt-12 relative z-20 max-w-6xl rounded-2xl border border-[#E5DDD0] bg-white p-4 shadow-[0_20px_50px_rgba(13,27,42,0.12)] sm:p-6"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5 lg:items-end">
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E6254]">
-            <Calendar className="h-3.5 w-3.5 text-[#C5A880]" />
+          <label
+            htmlFor={`${baseId}-checkin`}
+            className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5346]"
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Kirish sanasi", "Дата заезда")}
           </label>
           <input
+            id={`${baseId}-checkin`}
             type="date"
             value={checkIn}
             min={getTodayIso(0)}
-            onChange={(e) => setCheckIn(e.target.value)}
+            onChange={(e) => handleCheckInChange(e.target.value)}
             required
-            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E6254]">
-            <Calendar className="h-3.5 w-3.5 text-[#C5A880]" />
+          <label
+            htmlFor={`${baseId}-checkout`}
+            className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5346]"
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Chiqish sanasi", "Дата выезда")}
           </label>
           <input
+            id={`${baseId}-checkout`}
             type="date"
             value={checkOut}
-            min={checkIn || getTodayIso(1)}
+            min={addDaysToIso(checkIn || getTodayIso(0), 1)}
             onChange={(e) => setCheckOut(e.target.value)}
             required
-            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E6254]">
-            <Users className="h-3.5 w-3.5 text-[#C5A880]" />
+          <label
+            htmlFor={`${baseId}-guests`}
+            className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5346]"
+          >
+            <Users className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Mehmonlar soni", "Гости")}
           </label>
           <CustomSelect
+            id={`${baseId}-guests`}
             variant="resort"
             value={guests}
             onChange={setGuests}
@@ -96,11 +123,15 @@ export function BookingBar({ categories }: BookingBarProps) {
         </div>
 
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E6254]">
-            <BedDouble className="h-3.5 w-3.5 text-[#C5A880]" />
+          <label
+            htmlFor={`${baseId}-category`}
+            className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5346]"
+          >
+            <BedDouble className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Xona toifasi", "Категория")}
           </label>
           <CustomSelect
+            id={`${baseId}-category`}
             variant="resort"
             value={category}
             onChange={setCategory}
@@ -115,7 +146,7 @@ export function BookingBar({ categories }: BookingBarProps) {
 
         <button
           type="submit"
-          className="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg bg-[#0D1B2A] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#16293E]"
+          className="col-span-2 lg:col-span-1 inline-flex h-[42px] items-center justify-center gap-2 rounded-lg bg-[#0D1B2A] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#16293E] cursor-pointer"
         >
           {t("So'rov yuborish", "Оставить заявку")}
           <ArrowRight className="h-4 w-4 text-[#C5A880]" />

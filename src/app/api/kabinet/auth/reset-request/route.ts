@@ -64,7 +64,10 @@ export async function POST(request: Request) {
       `${formattedPhone} raqamli mijoz parolni tiklash uchun yordam so'radi.`,
       300
     ),
-    category: "parol_tiklash",
+    category: "xavfsizlik",
+    target_role: "administrator",
+    priority: "muhim",
+    action_url: "/sozlamalar",
     is_read: false,
   });
 

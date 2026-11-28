@@ -147,8 +147,8 @@ export function RoomCategoryClient({ category, rooms }: RoomCategoryClientProps)
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-[#E2D6C3] bg-[#FAF8F5] p-6 sm:p-8">
-                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7B4F]">
+              <div className="lg:sticky lg:top-28 rounded-2xl border border-[#E2D6C3] bg-[#FAF8F5] p-6 sm:p-8">
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7A5E35]">
                   {t("Bazaviy tarif", "Базовый тариф")}
                 </span>
                 <div className="mt-2 text-3xl font-semibold text-[#0D1B2A]">

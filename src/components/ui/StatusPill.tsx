@@ -10,8 +10,8 @@ export type DotTone =
   | "vip";
 
 const DOT_COLORS: Record<DotTone, string> = {
-  band: "#8b7ae6",
-  bosh: "#707788",
+  band: "var(--primary)",
+  bosh: "var(--text-3)",
   success: "var(--success)",
   warning: "var(--warning)",
   danger: "var(--danger)",

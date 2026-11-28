@@ -25,7 +25,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
     <div className="bg-[#FAF8F5] py-14 text-[#0D1B2A]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
             {t("Mehmonlar uchun imkoniyatlar", "Сервисы для гостей")}
           </p>
           <h1
@@ -88,10 +88,10 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9A7B4F]">
+                    <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#664D29]">
                       {srv.category}
                     </span>
-                    <Sparkles className="h-4 w-4 text-[#C5A880]" />
+                    <Sparkles className="h-4 w-4 text-[#7A5E35]" />
                   </div>
                   <h2
                     className="mt-4 text-2xl font-semibold text-[#0D1B2A]"
@@ -111,7 +111,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
                     </span>
                   </div>
                   <Link
-                    href="/bron-sorovi"
+                    href={`/bron-sorovi?service=${encodeURIComponent(srv.name)}`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#0D1B2A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16293E]"
                   >
                     {t("So'rov", "Заказать")}

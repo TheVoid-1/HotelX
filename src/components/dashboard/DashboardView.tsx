@@ -243,25 +243,24 @@ export function DashboardView() {
           </div>
         )}
 
-        {/* 5 KPI Cards with Mini Gauges & Sparklines */}
+        {/* 5 KPI Cards (Real metrics only, no synthetic charts) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 shrink-0 [&>*:last-child]:sm:col-span-2 lg:[&>*:last-child]:col-span-1">
           <KpiCard
             label="Bugungi Sof Tushum"
             value={
               loading || !metrics ? "..." : formatCompactSom(metrics.netRevenue)
             }
+            dot="success"
+            delta={
+              metrics
+                ? `Kirim: ${formatCompactSom(metrics.totalKirim)}`
+                : undefined
+            }
             sub={
               metrics
-                ? `${metrics.occupiedCount} / ${metrics.activeRoomsCount} band`
+                ? `${metrics.occupiedCount} / ${metrics.activeRoomsCount} faol xona band`
                 : "Yuklanmoqda..."
             }
-            visual={{
-              type: "gauge",
-              percent: metrics
-                ? Math.min(100, Math.max(18, Math.round((metrics.netRevenue / 60000000) * 100)))
-                : 65,
-              tone: "warning",
-            }}
           />
 
           <KpiCard
@@ -274,22 +273,26 @@ export function DashboardView() {
             }
             visual={{
               type: "gauge",
-              percent: metrics ? Number(metrics.occupancyPct) : 10,
-              tone: "danger",
+              percent: metrics ? Number(metrics.occupancyPct) : 0,
+              tone:
+                metrics && Number(metrics.occupancyPct) >= 80
+                  ? "success"
+                  : metrics && Number(metrics.occupancyPct) >= 40
+                    ? "warning"
+                    : "danger",
             }}
           />
 
           <KpiCard
-            label="O'rtacha Narx"
+            label="O'rtacha Narx (ADR)"
             value={loading || !metrics ? "..." : formatCompactSom(metrics.adr)}
-            sub="Xona / sutka"
-            visual={{
-              type: "gauge",
-              percent: metrics
-                ? Math.min(100, Math.max(25, Math.round((metrics.adr / 8000000) * 100)))
-                : 72,
-              tone: "success",
-            }}
+            dot="info"
+            delta={
+              metrics && metrics.expectedTodayCount > 0
+                ? `${metrics.expectedTodayCount} kirish`
+                : undefined
+            }
+            sub="Xona / sutka (o'rtacha)"
           />
 
           <KpiCard
@@ -299,16 +302,17 @@ export function DashboardView() {
                 ? "..."
                 : `${metrics.readyFreeRooms.length} xona`
             }
+            dot="bosh"
+            delta={
+              metrics
+                ? `${Math.round((metrics.readyFreeRooms.length / Math.max(1, metrics.activeRoomsCount)) * 100)}%`
+                : undefined
+            }
             sub={
               metrics
                 ? `${metrics.totalRooms} xonadan tayyor`
                 : "Yuklanmoqda..."
             }
-            visual={{
-              type: "sparkline",
-              points: [18, 22, 19, 25, 21, metrics?.readyFreeRooms.length ?? 22],
-              tone: "neutral",
-            }}
           />
 
           <KpiCard
@@ -318,12 +322,15 @@ export function DashboardView() {
                 ? "..."
                 : `${metrics.cleaningQueue.length} navbatda`
             }
-            sub="Nazoratda"
-            visual={{
-              type: "sparkline",
-              points: [2, 5, 3, 6, 4, Math.max(1, metrics?.cleaningQueue.length ?? 4)],
-              tone: "danger",
-            }}
+            dot={metrics?.hasDamage ? "danger" : "warning"}
+            delta={metrics?.hasDamage ? "Zarar bor" : "Nazorat"}
+            sub={
+              metrics
+                ? metrics.cleaningQueue.length === 0
+                  ? "Barcha xonalar toza"
+                  : "Xizmat jarayonida"
+                : "Yuklanmoqda..."
+            }
           />
         </section>
 

@@ -7,11 +7,11 @@ import { formatShortUzDate, formatSom } from "@/lib/format";
 import type { PaymentItem, RoomItem, StaffMember } from "@/types/pms";
 import type { BookingWithDetails } from "./pmsData";
 
-function EqualizerBars({
-  levels,
+function ShareProgressBar({
+  percent,
   tone,
 }: {
-  levels: number[];
+  percent: number;
   tone: "warning" | "success" | "danger";
 }) {
   const activeColor =
@@ -20,20 +20,28 @@ function EqualizerBars({
       : tone === "danger"
         ? "var(--danger)"
         : "var(--success)";
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
 
   return (
-    <div className="flex items-end gap-[2.5px] h-4 shrink-0" aria-hidden="true">
-      {levels.map((lvl, idx) => (
-        <span
-          key={idx}
-          className="w-[3px] rounded-[1px]"
+    <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
+      <div
+        className="w-16 h-1.5 rounded-full overflow-hidden"
+        style={{ background: "var(--border-1)" }}
+      >
+        <div
+          className="h-full rounded-full transition-all duration-300"
           style={{
-            height: `${Math.max(3, Math.min(16, lvl))}px`,
-            background: idx >= levels.length - 5 ? activeColor : "var(--border-2)",
-            opacity: idx >= levels.length - 5 ? 0.9 : 0.7,
+            width: `${clamped}%`,
+            background: activeColor,
           }}
         />
-      ))}
+      </div>
+      <span
+        className="text-[11px] tabular-nums w-8 text-right"
+        style={{ color: "var(--text-3)" }}
+      >
+        {clamped}%
+      </span>
     </div>
   );
 }
@@ -164,13 +172,18 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
     }
   }
   const netCashbox = cashIncome + cardIncome - totalOutcome;
+  const totalInflow = cashIncome + cardIncome;
+  const cashPct = totalInflow > 0 ? (cashIncome / totalInflow) * 100 : 0;
+  const cardPct = totalInflow > 0 ? (cardIncome / totalInflow) * 100 : 0;
+  const outPct = totalInflow > 0 ? Math.min(100, (totalOutcome / totalInflow) * 100) : 0;
+  const netPct = totalInflow > 0 ? Math.max(0, Math.min(100, (netCashbox / totalInflow) * 100)) : 0;
 
   const rows = [
     {
       label: "Resepsion Kassa #1",
       amount: formatSom(cashIncome),
       tone: "warning" as const,
-      levels: [4, 6, 5, 8, 7, 10, 9, 12, 11, 14],
+      sharePct: cashPct,
       isDanger: false,
       highlight: false,
     },
@@ -178,7 +191,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Bank Terminallari",
       amount: formatSom(cardIncome),
       tone: "success" as const,
-      levels: [5, 7, 9, 6, 11, 13, 10, 14, 15, 16],
+      sharePct: cardPct,
       isDanger: false,
       highlight: false,
     },
@@ -186,7 +199,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Chiqim",
       amount: `-${formatSom(totalOutcome)}`,
       tone: "danger" as const,
-      levels: [10, 8, 12, 7, 6, 9, 5, 6, 4, 5],
+      sharePct: outPct,
       isDanger: true,
       highlight: false,
     },
@@ -194,7 +207,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Jami Sof Tushum",
       amount: formatSom(netCashbox),
       tone: "success" as const,
-      levels: [6, 8, 9, 11, 10, 12, 13, 14, 15, 16],
+      sharePct: netPct,
       isDanger: false,
       highlight: true,
     },
@@ -244,7 +257,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
             >
               {row.label}
             </span>
-            <EqualizerBars levels={row.levels} tone={row.tone} />
+            <ShareProgressBar percent={row.sharePct} tone={row.tone} />
             <span
               className="tabular-nums font-medium whitespace-nowrap text-right min-w-[110px]"
               style={{

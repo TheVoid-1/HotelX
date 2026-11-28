@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Info } from "lucide-react";
 import {
@@ -28,6 +28,13 @@ function getIsoDate(offsetDays = 0): string {
   return `${y}-${m}-${day}`;
 }
 
+function addDaysToIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return getIsoDate(days);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
 function calcNights(checkIn: string, checkOut: string): number {
   const [y1, m1, d1] = checkIn.split("-").map(Number);
   const [y2, m2, d2] = checkOut.split("-").map(Number);
@@ -44,6 +51,7 @@ export function BookingRequestClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { lang, t } = usePublicLang();
+  const baseId = useId();
 
   const categories = useMemo(
     () => Array.from(new Set(rooms.map((r) => r.category))),
@@ -51,23 +59,35 @@ export function BookingRequestClient({
   );
 
   const initialCategory = searchParams.get("category") ?? categories[0] ?? "";
+  const rawGuests = searchParams.get("guests") || "2";
+  const normalizedGuests = rawGuests === "5+" ? "5" : rawGuests;
+  const initialService = searchParams.get("service") ?? "";
+  const matchedInitialService = services.some((s) => s.name === initialService)
+    ? initialService
+    : "";
+
   const [checkIn, setCheckIn] = useState(
     searchParams.get("checkIn") || getIsoDate(1)
   );
   const [checkOut, setCheckOut] = useState(
     searchParams.get("checkOut") || getIsoDate(3)
   );
-  const [guestCount, setGuestCount] = useState(
-    searchParams.get("guests") || "2"
-  );
+  const [guestCount, setGuestCount] = useState(normalizedGuests);
   const [roomCount, setRoomCount] = useState("1");
   const [roomCategory, setRoomCategory] = useState(initialCategory);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+998 ");
   const [email, setEmail] = useState("");
   const [boardType, setBoardType] = useState<"RO" | "BB" | "HB" | "FB">("BB");
-  const [serviceInterest, setServiceInterest] = useState("");
+  const [serviceInterest, setServiceInterest] = useState(matchedInitialService);
   const [note, setNote] = useState("");
+
+  const handleCheckInChange = (nextCheckIn: string) => {
+    setCheckIn(nextCheckIn);
+    if (nextCheckIn && (!checkOut || checkOut <= nextCheckIn)) {
+      setCheckOut(addDaysToIso(nextCheckIn, 1));
+    }
+  };
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -106,10 +126,16 @@ export function BookingRequestClient({
     );
   }, [rooms, roomCategory]);
 
-  const estimatedTotal =
+  const selectedServiceObj = useMemo(
+    () => services.find((s) => s.name === serviceInterest) ?? null,
+    [services, serviceInterest]
+  );
+
+  const baseStayTotal =
     nights > 0 && selectedSampleRoom
       ? nights * selectedSampleRoom.base_price * Math.max(1, Number(roomCount) || 1)
       : 0;
+  const estimatedTotal = baseStayTotal + (selectedServiceObj?.price ?? 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,7 +237,7 @@ export function BookingRequestClient({
     <div className="bg-[#FAF8F5] py-14 text-[#0D1B2A]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
             {t("Onlayn murojaat", "Онлайн-заявка")}
           </p>
           <h1
@@ -242,39 +268,51 @@ export function BookingRequestClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-checkin`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Kirish sanasi *", "Дата заезда *")}
                 </label>
                 <input
+                  id={`${baseId}-checkin`}
                   type="date"
                   value={checkIn}
                   min={getIsoDate(0)}
-                  onChange={(e) => setCheckIn(e.target.value)}
+                  onChange={(e) => handleCheckInChange(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-checkout`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Chiqish sanasi *", "Дата выезда *")}
                 </label>
                 <input
+                  id={`${baseId}-checkout`}
                   type="date"
                   value={checkOut}
-                  min={checkIn || getIsoDate(1)}
+                  min={addDaysToIso(checkIn || getIsoDate(0), 1)}
                   onChange={(e) => setCheckOut(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-category`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Xona toifasi", "Категория номера")}
                 </label>
                 <CustomSelect
+                  id={`${baseId}-category`}
                   variant="resort"
                   value={roomCategory}
                   onChange={setRoomCategory}
@@ -287,25 +325,33 @@ export function BookingRequestClient({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-guests`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Mehmonlar soni", "Количество гостей")}
                 </label>
                 <CustomSelect
+                  id={`${baseId}-guests`}
                   variant="resort"
                   value={guestCount}
                   onChange={setGuestCount}
                   ariaLabel={t("Mehmonlar soni", "Количество гостей")}
                   options={["1", "2", "3", "4", "5", "6"].map((n) => ({
                     value: n,
-                    label: n,
+                    label: n === "5" && rawGuests === "5+" ? "5+" : n,
                   }))}
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-rooms`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Xonalar soni", "Количество номеров")}
                 </label>
                 <CustomSelect
+                  id={`${baseId}-rooms`}
                   variant="resort"
                   value={roomCount}
                   onChange={setRoomCount}
@@ -320,51 +366,67 @@ export function BookingRequestClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-fullname`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("To'liq ism-familiya *", "Полное имя *")}
                 </label>
                 <input
+                  id={`${baseId}-fullname`}
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(sanitizeGuestName(e.target.value))}
                   placeholder={t("Masalan: Azizbek Karimov", "Например: Азизбек Каримов")}
                   required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-phone`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Telefon raqami *", "Телефон *")}
                 </label>
                 <input
+                  id={`${baseId}-phone`}
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(formatUzPhoneInput(e.target.value))}
                   placeholder="+998 (90) 123-45-67"
                   required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-email`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Email (ixtiyoriy)", "Email (необязательно)")}
                 </label>
                 <input
+                  id={`${baseId}-email`}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-board`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Ovqatlanish turi", "Тип питания")}
                 </label>
                 <CustomSelect
+                  id={`${baseId}-board`}
                   variant="resort"
                   value={boardType}
                   onChange={(val) =>
@@ -383,10 +445,14 @@ export function BookingRequestClient({
 
             {services.length > 0 && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-service`}
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Qo'shimcha xizmatga qiziqish (ixtiyoriy)", "Интерес к доп. услуге (необязательно)")}
                 </label>
                 <CustomSelect
+                  id={`${baseId}-service`}
                   variant="resort"
                   value={serviceInterest}
                   onChange={setServiceInterest}
@@ -404,14 +470,18 @@ export function BookingRequestClient({
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]">
+                <label
+                  htmlFor={`${baseId}-note`}
+                  className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5C5346]"
+                >
                   {t("Qo'shimcha izoh", "Дополнительный комментарий")}
                 </label>
-                <span className="text-[11px] text-[#6E6254]">
+                <span className="text-[11px] text-[#5C5346]">
                   {note.length}/300
                 </span>
               </div>
               <textarea
+                id={`${baseId}-note`}
                 rows={3}
                 value={note}
                 onChange={(e) => setNote(limitNoteLength(e.target.value, 300))}
@@ -419,7 +489,7 @@ export function BookingRequestClient({
                   "Maxsus istaklar, kelish vaqti yoki savollaringiz...",
                   "Особые пожелания, время заезда или вопросы..."
                 )}
-                className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#C5A880]"
+                className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
               />
             </div>
 
@@ -464,19 +534,35 @@ export function BookingRequestClient({
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#6E6254]">{t("Ovqatlanish", "Питание")}</dt>
+                  <dt className="text-[#5C5346]">{t("Ovqatlanish", "Питание")}</dt>
                   <dd className="font-medium text-[#0D1B2A]">{boardType}</dd>
                 </div>
+                {selectedServiceObj && (
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#5C5346]">{t("Qo'shimcha xizmat", "Доп. услуга")}</dt>
+                    <dd className="font-medium text-[#0D1B2A] text-right">
+                      {selectedServiceObj.name} ({formatSom(selectedServiceObj.price)})
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               {estimatedTotal > 0 && (
                 <div className="mt-5 border-t border-[#EFEAE0] pt-4">
-                  <span className="block text-xs uppercase tracking-wider text-[#6E6254]">
+                  <span className="block text-xs uppercase tracking-wider text-[#5C5346]">
                     {t("Taxminiy bazaviy hisob", "Ориентировочная стоимость")}
                   </span>
                   <span className="mt-1 block text-2xl font-semibold text-[#0D1B2A]">
                     {formatSom(estimatedTotal)}
                   </span>
+                  {boardType !== "RO" && (
+                    <span className="mt-1 block text-[11px] text-[#5C5346]">
+                      {t(
+                        "Ovqatlanish narxi resepsionist tomonidan alohida tasdiqlanadi.",
+                        "Стоимость питания уточняется администратором при подтверждении."
+                      )}
+                    </span>
+                  )}
                 </div>
               )}
             </div>

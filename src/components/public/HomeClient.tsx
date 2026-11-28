@@ -184,7 +184,7 @@ export function HomeClient({
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
               {t("Turar joy toifalari", "Категории размещения")}
             </p>
             <h2
@@ -196,7 +196,7 @@ export function HomeClient({
           </div>
           <Link
             href="/xonalar-royxati"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#9A7B4F]"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#7A5E35]"
           >
             {t("Barcha xonalar", "Все номера")}
             <ArrowRight className="h-4 w-4 text-[#C5A880]" />
@@ -310,7 +310,7 @@ export function HomeClient({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
                 {t("Qo'shimcha imkoniyatlar", "Дополнительный сервис")}
               </p>
               <h2
@@ -322,7 +322,7 @@ export function HomeClient({
             </div>
             <Link
               href="/sayt-xizmatlar"
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#9A7B4F]"
+              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#7A5E35]"
             >
               {t("Barcha xizmatlar", "Все услуги")}
               <ArrowRight className="h-4 w-4 text-[#C5A880]" />
@@ -344,7 +344,7 @@ export function HomeClient({
                   className="flex flex-col justify-between rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] p-6 transition-colors hover:border-[#C5A880]"
                 >
                   <div>
-                    <span className="inline-block rounded-full bg-[#EFEAE0] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7D633E]">
+                    <span className="inline-block rounded-full bg-[#EFEAE0] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#664D29]">
                       {srv.category}
                     </span>
                     <h3
@@ -359,8 +359,8 @@ export function HomeClient({
                       {formatSom(srv.price)}
                     </span>
                     <Link
-                      href="/bron-sorovi"
-                      className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A7B4F] hover:text-[#0D1B2A]"
+                      href={`/bron-sorovi?service=${encodeURIComponent(srv.name)}`}
+                      className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7A5E35] hover:text-[#0D1B2A]"
                     >
                       {t("So'rovga qo'shish", "В заявку")}
                     </Link>
@@ -376,7 +376,7 @@ export function HomeClient({
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
               {t("Vizual sayohat", "Визуальный обзор")}
             </p>
             <h2
@@ -388,7 +388,7 @@ export function HomeClient({
           </div>
           <Link
             href="/galereya"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#9A7B4F]"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#0D1B2A] hover:text-[#7A5E35]"
           >
             {t("To'liq galereya", "Вся галерея")}
             <ArrowRight className="h-4 w-4 text-[#C5A880]" />
@@ -476,7 +476,7 @@ export function HomeClient({
       <section className="mx-auto max-w-7xl px-4 py-14 sm:py-20 sm:px-6 lg:px-8">
         <div className="grid gap-8 rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-10 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
               {t("Aloqa markazi", "Служба приема")}
             </p>
             <h2

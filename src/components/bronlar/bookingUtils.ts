@@ -133,12 +133,18 @@ export async function writeAuditLog(params: {
 export async function writeNotification(params: {
   title: string;
   message: string;
-  category: string;
+  category?: string;
+  targetRole?: string;
+  priority?: string;
+  actionUrl?: string;
 }): Promise<void> {
   await supabase.from("notifications").insert({
     title: params.title,
     message: limitNoteLength(params.message, 300),
-    category: params.category,
+    category: params.category || "veb_bron",
+    target_role: params.targetRole ?? "resepsionist",
+    priority: params.priority ?? "oddiy",
+    action_url: params.actionUrl ?? "/bronlar",
     is_read: false,
   });
 }

@@ -89,6 +89,12 @@ export function CabinetShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/"
+              className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-full border border-white/15 text-xs font-medium text-[#E6DFD3] hover:text-white hover:border-[#C5A880]/40 transition-colors shrink-0"
+            >
+              {lang === "ru" ? "На сайт" : "Saytga"}
+            </Link>
             <div className="flex items-center rounded-lg bg-[#132033] border border-[#C5A880]/25 p-0.5 text-xs font-medium">
               <button
                 type="button"
@@ -139,31 +145,35 @@ export function CabinetShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className="lg:hidden border-t border-white/10 bg-[#132033] px-2 py-1.5 flex flex-wrap items-center justify-around gap-1">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-md text-[10.5px] sm:text-xs font-medium whitespace-nowrap shrink-0 ${
-                  active ? "text-[#C5A880]" : "text-slate-300"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 lg:py-8">
         {children}
       </main>
+
+      <nav
+        aria-label={lang === "ru" ? "Мобильная навигация" : "Mobil navigatsiya"}
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#C5A880]/25 bg-[#0D1B2A]/95 backdrop-blur-md px-1 py-1.5 flex items-center justify-around"
+      >
+        {navItems.map((item) => {
+          const active = item.exact
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                active ? "text-[#C5A880]" : "text-[#D1D8E0]"
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

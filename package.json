@@ -3,9 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "node scripts/run-next.mjs dev 3030 .next",
+    "dev:3030": "node scripts/run-next.mjs dev 3030 .next",
+    "dev:3080": "node scripts/run-next.mjs dev 3080 .next-3080",
     "build": "next build",
-    "start": "next start",
+    "build:3080": "node scripts/run-next.mjs build 3080 .next-3080",
+    "start": "node scripts/run-next.mjs start 3030 .next",
+    "start:3030": "node scripts/run-next.mjs start 3030 .next",
+    "start:3080": "node scripts/run-next.mjs start 3080 .next-3080",
     "lint": "eslint"
   },
   "dependencies": {

@@ -353,7 +353,10 @@ export function SozlamalarBoard() {
     await supabase.from("notifications").insert({
       title: `Parol tiklandi: ${member.full_name}`,
       message: `${member.login} akkaunti uchun vaqtinchalik parol berildi. Kirishda yangi parol o'rnatish talab etiladi.`,
-      category: "tizim",
+      category: "xavfsizlik",
+      target_role: "administrator",
+      priority: "muhim",
+      action_url: "/sozlamalar",
     });
 
     await supabase.from("audit_logs").insert({

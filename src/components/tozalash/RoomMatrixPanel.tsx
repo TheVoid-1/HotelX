@@ -9,9 +9,9 @@ export interface RoomWithHousekeeper extends RoomItem {
 }
 
 const FLOOR_TITLES: Record<number, string> = {
-  3: "3-Qavat · Penthouselar & Villalar",
+  3: "3-Qavat · Royal Villa & Presidential Suitlar",
   2: "2-Qavat · Deluxe & Executive Suitlar",
-  1: "1-Qavat · Garden Terraces & Classic King",
+  1: "1-Qavat · Classic King & Deluxe Suitlar",
 };
 
 export const CLEANING_STATUS_META: Record<

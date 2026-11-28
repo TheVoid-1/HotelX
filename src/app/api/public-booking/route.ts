@@ -344,6 +344,9 @@ export async function POST(request: Request) {
         300
       ),
       category: "veb_bron",
+      target_role: "resepsionist",
+      priority: "shoshilinch",
+      action_url: "/bronlar",
       is_read: false,
     }),
     supabase.from("audit_logs").insert({

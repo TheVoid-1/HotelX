@@ -26,7 +26,7 @@ export default async function PublicLayout({
 
   return (
     <PublicLangProvider>
-      <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#0D1B2A]">
+      <div className="resort-theme flex min-h-screen flex-col bg-[#FAF8F5] text-[#0D1B2A]">
         <PublicHeader />
         <main className="flex-1">{children}</main>
         <PublicFooter contactsUz={contactsUz} contactsRu={contactsRu} />

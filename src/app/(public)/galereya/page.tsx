@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { usePublicLang } from "@/components/public/PublicLangContext";
@@ -32,21 +32,34 @@ export default function GalleryPage() {
 
   const activeItem = activeIndex !== null ? items[activeIndex] ?? null : null;
 
-  const showPrev = () => {
-    if (activeIndex === null) return;
-    setActiveIndex((activeIndex - 1 + items.length) % items.length);
-  };
+  const showPrev = useCallback(() => {
+    setActiveIndex((prev) =>
+      prev === null ? null : (prev - 1 + items.length) % items.length
+    );
+  }, [items.length]);
 
-  const showNext = () => {
+  const showNext = useCallback(() => {
+    setActiveIndex((prev) =>
+      prev === null ? null : (prev + 1) % items.length
+    );
+  }, [items.length]);
+
+  useEffect(() => {
     if (activeIndex === null) return;
-    setActiveIndex((activeIndex + 1) % items.length);
-  };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveIndex(null);
+      else if (e.key === "ArrowLeft") showPrev();
+      else if (e.key === "ArrowRight") showNext();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, showPrev, showNext]);
 
   return (
     <div className="bg-[#FAF8F5] py-14 text-[#0D1B2A]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
             {t("Vizual sharh", "Визуальный обзор")}
           </p>
           <h1
@@ -125,11 +138,16 @@ export default function GalleryPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1B2A]/95 p-4"
           role="dialog"
           aria-modal="true"
+          aria-label={lang === "ru" ? activeItem.titleRu : activeItem.titleUz}
+          onClick={() => setActiveIndex(null)}
         >
           <button
             type="button"
-            onClick={() => setActiveIndex(null)}
-            className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveIndex(null);
+            }}
+            className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             aria-label={t("Yopish", "Закрыть")}
           >
             <X className="h-5 w-5" />
@@ -137,14 +155,20 @@ export default function GalleryPage() {
 
           <button
             type="button"
-            onClick={showPrev}
-            className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            onClick={(e) => {
+              e.stopPropagation();
+              showPrev();
+            }}
+            className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             aria-label={t("Oldingi", "Предыдущее")}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
 
-          <div className="max-h-[85vh] max-w-4xl overflow-hidden rounded-2xl bg-[#132033]">
+          <div
+            className="max-h-[85vh] max-w-4xl overflow-hidden rounded-2xl bg-[#132033]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Image
               src={activeItem.src}
               alt={lang === "ru" ? activeItem.titleRu : activeItem.titleUz}
@@ -161,7 +185,7 @@ export default function GalleryPage() {
               >
                 {lang === "ru" ? activeItem.titleRu : activeItem.titleUz}
               </h3>
-              <p className="mt-1 text-sm text-[#B7C2CE]">
+              <p className="mt-1 text-sm text-[#D1D8E0]">
                 {lang === "ru" ? activeItem.captionRu : activeItem.captionUz}
               </p>
             </div>
@@ -169,8 +193,11 @@ export default function GalleryPage() {
 
           <button
             type="button"
-            onClick={showNext}
-            className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            onClick={(e) => {
+              e.stopPropagation();
+              showNext();
+            }}
+            className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             aria-label={t("Keyingi", "Следующее")}
           >
             <ChevronRight className="h-5 w-5" />

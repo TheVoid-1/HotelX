@@ -391,6 +391,18 @@ export function KassaWorkspace() {
         return;
       }
 
+      if (user.role === "resepsionist") {
+        const bookingObj = bookings.find((b) => b.id === targetBookingId);
+        await supabase.from("notifications").insert({
+          title: "Yangi qarz ruxsati so'rovi",
+          message: `${bookingObj?.booking_code ?? targetBookingId} broni uchun ${formatSom(debtAmount)} qarz bilan chiqish ruxsati so'raldi.`,
+          category: "moliya",
+          target_role: "administrator",
+          priority: "shoshilinch",
+          action_url: "/kassa",
+        });
+      }
+
       setDebtAmount(0);
       setDebtReason("");
       setDebtRepayDate("");
@@ -425,6 +437,22 @@ export function KassaWorkspace() {
         return;
       }
 
+      const bookingObj = bookings.find((b) => b.id === item.booking_id);
+      const statusLabel =
+        nextStatus === "tasdiqlangan"
+          ? "tasdiqlandi"
+          : nextStatus === "rad_etilgan"
+            ? "rad etildi"
+            : "yopildi";
+      await supabase.from("notifications").insert({
+        title: `Qarz ruxsati ${statusLabel}`,
+        message: `${bookingObj?.booking_code ?? item.booking_id} broni bo'yicha ${formatSom(item.debt_amount)} qarz ruxsati ${statusLabel}.${note ? ` Izoh: ${note}` : ""}`.slice(0, 300),
+        category: "moliya",
+        target_role: "resepsionist",
+        priority: "muhim",
+        action_url: "/kassa",
+      });
+
       await loadData();
     } finally {
       setSubmitting(false);
@@ -454,6 +482,18 @@ export function KassaWorkspace() {
       if (error) {
         setErrorMsg("Pul qaytarish so'rovini yuborishda xatolik.");
         return;
+      }
+
+      if (user.role === "resepsionist") {
+        const bookingObj = bookings.find((b) => b.id === targetBookingId);
+        await supabase.from("notifications").insert({
+          title: "Yangi pul qaytarish so'rovi",
+          message: `${bookingObj?.booking_code ?? targetBookingId} broni uchun ${formatSom(refundAmount)} pul qaytarish so'rovi yuborildi.`,
+          category: "moliya",
+          target_role: "administrator",
+          priority: "shoshilinch",
+          action_url: "/kassa",
+        });
       }
 
       setRefundAmount(0);
@@ -492,6 +532,18 @@ export function KassaWorkspace() {
         setErrorMsg("Qaytarish so'rovini ko'rib chiqishda xatolik.");
         return;
       }
+
+      const bookingObj = bookings.find((b) => b.id === item.booking_id);
+      const decisionLabel =
+        decision === "tasdiqlangan" ? "tasdiqlandi" : "rad etildi";
+      await supabase.from("notifications").insert({
+        title: `Pul qaytarish so'rovi ${decisionLabel}`,
+        message: `${bookingObj?.booking_code ?? item.booking_id} broni bo'yicha ${formatSom(decision === "tasdiqlangan" ? approvedAmt : item.requested_amount)} qaytarish so'rovi ${decisionLabel}.${note ? ` Izoh: ${note}` : ""}`.slice(0, 300),
+        category: "moliya",
+        target_role: "resepsionist",
+        priority: "muhim",
+        action_url: "/kassa",
+      });
 
       await loadData();
     } finally {
@@ -549,6 +601,15 @@ export function KassaWorkspace() {
           payment_id: insertedPay.id,
         })
         .eq("id", item.id);
+
+      await supabase.from("notifications").insert({
+        title: "Pul qaytarish to'lovi bajarildi",
+        message: `${bookingObj?.booking_code ?? item.booking_id} broni uchun ${formatSom(payoutAmount)} (${method === "karta" ? "Karta" : "Naqd"}) qaytarib berildi.`,
+        category: "moliya",
+        target_role: "resepsionist",
+        priority: "muhim",
+        action_url: "/kassa",
+      });
 
       await loadData();
       setActiveReceipt(insertedPay as PaymentItem);
@@ -1070,10 +1131,10 @@ export function KassaWorkspace() {
                             playTap();
                             setDirectionFilter(tab.key);
                           }}
-                          className="px-2.5 py-1.5 rounded-[6px] border text-[11px] cursor-pointer transition-colors"
+                          className="px-2.5 py-1.5 rounded-md border text-[11px] cursor-pointer transition-colors"
                           style={{
                             background: active
-                              ? "rgba(255,255,255,0.07)"
+                              ? "var(--bg-active-tab)"
                               : "var(--bg-control)",
                             borderColor: active
                               ? "var(--border-2)"
@@ -1181,7 +1242,7 @@ export function KassaWorkspace() {
                         return (
                           <tr
                             key={p.id}
-                            className="border-b transition-colors hover:bg-white/[0.02]"
+                            className="border-b transition-colors hover:bg-[var(--bg-hover)]"
                             style={{ borderColor: "var(--border-1)" }}
                           >
                             <td className="px-3 py-2.5 whitespace-nowrap">

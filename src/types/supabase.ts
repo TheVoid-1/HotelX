@@ -654,27 +654,45 @@ export type Database = {
       }
       notifications: {
         Row: {
+          action_url: string | null
           category: string
           created_at: string
           id: string
           is_read: boolean
+          is_resolved: boolean
           message: string
+          priority: string
+          resolved_at: string | null
+          resolved_by: string | null
+          target_role: string
           title: string
         }
         Insert: {
+          action_url?: string | null
           category?: string
           created_at?: string
           id?: string
           is_read?: boolean
+          is_resolved?: boolean
           message: string
+          priority?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_role?: string
           title: string
         }
         Update: {
+          action_url?: string | null
           category?: string
           created_at?: string
           id?: string
           is_read?: boolean
+          is_resolved?: boolean
           message?: string
+          priority?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_role?: string
           title?: string
         }
         Relationships: []

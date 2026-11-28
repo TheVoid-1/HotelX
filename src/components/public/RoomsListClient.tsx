@@ -38,7 +38,7 @@ export function RoomsListClient({ rooms }: RoomsListClientProps) {
     <div className="bg-[#FAF8F5] py-14 text-[#0D1B2A]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#9A7B4F]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
             {t("Turar joy katalogi", "Каталог размещения")}
           </p>
           <h1

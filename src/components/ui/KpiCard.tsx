@@ -2,8 +2,8 @@ import React from "react";
 import type { DotTone } from "./StatusPill";
 
 const DOT_COLORS: Record<DotTone, string> = {
-  band: "#8b7ae6",
-  bosh: "#707788",
+  band: "var(--primary)",
+  bosh: "var(--text-3)",
   success: "var(--success)",
   warning: "var(--warning)",
   danger: "var(--danger)",
@@ -39,7 +39,7 @@ function MiniGauge({
   percent: number;
   tone: "warning" | "danger" | "success";
 }) {
-  const clamped = Math.max(5, Math.min(100, percent));
+  const clamped = percent <= 0 ? 0 : Math.max(4, Math.min(100, percent));
   const strokeColor =
     tone === "warning"
       ? "var(--warning)"

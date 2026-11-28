@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell,
   ChevronDown,
@@ -38,6 +39,7 @@ export function Topbar({
   onSearchChange,
   onOpenMobileMenu,
 }: TopbarProps) {
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { user, logout } = useActiveRole();
   const { enabled: soundEnabled, toggleSound, playSwitch, playModal } =
@@ -101,9 +103,11 @@ export function Topbar({
 
     supabase
       .from("notifications")
-      .select("id, title, message, category, is_read, created_at")
+      .select(
+        "id, title, message, category, target_role, priority, action_url, is_read, is_resolved, resolved_at, resolved_by, created_at"
+      )
       .order("created_at", { ascending: false })
-      .limit(8)
+      .limit(25)
       .then(({ data }) => {
         if (active && data) {
           const items = data as NotificationItem[];
@@ -117,11 +121,29 @@ export function Topbar({
     };
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const visibleNotifications = useMemo(() => {
+    return notifications
+      .filter(
+        (n) =>
+          n.target_role === "all" ||
+          n.target_role === user.role ||
+          user.role === "administrator"
+      )
+      .slice(0, 8);
+  }, [notifications, user.role]);
+
+  const unreadCount = visibleNotifications.filter((n) => !n.is_read).length;
 
   const markAllRead = async () => {
+    const unreadIds = visibleNotifications
+      .filter((n) => !n.is_read)
+      .map((n) => n.id);
+    if (unreadIds.length === 0) return;
+
     setNotifications((prev) => {
-      const next = prev.map((n) => ({ ...n, is_read: true }));
+      const next = prev.map((n) =>
+        unreadIds.includes(n.id) ? { ...n, is_read: true } : n
+      );
       cachedNotifications = next;
       cachedNotificationsAt = Date.now();
       return next;
@@ -129,7 +151,28 @@ export function Topbar({
     await supabase
       .from("notifications")
       .update({ is_read: true })
-      .eq("is_read", false);
+      .in("id", unreadIds);
+  };
+
+  const handleNotificationClick = async (n: NotificationItem) => {
+    if (!n.is_read) {
+      setNotifications((prev) => {
+        const next = prev.map((item) =>
+          item.id === n.id ? { ...item, is_read: true } : item
+        );
+        cachedNotifications = next;
+        cachedNotificationsAt = Date.now();
+        return next;
+      });
+      void supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", n.id);
+    }
+    if (n.action_url) {
+      setNotifOpen(false);
+      router.push(n.action_url);
+    }
   };
 
   const handleSearchInput = (val: string) => {
@@ -265,9 +308,9 @@ export function Topbar({
               <Bell size={15} strokeWidth={1.6} />
               {unreadCount > 0 && (
                 <span
-                  className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9.5px] font-semibold flex items-center justify-center text-white border-2 tabular-nums"
+                  className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center text-white border-2 tabular-nums"
                   style={{
-                    background: "var(--primary)",
+                    background: "var(--primary-badge)",
                     borderColor: "var(--bg-topbar)",
                   }}
                 >
@@ -307,7 +350,7 @@ export function Topbar({
                   )}
                 </div>
                 <div className="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto">
-                  {notifications.length === 0 ? (
+                  {visibleNotifications.length === 0 ? (
                     <div
                       className="text-[11.5px] py-5 text-center"
                       style={{ color: "var(--text-3)" }}
@@ -315,10 +358,12 @@ export function Topbar({
                       Bildirishnomalar yo&apos;q
                     </div>
                   ) : (
-                    notifications.map((n) => (
-                      <div
+                    visibleNotifications.map((n) => (
+                      <button
                         key={n.id}
-                        className="p-2.5 rounded-[10px] border text-[11.5px] transition-colors duration-150"
+                        type="button"
+                        onClick={() => void handleNotificationClick(n)}
+                        className="w-full text-left p-2.5 rounded-[10px] border text-[11.5px] transition-colors duration-150 cursor-pointer hover:border-[var(--border-2)]"
                         style={{
                           background: n.is_read
                             ? "transparent"
@@ -326,21 +371,46 @@ export function Topbar({
                           borderColor: "var(--border-1)",
                         }}
                       >
-                        <div
-                          className="font-medium"
-                          style={{ color: "var(--text-0)" }}
-                        >
-                          {n.title}
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="font-medium truncate"
+                            style={{ color: "var(--text-0)" }}
+                          >
+                            {n.title}
+                          </span>
+                          {!n.is_read && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ background: "var(--primary)" }}
+                            />
+                          )}
                         </div>
                         <div
-                          className="text-[11px] mt-0.5"
+                          className="text-[11px] mt-0.5 line-clamp-2"
                           style={{ color: "var(--text-2)" }}
                         >
                           {n.message}
                         </div>
-                      </div>
+                      </button>
                     ))
                   )}
+                </div>
+                <div
+                  className="pt-2.5 mt-2.5 border-t"
+                  style={{ borderColor: "var(--border-1)" }}
+                >
+                  <Link
+                    href="/bildirishnomalar"
+                    onClick={() => setNotifOpen(false)}
+                    className="w-full h-8 rounded-[8px] border text-[11.5px] font-medium flex items-center justify-center transition-colors hover:border-[var(--border-2)]"
+                    style={{
+                      background: "var(--bg-control)",
+                      borderColor: "var(--border-1)",
+                      color: "var(--text-0)",
+                    }}
+                  >
+                    Barcha bildirishnomalar
+                  </Link>
                 </div>
               </div>
             )}
@@ -478,7 +548,7 @@ export function Topbar({
                       style={{
                         background:
                           theme === "dark"
-                            ? "rgba(255,255,255,0.08)"
+                            ? "var(--bg-active-tab)"
                             : "transparent",
                         color:
                           theme === "dark" ? "var(--text-0)" : "var(--text-3)",
@@ -494,7 +564,7 @@ export function Topbar({
                 <button
                   type="button"
                   onClick={toggleSound}
-                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] flex items-center justify-between cursor-pointer transition-colors duration-150 hover:bg-white/[0.04]"
+                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] flex items-center justify-between cursor-pointer transition-colors duration-150 hover:bg-[var(--bg-hover)]"
                   style={{ color: "var(--text-2)" }}
                 >
                   <span className="flex items-center gap-2">
@@ -529,7 +599,7 @@ export function Topbar({
                     setProfileOpen(false);
                     void logout();
                   }}
-                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] font-medium flex items-center gap-2 cursor-pointer transition-colors duration-150 hover:bg-white/[0.04]"
+                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] font-medium flex items-center gap-2 cursor-pointer transition-colors duration-150 hover:bg-[var(--bg-hover)]"
                   style={{ color: "var(--danger-text)" }}
                 >
                   <LogOut size={14} />

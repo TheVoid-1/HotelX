@@ -298,7 +298,10 @@ export async function POST(request: Request) {
       `${booking.booking_code}: ${service.name} (${quantity}x) buyurtma qilindi.`,
       300
     ),
-    category: "xizmat_sorovi",
+    category: "xizmat",
+    target_role: "resepsionist",
+    priority: "muhim",
+    action_url: "/xizmatlar",
     is_read: false,
   });
 

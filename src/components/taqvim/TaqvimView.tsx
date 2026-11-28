@@ -634,7 +634,7 @@ export function TaqvimView() {
                       }}
                     >
                       <span
-                        className="text-[8.5px] font-semibold uppercase truncate max-w-full"
+                        className="text-[10.5px] font-semibold uppercase truncate max-w-full"
                         style={{ color: "var(--text-3)" }}
                       >
                         {totalDays > 16 ? weekday.slice(0, 3) : weekday}
@@ -708,7 +708,7 @@ export function TaqvimView() {
                             {room.room_number}-xona
                           </div>
                           <div
-                            className="text-[9.5px] truncate"
+                            className="text-[11px] truncate"
                             style={{ color: "var(--text-3)" }}
                           >
                             {room.category}
@@ -717,42 +717,42 @@ export function TaqvimView() {
 
                         {room.operational_status === "tamirda" ? (
                           <span
-                            className="text-[8.5px] font-semibold"
+                            className="text-[10.5px] font-semibold shrink-0"
                             style={{ color: "var(--danger-text)" }}
                           >
                             Ta&apos;mirda
                           </span>
                         ) : room.operational_status === "yopilgan" ? (
                           <span
-                            className="text-[8.5px] font-semibold"
+                            className="text-[10.5px] font-semibold shrink-0"
                             style={{ color: "var(--text-3)" }}
                           >
                             Yopilgan
                           </span>
                         ) : room.cleaning_status === "zarar" ? (
                           <span
-                            className="text-[8.5px] font-semibold"
+                            className="text-[10.5px] font-semibold shrink-0"
                             style={{ color: "var(--danger-text)" }}
                           >
                             Zarar
                           </span>
                         ) : room.cleaning_status !== "toza" ? (
                           <span
-                            className="text-[8.5px] font-semibold"
+                            className="text-[10.5px] font-semibold shrink-0"
                             style={{ color: "var(--warning-text)" }}
                           >
                             Tozalash
                           </span>
                         ) : room.is_vip ? (
                           <span
-                            className="text-[9px] font-bold"
+                            className="text-[10.5px] font-bold shrink-0"
                             style={{ color: "var(--vip-text)" }}
                           >
                             VIP
                           </span>
                         ) : (
                           <span
-                            className="w-1.5 h-1.5 rounded-full"
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
                             style={{ background: "var(--success)" }}
                           />
                         )}
@@ -784,7 +784,7 @@ export function TaqvimView() {
                                   ? `${room.room_number}-xona hozir faol emas`
                                   : `${room.room_number}-xona · ${formatShortUzDate(dayIso)} uchun yangi bron`
                               }
-                              className="border-r h-full text-left transition-colors hover:bg-white/[0.025] disabled:cursor-not-allowed cursor-pointer"
+                              className="border-r h-full text-left transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed cursor-pointer"
                               style={{
                                 borderColor: "var(--border-1)",
                                 background: isToday
@@ -857,17 +857,17 @@ export function TaqvimView() {
                                 )}
                                 {item.kind === "web_pending" && (
                                   <span
-                                    className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0"
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
                                     style={{
                                       background: "rgba(98, 144, 181, 0.22)",
                                       color: "var(--info-text)",
                                     }}
                                   >
                                     <Globe size={9} />
-                                    Tasdiqlanmagan
+                                    {item.spanCols >= 2 && totalDays <= 14 ? "Tasdiqlanmagan" : null}
                                   </span>
                                 )}
-                                <span className="truncate font-semibold min-w-[40px]">
+                                <span className="truncate font-semibold">
                                   {b.guest?.full_name ?? "Mehmon"}
                                 </span>
                                 {totalDays <= 14 && item.spanCols >= 2 && (

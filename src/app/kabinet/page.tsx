@@ -156,7 +156,7 @@ export default function KabinetHomePage() {
                   </h2>
                   <Link
                     href="/kabinet/bronlarim"
-                    className="text-xs font-medium text-[#8B6F47] hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+                    className="text-xs font-medium text-[#7A5E35] hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
                   >
                     <span>{t.common.viewAll}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export default function KabinetHomePage() {
                   <div className="rounded-xl bg-[#FAF8F5] border border-[#E8E1D6] p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-mono text-[#718096]">
+                        <span className="text-xs font-mono text-[#5C5346]">
                           {featuredBooking.booking_code}
                         </span>
                         <h3 className="text-lg font-semibold text-[#0D1B2A] mt-0.5">
@@ -197,7 +197,7 @@ export default function KabinetHomePage() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                       <div>
-                        <div className="text-xs text-[#718096]">
+                        <div className="text-xs text-[#5C5346]">
                           {isRu ? "Заезд" : "Kirish"}
                         </div>
                         <div className="font-medium text-[#0D1B2A]">
@@ -205,7 +205,7 @@ export default function KabinetHomePage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-[#718096]">
+                        <div className="text-xs text-[#5C5346]">
                           {isRu ? "Выезд" : "Chiqish"}
                         </div>
                         <div className="font-medium text-[#0D1B2A]">
@@ -213,7 +213,7 @@ export default function KabinetHomePage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-[#718096]">
+                        <div className="text-xs text-[#5C5346]">
                           {isRu ? "Питание" : "Ovqatlanish"}
                         </div>
                         <div className="font-medium text-[#0D1B2A]">
@@ -321,21 +321,21 @@ export default function KabinetHomePage() {
             <div className="space-y-6">
               {ownerBookings.length > 0 ? (
                 <div className="bg-white rounded-2xl border border-[#E8E1D6] p-6 shadow-xs">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#8B6F47] font-semibold">
+                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#7A5E35] font-semibold">
                     <CreditCard className="w-4 h-4" />
                     <span>{t.nav.billing}</span>
                   </div>
                   <div className="text-2xl font-bold text-[#0D1B2A] mt-2">
                     {formatCabinetMoney(totalBalance, lang)}
                   </div>
-                  <p className="text-xs text-[#718096] mt-1">
+                  <p className="text-xs text-[#5C5346] mt-1">
                     {isRu
                       ? "Общий остаток по вашим броням (оплата на месте на ресепшн)"
                       : "Bronlaringiz bo'yicha qolgan summa (to'lov resepsionda amalga oshiriladi)"}
                   </p>
                   <Link
                     href="/kabinet/hisobim"
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D1B2A] hover:text-[#8B6F47]"
+                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D1B2A] hover:text-[#7A5E35]"
                   >
                     <span>{t.common.details}</span>
                     <ArrowRight className="w-3.5 h-3.5" />

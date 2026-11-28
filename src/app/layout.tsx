@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Inter,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/shell/ThemeProvider";
-import { RoleProvider } from "@/components/shell/RoleContext";
-import { SoundProvider } from "@/components/shell/SoundProvider";
 
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-jakarta",
 });
 
 const cormorant = Cormorant_Garamond({
@@ -36,15 +45,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="uz" data-theme="dark" suppressHydrationWarning>
+    <html lang="uz" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${cormorant.variable} ${jetbrainsMono.variable} antialiased`}
+        className={`${inter.variable} ${jakarta.variable} ${cormorant.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <ThemeProvider>
-          <SoundProvider>
-            <RoleProvider>{children}</RoleProvider>
-          </SoundProvider>
-        </ThemeProvider>
+        {children}
       </body>
     </html>
   );

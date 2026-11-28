@@ -34,6 +34,7 @@ export function PublicLangProvider({
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "uz" || saved === "ru") {
         setLangState(saved);
+        document.documentElement.lang = saved;
       }
     } catch {
       // Ignore storage access errors
@@ -42,6 +43,7 @@ export function PublicLangProvider({
 
   const setLang = useCallback((next: PublicLang) => {
     setLangState(next);
+    document.documentElement.lang = next;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
@@ -52,6 +54,7 @@ export function PublicLangProvider({
   const toggleLang = useCallback(() => {
     setLangState((prev) => {
       const next = prev === "uz" ? "ru" : "uz";
+      document.documentElement.lang = next;
       try {
         window.localStorage.setItem(STORAGE_KEY, next);
       } catch {

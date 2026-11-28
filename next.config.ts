@@ -1,11 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   compress: true,
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 80, 82, 85],
+    qualities: [75, 78, 80, 82, 85],
     minimumCacheTTL: 2678400,
   },
   experimental: {

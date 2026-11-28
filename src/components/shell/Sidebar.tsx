@@ -7,6 +7,7 @@ import {
   Archive,
   BarChart3,
   BedDouble,
+  Bell,
   BookOpenCheck,
   CalendarRange,
   History,
@@ -108,6 +109,17 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Tizim",
     items: [
+      {
+        href: "/bildirishnomalar",
+        label: "Bildirishnomalar",
+        icon: Bell,
+        roles: [
+          "administrator",
+          "resepsionist",
+          "xona_xizmatchisi",
+          "xizmat_xodimi",
+        ],
+      },
       {
         href: "/tarix",
         label: "Tarix",
@@ -243,7 +255,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                 {user.fullName}
               </div>
               <div
-                className="text-[9.5px] truncate"
+                className="text-[11px] truncate"
                 style={{ color: "var(--text-3)" }}
               >
                 {ROLE_LABELS[user.role]}
@@ -380,8 +392,11 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       {/* Mobile & Tablet slide-over drawer */}
       {mobileOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Asosiy navigatsiya"
           className="fixed inset-0 z-50 flex lg:hidden"
-          style={{ background: "rgba(5, 7, 12, 0.65)", backdropFilter: "blur(2px)" }}
+          style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
           onClick={onCloseMobile}
         >
           <div className="h-full" onClick={(e) => e.stopPropagation()}>

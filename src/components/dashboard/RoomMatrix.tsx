@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { X, CalendarDays, BedDouble, Sparkles, ArrowUpRight } from "lucide-react";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -25,7 +25,7 @@ interface RoomMatrixProps {
 
 const FLOOR_TITLES: Record<number, { title: string; rightLabel: string }> = {
   3: {
-    title: "3-Qavat · Penthouselar va Royal Villalar",
+    title: "3-Qavat · Royal Villa va Presidential Suitlar",
     rightLabel: "VIP Rezidensiya",
   },
   2: {
@@ -33,7 +33,7 @@ const FLOOR_TITLES: Record<number, { title: string; rightLabel: string }> = {
     rightLabel: "",
   },
   1: {
-    title: "1-Qavat · Garden Terraces va Classic King",
+    title: "1-Qavat · Classic King va Deluxe Suitlar",
     rightLabel: "",
   },
 };
@@ -51,6 +51,15 @@ export function RoomMatrix({
     state: RoomDisplayState;
   } | null>(null);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedRoomId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedRoomId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedRoomId]);
 
   const staffById = useMemo(
     () => new Map(staff.map((s) => [s.id, s])),
@@ -147,11 +156,11 @@ export function RoomMatrix({
         </div>
 
         {/* Interactive Legend Filter */}
-        <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <button
             type="button"
             onClick={() => toggleFilter("band")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] border transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
             style={{
               background:
                 filter === "band" ? "var(--primary-subtle)" : "transparent",
@@ -162,7 +171,7 @@ export function RoomMatrix({
           >
             <span
               className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "#8A76E0" }}
+              style={{ background: "var(--primary)" }}
             />
             <span>Band ({counts.band})</span>
           </button>
@@ -170,7 +179,7 @@ export function RoomMatrix({
           <button
             type="button"
             onClick={() => toggleFilter("bosh")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] border transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
             style={{
               background:
                 filter === "bosh" ? "var(--primary-subtle)" : "transparent",
@@ -181,7 +190,7 @@ export function RoomMatrix({
           >
             <span
               className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "#5C677A" }}
+              style={{ background: "var(--text-3)" }}
             />
             <span>Bo&apos;sh ({counts.bosh})</span>
           </button>
@@ -304,7 +313,7 @@ export function RoomMatrix({
                       </div>
 
                       <span
-                        className="text-[8.5px] leading-[1.15] truncate"
+                        className="text-[10.5px] leading-[1.2] truncate"
                         style={{ color: "var(--text-3)" }}
                       >
                         {room.category}
@@ -327,7 +336,7 @@ export function RoomMatrix({
                           style={{
                             background:
                               state.dotTone === "band"
-                                ? "#8b7ae6"
+                                ? "var(--primary)"
                                 : state.dotTone === "bosh"
                                   ? "var(--success)"
                                   : state.dotTone === "warning"
@@ -415,12 +424,15 @@ export function RoomMatrix({
       {/* Click Inspection Modal */}
       {selectedItem && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedItem.room.room_number}-xona tafsilotlari`}
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(5, 7, 12, 0.65)" }}
+          style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
           onClick={() => setSelectedRoomId(null)}
         >
           <div
-            className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-[10px] border p-4 sm:p-5 shadow-2xl"
+            className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-2xl border p-4 sm:p-5 shadow-2xl"
             style={{
               background: "var(--bg-surface)",
               borderColor: "var(--border-2)",

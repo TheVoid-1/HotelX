@@ -112,9 +112,12 @@ export default function StaffLoginPage() {
           style={{ borderColor: "var(--border-1)" }}
         >
           <div
-            className="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-[16px] text-white"
+            className="w-10 h-10 rounded-[10px] border flex items-center justify-center font-semibold text-[18px]"
             style={{
-              background: "linear-gradient(135deg, #2E1065 0%, #6D28D9 100%)",
+              background: "var(--bg-control)",
+              borderColor: "var(--border-2)",
+              color: "var(--text-0)",
+              fontFamily: "var(--font-cormorant), Georgia, serif",
             }}
           >
             H
@@ -130,7 +133,7 @@ export default function StaffLoginPage() {
               HOTELX PMS
             </div>
             <div
-              className="text-[10.5px] font-medium"
+              className="text-[11px] font-medium"
               style={{ color: "var(--text-3)" }}
             >
               Xodimlar boshqaruv tizimiga kirish
@@ -140,11 +143,12 @@ export default function StaffLoginPage() {
 
         {error && (
           <div
-            className="mb-4 px-3 py-2 rounded-[8px] border text-[11.5px] font-medium"
+            role="alert"
+            className="mb-4 px-3 py-2 rounded-[8px] border text-[12px] font-medium"
             style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              borderColor: "rgba(239, 68, 68, 0.3)",
-              color: "#ef4444",
+              background: "rgba(229, 72, 77, 0.1)",
+              borderColor: "var(--danger)",
+              color: "var(--danger-text)",
             }}
           >
             {error}

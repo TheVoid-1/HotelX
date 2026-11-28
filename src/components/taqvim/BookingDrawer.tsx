@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { X, CheckCircle2, AlertCircle, ArrowUpRight } from "lucide-react";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
@@ -37,6 +37,15 @@ export function BookingDrawer({
     type: "error" | "success";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!booking) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [booking, onClose]);
 
   if (!booking) return null;
 
@@ -116,8 +125,11 @@ export function BookingDrawer({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bron tafsilotlari"
       className="fixed inset-0 z-50 flex justify-end"
-      style={{ background: "rgba(5, 7, 12, 0.65)" }}
+      style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       <div

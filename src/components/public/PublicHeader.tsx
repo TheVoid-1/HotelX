@@ -48,7 +48,7 @@ export function PublicHeader() {
                 href={item.href}
                 className={`text-sm font-medium tracking-wide transition-colors ${
                   active
-                    ? "text-[#9A7B4F] underline decoration-[#C5A880] decoration-2 underline-offset-8"
+                    ? "text-[#7A5E35] underline decoration-[#C5A880] decoration-2 underline-offset-8"
                     : "text-[#0D1B2A]/80 hover:text-[#0D1B2A]"
                 }`}
               >
@@ -118,6 +118,7 @@ export function PublicHeader() {
             onClick={() => setMobileOpen((prev) => !prev)}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD6C7] bg-white text-[#0D1B2A]"
             aria-label={t("Menyuni ochish", "Открыть меню")}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

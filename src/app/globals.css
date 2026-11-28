@@ -11,12 +11,17 @@
   --bg-card-inner: #19191d;
   --bg-control: #202025;
   --bg-table-head: #111114;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-active-tab: rgba(255, 255, 255, 0.08);
+  --bg-badge-subtle: rgba(255, 255, 255, 0.045);
+  --bg-scrim: rgba(5, 7, 12, 0.65);
 
   --border-1: rgba(255, 255, 255, 0.07);
   --border-2: rgba(255, 255, 255, 0.13);
   --border-focus: rgba(255, 255, 255, 0.28);
 
   --primary: #8b7ae6;
+  --primary-badge: #5b46c4;
   --primary-hover: #7968d6;
   --primary-subtle: rgba(139, 122, 230, 0.10);
   --primary-border: rgba(139, 122, 230, 0.28);
@@ -55,12 +60,17 @@
   --bg-card-inner: #f4f4f6;
   --bg-control: #efeff2;
   --bg-table-head: #f8f8fa;
+  --bg-hover: rgba(23, 23, 23, 0.04);
+  --bg-active-tab: rgba(23, 23, 23, 0.07);
+  --bg-badge-subtle: rgba(23, 23, 23, 0.05);
+  --bg-scrim: rgba(15, 23, 42, 0.45);
 
   --border-1: rgba(23, 23, 23, 0.08);
   --border-2: rgba(23, 23, 23, 0.14);
   --border-focus: rgba(23, 23, 23, 0.30);
 
   --primary: #5b46c4;
+  --primary-badge: #5b46c4;
   --primary-hover: #4b37b0;
   --primary-subtle: rgba(91, 70, 196, 0.08);
   --primary-border: rgba(91, 70, 196, 0.24);
@@ -94,13 +104,25 @@
 }
 
 :root {
-  --taqvim-room-col: 132px;
+  --taqvim-room-col: 148px;
 }
 
 @media (min-width: 640px) {
   :root {
     --taqvim-room-col: 200px;
   }
+}
+
+.resort-theme {
+  color-scheme: light;
+  --border-focus: #7a5e35;
+  font-family: var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.resort-theme input,
+.resort-theme select,
+.resort-theme textarea {
+  color-scheme: light;
 }
 
 html,

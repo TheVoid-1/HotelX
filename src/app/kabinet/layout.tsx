@@ -13,7 +13,7 @@ export default function KabinetLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#0D1B2A]">
+    <div className="resort-theme min-h-screen bg-[#FAF8F5] text-[#0D1B2A]">
       <CabinetProvider>{children}</CabinetProvider>
     </div>
   );

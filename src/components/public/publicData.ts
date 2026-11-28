@@ -144,30 +144,6 @@ export function getCategoryMeta(category: string): CategoryMeta {
       ],
     };
   }
-  if (key.includes("lyuks") || key.includes("suite") || key.includes("vip")) {
-    return {
-      image: "/resort-images/luxury-amenity.jpg",
-      areaSqm: 54,
-      bedUz: "King-size karavot",
-      bedRu: "Кровать King-size",
-      descUz:
-        "Zamonaviy uslubdagi keng lyuks xona, alohida dam olish burchagi va tabiiy yorug'lik bilan.",
-      descRu:
-        "Просторный номер люкс в современном стиле с отдельной зоной отдыха и естественным освещением.",
-      inclusionsUz: [
-        "Ortopedik matras va sifatli choyshablar",
-        "Tezkor Wi-Fi va ish burchagi",
-        "Choy-qahva burchagi va seyf",
-        "Kundalik tozalash xizmati",
-      ],
-      inclusionsRu: [
-        "Ортопедический матрас и качественное белье",
-        "Высокоскоростной Wi-Fi и рабочий уголок",
-        "Чайный уголок и сейф",
-        "Ежедневная уборка номера",
-      ],
-    };
-  }
   if (key.includes("deluxe") || key.includes("garden")) {
     return {
       image: "/resort-images/room-deluxe.jpg",
@@ -189,6 +165,30 @@ export function getCategoryMeta(category: string): CategoryMeta {
         "Высокоскоростной Wi-Fi",
         "Душевая кабина и гигиенические принадлежности",
         "Круглосуточная поддержка ресепшн",
+      ],
+    };
+  }
+  if (key.includes("lyuks") || key.includes("suite") || key.includes("vip")) {
+    return {
+      image: "/resort-images/luxury-amenity.jpg",
+      areaSqm: 54,
+      bedUz: "King-size karavot",
+      bedRu: "Кровать King-size",
+      descUz:
+        "Zamonaviy uslubdagi keng lyuks xona, alohida dam olish burchagi va tabiiy yorug'lik bilan.",
+      descRu:
+        "Просторный номер люкс в современном стиле с отдельной зоной отдыха и естественным освещением.",
+      inclusionsUz: [
+        "Ortopedik matras va sifatli choyshablar",
+        "Tezkor Wi-Fi va ish burchagi",
+        "Choy-qahva burchagi va seyf",
+        "Kundalik tozalash xizmati",
+      ],
+      inclusionsRu: [
+        "Ортопедический матрас и качественное белье",
+        "Высокоскоростной Wi-Fi и рабочий уголок",
+        "Чайный уголок и сейф",
+        "Ежедневная уборка номера",
       ],
     };
   }

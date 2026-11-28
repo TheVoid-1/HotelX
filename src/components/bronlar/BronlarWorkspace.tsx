@@ -115,13 +115,15 @@ export function BronlarWorkspace() {
     fetchData();
   }, [fetchData]);
 
-  // URL parametrlarini (?yangi=1, ?kod=BR-2940) boshqarish
+  // URL parametrlarini (?yangi=1, ?kod=BR-2940, ?room=..., ?date=...) boshqarish
   const paramYangi = searchParams.get("yangi");
   const paramKod = searchParams.get("kod");
   const paramGuestId = searchParams.get("guestId");
+  const paramRoomId = searchParams.get("room");
+  const paramDate = searchParams.get("date");
 
   useEffect(() => {
-    if (paramYangi === "1" || paramGuestId) {
+    if (paramYangi === "1" || paramGuestId || paramRoomId || paramDate) {
       setSelectedBookingId(null);
       return;
     }
@@ -131,7 +133,7 @@ export function BronlarWorkspace() {
       );
       if (found) setSelectedBookingId(found.id);
     }
-  }, [paramYangi, paramKod, paramGuestId, bookings]);
+  }, [paramYangi, paramKod, paramGuestId, paramRoomId, paramDate, bookings]);
 
   const counts = useMemo(() => {
     const joylashgan = bookings.filter((b) => b.status === "joylashgan").length;
@@ -308,10 +310,10 @@ export function BronlarWorkspace() {
                         playTap();
                         setActiveTab(tab.key);
                       }}
-                      className="text-[11px] px-2.5 py-1.5 rounded-[6px] border transition-colors cursor-pointer"
+                      className="text-[11px] px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer"
                       style={{
                         background: active
-                          ? "rgba(255, 255, 255, 0.07)"
+                          ? "var(--bg-active-tab)"
                           : "var(--bg-control)",
                         borderColor: active
                           ? "var(--border-2)"
@@ -410,11 +412,19 @@ export function BronlarWorkspace() {
                       return (
                         <tr
                           key={b.id}
+                          tabIndex={0}
                           onClick={() => {
                             playTap();
                             setSelectedBookingId(b.id);
                           }}
-                          className="cursor-pointer transition-colors"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              playTap();
+                              setSelectedBookingId(b.id);
+                            }
+                          }}
+                          className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                           style={{
                             background: isSelected
                               ? "var(--primary-subtle)"
@@ -426,9 +436,9 @@ export function BronlarWorkspace() {
                             style={{ borderColor: "var(--border-1)" }}
                           >
                             <span
-                              className="font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap"
+                              className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap"
                               style={{
-                                background: "rgba(255, 255, 255, 0.035)",
+                                background: "var(--bg-badge-subtle)",
                                 borderColor: "var(--border-1)",
                                 color: "var(--text-1)",
                               }}
@@ -448,7 +458,7 @@ export function BronlarWorkspace() {
                                 {b.guest.full_name}{" "}
                                 {b.guest.is_vip && (
                                   <span
-                                    className="text-[10px]"
+                                    className="text-[11px]"
                                     style={{ color: "var(--vip-text)" }}
                                   >
                                     (VIP)
@@ -456,7 +466,7 @@ export function BronlarWorkspace() {
                                 )}
                               </span>
                               <span
-                                className="text-[10px] font-mono whitespace-nowrap"
+                                className="text-[11px] font-mono whitespace-nowrap"
                                 style={{ color: "var(--text-3)" }}
                               >
                                 {b.guest.phone}
@@ -474,7 +484,7 @@ export function BronlarWorkspace() {
                               {b.room.room_number}-xona
                             </div>
                             <div
-                              className="text-[9.5px]"
+                              className="text-[11px]"
                               style={{ color: "var(--text-3)" }}
                             >
                               {b.room.category}
@@ -503,9 +513,9 @@ export function BronlarWorkspace() {
                             style={{ borderColor: "var(--border-1)" }}
                           >
                             <span
-                              className="text-[9.5px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap"
+                              className="text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap"
                               style={{
-                                background: "rgba(255, 255, 255, 0.03)",
+                                background: "var(--bg-badge-subtle)",
                                 borderColor: "var(--border-1)",
                                 color: "var(--text-2)",
                               }}
@@ -580,6 +590,8 @@ export function BronlarWorkspace() {
               guests={guests}
               bookings={bookings}
               initialGuestId={paramGuestId}
+              initialRoomId={paramRoomId}
+              initialCheckInDate={paramDate}
               onCreated={async (newId) => {
                 await fetchData(newId);
               }}

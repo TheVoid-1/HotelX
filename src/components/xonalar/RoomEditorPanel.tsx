@@ -24,16 +24,8 @@ import {
 
 const ROOM_CATEGORIES = [
   "Classic King",
-  "Poolside King",
-  "Garden Terrace",
-  "Garden Suite",
-  "Deluxe Balcony",
   "Deluxe Suite",
   "Exec Suite",
-  "Exec Terrace",
-  "Skyline Suite",
-  "Sunset Terrace",
-  "Ocean Penthouse",
   "Royal Villa",
   "Presidential Suite",
 ];

@@ -106,12 +106,20 @@ export interface DamageCatalogItem {
   is_active: boolean;
 }
 
+export type NotificationPriority = "oddiy" | "muhim" | "shoshilinch";
+
 export interface NotificationItem {
   id: string;
   title: string;
   message: string;
   category: string;
+  target_role: string;
+  priority: NotificationPriority;
+  action_url: string | null;
   is_read: boolean;
+  is_resolved: boolean;
+  resolved_at: string | null;
+  resolved_by: string | null;
   created_at: string;
 }
 

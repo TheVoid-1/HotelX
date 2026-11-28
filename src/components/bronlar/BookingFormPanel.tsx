@@ -39,6 +39,8 @@ interface BookingFormPanelProps {
   guests: GuestItem[];
   bookings: EnrichedBooking[];
   initialGuestId?: string | null;
+  initialRoomId?: string | null;
+  initialCheckInDate?: string | null;
   onCreated: (bookingId: string) => Promise<void>;
 }
 
@@ -58,6 +60,8 @@ export function BookingFormPanel({
   guests,
   bookings,
   initialGuestId,
+  initialRoomId,
+  initialCheckInDate,
   onCreated,
 }: BookingFormPanelProps) {
   const { user } = useActiveRole();
@@ -67,9 +71,11 @@ export function BookingFormPanel({
   const [selectedGuestId, setSelectedGuestId] = useState<string>("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+998 ");
-  const [checkIn, setCheckIn] = useState(todayISO);
-  const [checkOut, setCheckOut] = useState(addDaysISO(todayISO, 3));
-  const [roomId, setRoomId] = useState("");
+  const [checkIn, setCheckIn] = useState(initialCheckInDate || todayISO);
+  const [checkOut, setCheckOut] = useState(
+    addDaysISO(initialCheckInDate || todayISO, 3)
+  );
+  const [roomId, setRoomId] = useState(initialRoomId || "");
   const [extraRooms, setExtraRooms] = useState<DraftRoomRow[]>([]);
   const [boardType, setBoardType] = useState<BoardType>("BB");
   const [totalAmount, setTotalAmount] = useState<number>(0);
@@ -83,6 +89,17 @@ export function BookingFormPanel({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Agar /taqvim yoki RoomMatrix dan ?room=...&date=... bilan kelgan bo'lsa
+  useEffect(() => {
+    if (initialCheckInDate) {
+      setCheckIn(initialCheckInDate);
+      setCheckOut(addDaysISO(initialCheckInDate, 3));
+    }
+    if (initialRoomId) {
+      setRoomId(initialRoomId);
+    }
+  }, [initialRoomId, initialCheckInDate]);
 
   // Agar /mehmonlar dan ?guestId=... bilan kelgan bo'lsa
   useEffect(() => {

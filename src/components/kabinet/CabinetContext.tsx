@@ -46,6 +46,7 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem("hotelx_cabinet_lang");
       if (saved === "uz" || saved === "ru") {
         setLangState(saved);
+        document.documentElement.lang = saved;
       }
     } catch {
       // ignore storage errors
@@ -54,6 +55,7 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = useCallback((next: CabinetLang) => {
     setLangState(next);
+    document.documentElement.lang = next;
     try {
       window.localStorage.setItem("hotelx_cabinet_lang", next);
     } catch {

@@ -377,6 +377,9 @@ export function TozalashBoard() {
         title: "Zarar qayd etildi",
         message: `${targetRoom.room_number}-xonada ${payload.damageItem.item_name} aniqlandi (${formatSom(damageAmount)}).`,
         category: "tozalash",
+        target_role: "all",
+        priority: "muhim",
+        action_url: "/tozalash",
       });
     }
 

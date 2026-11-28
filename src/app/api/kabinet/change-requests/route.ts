@@ -196,7 +196,10 @@ export async function POST(request: Request) {
       `${booking.booking_code} broni uchun mijoz ${typeLabel.toLowerCase()} yubordi.`,
       300
     ),
-    category: "ozgarish_sorovi",
+    category: "veb_bron",
+    target_role: "resepsionist",
+    priority: "shoshilinch",
+    action_url: "/bronlar",
     is_read: false,
   });
 
