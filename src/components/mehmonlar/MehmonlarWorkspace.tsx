@@ -1,0 +1,457 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { UserPlus } from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
+import { useActiveRole } from "@/components/shell/RoleContext";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
+import { supabase } from "@/lib/supabase/client";
+import { maskPassport } from "@/lib/format";
+import type { BookingItem, GuestItem, RoomItem } from "@/types/pms";
+import { getInitials } from "@/components/bronlar/bookingUtils";
+import {
+  GuestDetailPanel,
+  type GuestBookingSummary,
+} from "./GuestDetailPanel";
+
+type GuestFilter = "barchasi" | "vip" | "xonada" | "pasportsiz";
+
+export function MehmonlarWorkspace() {
+  const { user } = useActiveRole();
+  const [guests, setGuests] = useState<GuestItem[]>([]);
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [rooms, setRooms] = useState<RoomItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [filter, setFilter] = useState<GuestFilter>("barchasi");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
+  const [panelMode, setPanelMode] = useState<"detail" | "create">("detail");
+
+  const hasAccess =
+    user.role === "administrator" || user.role === "resepsionist";
+
+  const fetchData = useCallback(async (selectId?: string) => {
+    setLoadError(null);
+    const [gRes, bRes, rRes] = await Promise.all([
+      supabase.from("guests").select("*").order("created_at", { ascending: false }),
+      supabase
+        .from("bookings")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase.from("rooms").select("*").order("room_number"),
+    ]);
+
+    if (gRes.error || bRes.error || rRes.error) {
+      setLoadError("Mehmonlar bazasini yuklashda xatolik yuz berdi.");
+      setLoading(false);
+      return;
+    }
+
+    const gList = (gRes.data ?? []) as GuestItem[];
+    setGuests(gList);
+    setBookings((bRes.data ?? []) as BookingItem[]);
+    setRooms((rRes.data ?? []) as RoomItem[]);
+
+    if (selectId) {
+      setSelectedGuestId(selectId);
+      setPanelMode("detail");
+    } else if (gList.length > 0) {
+      setSelectedGuestId((prev) => prev ?? gList[0].id);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const roomMap = useMemo(
+    () => new Map(rooms.map((r) => [r.id, r])),
+    [rooms]
+  );
+
+  const bookingsByGuest = useMemo(() => {
+    const map = new Map<string, GuestBookingSummary[]>();
+    for (const b of bookings) {
+      const list = map.get(b.guest_id) ?? [];
+      list.push({ ...b, room: roomMap.get(b.room_id) });
+      map.set(b.guest_id, list);
+    }
+    return map;
+  }, [bookings, roomMap]);
+
+  const getGuestPresence = useCallback(
+    (guestId: string): { label: string; tone: DotTone; inHouse: boolean } => {
+      const list = bookingsByGuest.get(guestId) ?? [];
+      if (list.some((b) => b.status === "joylashgan")) {
+        return { label: "Hozir xonada", tone: "success", inHouse: true };
+      }
+      if (list.some((b) => b.status === "kutilmoqda")) {
+        return { label: "Kutilmoqda", tone: "warning", inHouse: false };
+      }
+      if (list.some((b) => b.status === "tasdiqlash_kutilmoqda")) {
+        return { label: "Veb-so'rov", tone: "band", inHouse: false };
+      }
+      if (list.length > 0) {
+        return { label: "Yakunlangan", tone: "bosh", inHouse: false };
+      }
+      return { label: "Yangi", tone: "info", inHouse: false };
+    },
+    [bookingsByGuest]
+  );
+
+  const stats = useMemo(() => {
+    const vipCount = guests.filter((g) => g.is_vip).length;
+    const inHouseCount = guests.filter(
+      (g) => getGuestPresence(g.id).inHouse
+    ).length;
+    const withPassportCount = guests.filter((g) => !!g.passport_serial).length;
+    const withoutPassportCount = guests.length - withPassportCount;
+    return {
+      total: guests.length,
+      vipCount,
+      inHouseCount,
+      withPassportCount,
+      withoutPassportCount,
+    };
+  }, [guests, getGuestPresence]);
+
+  const filteredGuests = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return guests.filter((g) => {
+      if (filter === "vip" && !g.is_vip) return false;
+      if (filter === "xonada" && !getGuestPresence(g.id).inHouse) return false;
+      if (filter === "pasportsiz" && g.passport_serial) return false;
+      if (!q) return true;
+      return (
+        g.full_name.toLowerCase().includes(q) ||
+        g.phone.toLowerCase().includes(q) ||
+        maskPassport(g.passport_serial).toLowerCase().includes(q)
+      );
+    });
+  }, [guests, filter, searchQuery, getGuestPresence]);
+
+  const selectedGuest = useMemo(
+    () => guests.find((g) => g.id === selectedGuestId) ?? null,
+    [guests, selectedGuestId]
+  );
+
+  const selectedGuestBookings = useMemo(
+    () => (selectedGuest ? bookingsByGuest.get(selectedGuest.id) ?? [] : []),
+    [selectedGuest, bookingsByGuest]
+  );
+
+  const FILTER_TABS: { key: GuestFilter; label: string; count: number }[] = [
+    { key: "barchasi", label: "Barchasi", count: stats.total },
+    { key: "vip", label: "VIP", count: stats.vipCount },
+    { key: "xonada", label: "Hozir xonada", count: stats.inHouseCount },
+    {
+      key: "pasportsiz",
+      label: "Pasportsiz",
+      count: stats.withoutPassportCount,
+    },
+  ];
+
+  return (
+    <AppShell
+      title="Mehmonlar Bazasi"
+      searchPlaceholder="Mehmon ismi, telefon..."
+      onSearchChange={setSearchQuery}
+    >
+      {!hasAccess ? (
+        <div className="pms-panel p-6 max-w-xl">
+          <h2
+            className="text-[15px] font-bold"
+            style={{ color: "var(--text-0)" }}
+          >
+            Kirish cheklangan
+          </h2>
+          <p className="text-[12.5px] mt-1.5" style={{ color: "var(--text-2)" }}>
+            Mehmonlar bazasi va shaxsiy pasport ma&apos;lumotlari faqat
+            Administrator va Resepsionist rollari uchun ochiq.
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 xl:h-full">
+          {/* KPI Qator */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
+            <KpiCard
+              label="Jami Mehmonlar"
+              value={stats.total}
+              sub="Ro'yxatdan o'tgan profillar"
+            />
+            <KpiCard
+              label="VIP Mehmonlar"
+              value={stats.vipCount}
+              dot="vip"
+              sub="Maxsus xizmat darajasi"
+            />
+            <KpiCard
+              label="Hozir Xonada"
+              value={stats.inHouseCount}
+              dot="success"
+              sub="Ayni paytda joylashgan"
+            />
+            <KpiCard
+              label="Pasporti Tasdiqlangan"
+              value={stats.withPassportCount}
+              dot="info"
+              sub={`${stats.withoutPassportCount} ta pasport kiritilmagan`}
+            />
+          </div>
+
+          {/* Asosiy Split Panel */}
+          <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-4 flex-1 min-h-0 xl:min-h-[500px]">
+            {/* Chap Jadval */}
+            <div className="pms-panel p-4 sm:p-5 flex flex-col gap-3 max-h-[480px] xl:max-h-none overflow-hidden">
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b shrink-0"
+                style={{ borderColor: "var(--border-1)" }}
+              >
+                <div>
+                  <h2
+                    className="text-[14.5px] font-bold"
+                    style={{ color: "var(--text-0)" }}
+                  >
+                    Mehmonlar Ro&apos;yxati
+                  </h2>
+                  <p
+                    className="text-[11px] mt-0.5"
+                    style={{ color: "var(--text-3)" }}
+                  >
+                    Pasport raqamlari xavfsizlik uchun niqoblangan · ochish
+                    auditga yoziladi
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {FILTER_TABS.map((tab) => {
+                    const active = filter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setFilter(tab.key)}
+                        className="text-[11px] px-2.5 py-1.5 rounded-[6px] border cursor-pointer"
+                        style={{
+                          background: active
+                            ? "rgba(255, 255, 255, 0.07)"
+                            : "var(--bg-control)",
+                          borderColor: active
+                            ? "var(--border-2)"
+                            : "var(--border-1)",
+                          color: active ? "var(--text-0)" : "var(--text-2)",
+                          fontWeight: active ? 600 : 500,
+                        }}
+                      >
+                        {tab.label} ({tab.count})
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setPanelMode("create")}
+                    className="btn-primary-gradient px-3 py-1.5 rounded-[6px] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
+                  >
+                    <UserPlus size={12} />
+                    <span>Yangi mehmon</span>
+                  </button>
+                </div>
+              </div>
+
+              {loadError && (
+                <div
+                  className="px-3 py-2 rounded-[6px] border text-[12px]"
+                  style={{
+                    background: "rgba(184, 97, 102, 0.1)",
+                    borderColor: "rgba(184, 97, 102, 0.3)",
+                    color: "var(--danger-text)",
+                  }}
+                >
+                  {loadError}
+                </div>
+              )}
+
+              <div className="flex-1 overflow-auto">
+                <table className="w-full border-collapse text-[11.5px]">
+                  <thead>
+                    <tr
+                      className="sticky top-0 z-10 text-left text-[10px] uppercase tracking-[0.06em]"
+                      style={{
+                        background: "var(--bg-table-head)",
+                        color: "var(--text-3)",
+                      }}
+                    >
+                      <th
+                        className="py-2.5 px-3 font-semibold border-b"
+                        style={{ borderColor: "var(--border-1)" }}
+                      >
+                        Mehmon
+                      </th>
+                      <th
+                        className="py-2.5 px-3 font-semibold border-b"
+                        style={{ borderColor: "var(--border-1)" }}
+                      >
+                        Telefon
+                      </th>
+                      <th
+                        className="py-2.5 px-3 font-semibold border-b"
+                        style={{ borderColor: "var(--border-1)" }}
+                      >
+                        Pasport (Niqoblangan)
+                      </th>
+                      <th
+                        className="py-2.5 px-3 font-semibold border-b"
+                        style={{ borderColor: "var(--border-1)" }}
+                      >
+                        Tashriflar
+                      </th>
+                      <th
+                        className="py-2.5 px-3 font-semibold border-b"
+                        style={{ borderColor: "var(--border-1)" }}
+                      >
+                        Holati
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="py-10 text-center text-[12px]"
+                          style={{ color: "var(--text-3)" }}
+                        >
+                          Mehmonlar yuklanmoqda...
+                        </td>
+                      </tr>
+                    ) : filteredGuests.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="py-10 text-center text-[12px]"
+                          style={{ color: "var(--text-3)" }}
+                        >
+                          Mehmonlar topilmadi.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredGuests.map((g) => {
+                        const isSelected =
+                          panelMode === "detail" && g.id === selectedGuestId;
+                        const guestList = bookingsByGuest.get(g.id) ?? [];
+                        const presence = getGuestPresence(g.id);
+
+                        return (
+                          <tr
+                            key={g.id}
+                            onClick={() => {
+                              setSelectedGuestId(g.id);
+                              setPanelMode("detail");
+                            }}
+                            className="cursor-pointer transition-colors"
+                            style={{
+                              background: isSelected
+                                ? "var(--primary-subtle)"
+                                : "transparent",
+                            }}
+                          >
+                            <td
+                              className="py-2.5 px-3 border-b"
+                              style={{ borderColor: "var(--border-1)" }}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <div
+                                  className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold border shrink-0"
+                                  style={{
+                                    background: "var(--bg-control)",
+                                    borderColor: g.is_vip
+                                      ? "var(--vip)"
+                                      : "var(--border-1)",
+                                    color: g.is_vip
+                                      ? "var(--vip-text)"
+                                      : "var(--text-1)",
+                                  }}
+                                >
+                                  {getInitials(g.full_name)}
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="font-semibold text-[12px]"
+                                    style={{ color: "var(--text-0)" }}
+                                  >
+                                    {g.full_name}
+                                  </span>
+                                  {g.is_vip && (
+                                    <StatusPill label="VIP" tone="vip" compact />
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td
+                              className="py-2.5 px-3 border-b font-mono text-[11px]"
+                              style={{
+                                borderColor: "var(--border-1)",
+                                color: "var(--text-1)",
+                              }}
+                            >
+                              {g.phone}
+                            </td>
+                            <td
+                              className="py-2.5 px-3 border-b font-mono text-[11px]"
+                              style={{
+                                borderColor: "var(--border-1)",
+                                color: g.passport_serial
+                                  ? "var(--text-1)"
+                                  : "var(--text-3)",
+                              }}
+                            >
+                              {maskPassport(g.passport_serial)}
+                            </td>
+                            <td
+                              className="py-2.5 px-3 border-b tabular-nums"
+                              style={{
+                                borderColor: "var(--border-1)",
+                                color: "var(--text-2)",
+                              }}
+                            >
+                              {guestList.length} ta bron
+                            </td>
+                            <td
+                              className="py-2.5 px-3 border-b"
+                              style={{ borderColor: "var(--border-1)" }}
+                            >
+                              <StatusPill
+                                label={presence.label}
+                                tone={presence.tone}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* O'ng Panel: Shaxsiy Karta yoki Yangi Mehmon */}
+            <GuestDetailPanel
+              mode={panelMode}
+              guest={selectedGuest}
+              guestBookings={selectedGuestBookings}
+              onSwitchToCreate={() => setPanelMode("create")}
+              onSaved={async (savedId) => {
+                await fetchData(savedId);
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

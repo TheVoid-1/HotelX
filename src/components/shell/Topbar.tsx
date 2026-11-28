@@ -1,0 +1,595 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { useTheme } from "./ThemeProvider";
+import { useActiveRole } from "./RoleContext";
+import { useSound } from "./SoundProvider";
+import { supabase } from "@/lib/supabase/client";
+import { ROLE_LABELS, type NotificationItem } from "@/types/pms";
+
+interface TopbarProps {
+  title: string;
+  searchPlaceholder?: string;
+  onSearchChange?: (val: string) => void;
+  onOpenMobileMenu?: () => void;
+}
+
+let cachedNotifications: NotificationItem[] | null = null;
+let cachedNotificationsAt = 0;
+const NOTIF_CACHE_TTL_MS = 20_000;
+
+export function Topbar({
+  title,
+  searchPlaceholder = "Qidirish...",
+  onSearchChange,
+  onOpenMobileMenu,
+}: TopbarProps) {
+  const { theme, setTheme } = useTheme();
+  const { user, logout } = useActiveRole();
+  const { enabled: soundEnabled, toggleSound, playSwitch, playModal } =
+    useSound();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (window.innerWidth < 768) {
+          setMobileSearchOpen(true);
+          setTimeout(() => mobileSearchInputRef.current?.focus(), 20);
+        } else {
+          searchInputRef.current?.focus();
+        }
+      } else if (e.key === "Escape") {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setMobileSearchOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const now = Date.now();
+    if (
+      cachedNotifications &&
+      now - cachedNotificationsAt < NOTIF_CACHE_TTL_MS
+    ) {
+      setNotifications(cachedNotifications);
+      return () => {
+        active = false;
+      };
+    }
+
+    supabase
+      .from("notifications")
+      .select("id, title, message, category, is_read, created_at")
+      .order("created_at", { ascending: false })
+      .limit(8)
+      .then(({ data }) => {
+        if (active && data) {
+          const items = data as NotificationItem[];
+          cachedNotifications = items;
+          cachedNotificationsAt = Date.now();
+          setNotifications(items);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const markAllRead = async () => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, is_read: true }));
+      cachedNotifications = next;
+      cachedNotificationsAt = Date.now();
+      return next;
+    });
+    await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("is_read", false);
+  };
+
+  const handleSearchInput = (val: string) => {
+    setSearchValue(val);
+    onSearchChange?.(val);
+  };
+
+  return (
+    <header
+      className="border-b shrink-0 relative z-20"
+      style={{
+        background: "var(--bg-topbar)",
+        borderColor: "var(--border-1)",
+      }}
+    >
+      <div className="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* Left: Mobile menu + Single-line Title */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer shrink-0 transition-colors duration-150"
+              style={{
+                background: "var(--bg-control)",
+                borderColor: "var(--border-1)",
+                color: "var(--text-1)",
+              }}
+              aria-label="Menyuni ochish"
+            >
+              <Menu size={16} />
+            </button>
+          )}
+          <h1
+            className="text-[15.5px] sm:text-[16.5px] font-medium tracking-[-0.01em] whitespace-nowrap truncate"
+            style={{ color: "var(--text-0)" }}
+          >
+            {title}
+          </h1>
+          <span
+            className="hidden sm:inline-block w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ background: "var(--success)" }}
+            title={user.shiftLabel}
+          />
+        </div>
+
+        {/* Right: 4 clean controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* 1. Search */}
+          <div
+            className="hidden md:flex items-center justify-between w-[200px] lg:w-[235px] h-9 px-3 rounded-[10px] border transition-colors duration-150 focus-within:border-[var(--border-focus)]"
+            style={{
+              background: "var(--bg-control)",
+              borderColor: "var(--border-1)",
+            }}
+          >
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <Search
+                size={14}
+                strokeWidth={1.5}
+                className="shrink-0"
+                style={{ color: "var(--text-3)" }}
+              />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchValue}
+                placeholder={searchPlaceholder}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                className="bg-transparent border-none outline-none text-[12.5px] w-full min-w-0"
+                style={{ color: "var(--text-0)" }}
+              />
+            </div>
+            <kbd
+              className="hidden xl:inline-flex items-center text-[10px] font-normal px-1.5 py-0.5 rounded-[5px] border ml-1.5 shrink-0"
+              style={{
+                background: "var(--bg-surface)",
+                borderColor: "var(--border-1)",
+                color: "var(--text-3)",
+              }}
+            >
+              Ctrl K
+            </kbd>
+          </div>
+
+          {onSearchChange && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setTimeout(() => mobileSearchInputRef.current?.focus(), 20);
+                  }
+                  return next;
+                });
+              }}
+              className="md:hidden w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer shrink-0 transition-colors duration-150"
+              style={{
+                background: mobileSearchOpen
+                  ? "var(--primary-subtle)"
+                  : "var(--bg-control)",
+                borderColor: mobileSearchOpen
+                  ? "var(--primary-border)"
+                  : "var(--border-1)",
+                color: mobileSearchOpen ? "var(--text-0)" : "var(--text-2)",
+              }}
+              aria-label="Qidirish"
+            >
+              {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
+            </button>
+          )}
+
+          {/* 2. Notifications Bell */}
+          <div ref={notifRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playModal(!notifOpen);
+                setNotifOpen((prev) => !prev);
+                setProfileOpen(false);
+              }}
+              className="relative w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer transition-colors duration-150 hover:border-[var(--border-2)]"
+              style={{
+                background: notifOpen
+                  ? "var(--bg-surface)"
+                  : "var(--bg-control)",
+                borderColor: notifOpen ? "var(--border-2)" : "var(--border-1)",
+                color: "var(--text-2)",
+              }}
+              aria-label="Bildirishnomalar"
+            >
+              <Bell size={15} strokeWidth={1.6} />
+              {unreadCount > 0 && (
+                <span
+                  className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9.5px] font-semibold flex items-center justify-center text-white border-2 tabular-nums"
+                  style={{
+                    background: "var(--primary)",
+                    borderColor: "var(--bg-topbar)",
+                  }}
+                >
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div
+                className="pms-popover-in fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-[320px] rounded-[14px] border p-3.5 z-50"
+                style={{
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-2)",
+                  boxShadow: "var(--shadow-popover)",
+                }}
+              >
+                <div
+                  className="flex items-center justify-between pb-2.5 mb-2.5 border-b gap-2"
+                  style={{ borderColor: "var(--border-1)" }}
+                >
+                  <span
+                    className="text-[12.5px] font-medium"
+                    style={{ color: "var(--text-0)" }}
+                  >
+                    Bildirishnomalar ({unreadCount})
+                  </span>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllRead}
+                      className="text-[11px] cursor-pointer text-right transition-opacity hover:opacity-80"
+                      style={{ color: "var(--primary)" }}
+                    >
+                      Barchasini o&apos;qish
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div
+                      className="text-[11.5px] py-5 text-center"
+                      style={{ color: "var(--text-3)" }}
+                    >
+                      Bildirishnomalar yo&apos;q
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className="p-2.5 rounded-[10px] border text-[11.5px] transition-colors duration-150"
+                        style={{
+                          background: n.is_read
+                            ? "transparent"
+                            : "var(--bg-card-inner)",
+                          borderColor: "var(--border-1)",
+                        }}
+                      >
+                        <div
+                          className="font-medium"
+                          style={{ color: "var(--text-0)" }}
+                        >
+                          {n.title}
+                        </div>
+                        <div
+                          className="text-[11px] mt-0.5"
+                          style={{ color: "var(--text-2)" }}
+                        >
+                          {n.message}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Profile Dropdown (contains Theme, Sound, Shift & Logout) */}
+          <div ref={profileRef} className="relative hidden sm:block shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playModal(!profileOpen);
+                setProfileOpen((prev) => !prev);
+                setNotifOpen(false);
+              }}
+              className="h-9 flex items-center gap-2 pl-1.5 pr-2.5 rounded-[10px] border cursor-pointer transition-colors duration-150 hover:border-[var(--border-2)]"
+              style={{
+                background: profileOpen
+                  ? "var(--bg-surface)"
+                  : "var(--bg-control)",
+                borderColor: profileOpen
+                  ? "var(--border-2)"
+                  : "var(--border-1)",
+              }}
+              aria-expanded={profileOpen}
+            >
+              <div
+                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border shrink-0"
+                style={{
+                  background: "var(--primary-subtle)",
+                  borderColor: "var(--primary-border)",
+                  color: "var(--text-0)",
+                }}
+              >
+                {user.initials}
+              </div>
+              <span
+                className="hidden md:inline text-[12px] font-medium whitespace-nowrap"
+                style={{ color: "var(--text-0)" }}
+              >
+                {user.fullName}
+              </span>
+              <ChevronDown
+                size={13}
+                className="transition-transform duration-200"
+                style={{
+                  color: "var(--text-3)",
+                  transform: profileOpen ? "rotate(180deg)" : "rotate(0deg)",
+                }}
+              />
+            </button>
+
+            {profileOpen && (
+              <div
+                className="pms-popover-in absolute right-0 mt-2 w-[256px] rounded-[14px] border p-2 z-50 flex flex-col gap-1.5"
+                style={{
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-2)",
+                  boxShadow: "var(--shadow-popover)",
+                }}
+              >
+                {/* User Identity & Shift */}
+                <div
+                  className="px-2.5 py-2 rounded-[10px] border"
+                  style={{
+                    background: "var(--bg-card-inner)",
+                    borderColor: "var(--border-1)",
+                  }}
+                >
+                  <div
+                    className="text-[12.5px] font-medium truncate"
+                    style={{ color: "var(--text-0)" }}
+                  >
+                    {user.fullName}
+                  </div>
+                  <div
+                    className="text-[11px] mt-0.5 truncate"
+                    style={{ color: "var(--text-2)" }}
+                  >
+                    {ROLE_LABELS[user.role]}
+                  </div>
+                  <div
+                    className="flex items-center gap-1.5 text-[10.5px] mt-1.5 pt-1.5 border-t"
+                    style={{
+                      borderColor: "var(--border-1)",
+                      color: "var(--text-3)",
+                    }}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ background: "var(--success)" }}
+                    />
+                    <span className="truncate">{user.shiftLabel}</span>
+                  </div>
+                </div>
+
+                {/* Theme Toggle inside Profile Menu */}
+                <div
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-[10px]"
+                  style={{ color: "var(--text-2)" }}
+                >
+                  <span className="text-[12px]">Ko&apos;rinish rejimi</span>
+                  <div
+                    className="flex items-center p-0.5 rounded-[8px] border gap-0.5"
+                    style={{
+                      background: "var(--bg-control)",
+                      borderColor: "var(--border-1)",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (theme !== "light") playSwitch(true);
+                        setTheme("light");
+                      }}
+                      className="px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+                      style={{
+                        background:
+                          theme === "light"
+                            ? "var(--bg-surface)"
+                            : "transparent",
+                        color:
+                          theme === "light" ? "var(--text-0)" : "var(--text-3)",
+                      }}
+                    >
+                      <Sun size={12} />
+                      <span>Kun</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (theme !== "dark") playSwitch(false);
+                        setTheme("dark");
+                      }}
+                      className="px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+                      style={{
+                        background:
+                          theme === "dark"
+                            ? "rgba(255,255,255,0.08)"
+                            : "transparent",
+                        color:
+                          theme === "dark" ? "var(--text-0)" : "var(--text-3)",
+                      }}
+                    >
+                      <Moon size={12} />
+                      <span>Tun</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sound Toggle inside Profile Menu */}
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] flex items-center justify-between cursor-pointer transition-colors duration-150 hover:bg-white/[0.04]"
+                  style={{ color: "var(--text-2)" }}
+                >
+                  <span className="flex items-center gap-2">
+                    {soundEnabled ? (
+                      <Volume2 size={14} />
+                    ) : (
+                      <VolumeX size={14} />
+                    )}
+                    <span>Ovoz effektlari</span>
+                  </span>
+                  <span
+                    className="text-[11px] font-medium"
+                    style={{
+                      color: soundEnabled
+                        ? "var(--success-text)"
+                        : "var(--text-3)",
+                    }}
+                  >
+                    {soundEnabled ? "Yoqilgan" : "O'chirilgan"}
+                  </span>
+                </button>
+
+                <div
+                  className="h-px my-0.5"
+                  style={{ background: "var(--border-1)" }}
+                />
+
+                {/* Logout */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    void logout();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] font-medium flex items-center gap-2 cursor-pointer transition-colors duration-150 hover:bg-white/[0.04]"
+                  style={{ color: "var(--danger-text)" }}
+                >
+                  <LogOut size={14} />
+                  <span>Tizimdan chiqish</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 4. Primary CTA */}
+          {(user.role === "administrator" || user.role === "resepsionist") && (
+            <Link
+              href="/bronlar?yangi=1"
+              className="btn-primary-gradient h-9 px-3.5 rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+            >
+              <Plus size={14} strokeWidth={2.2} />
+              <span className="hidden sm:inline">Yangi bron</span>
+              <span className="sm:hidden">Bron</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile expandable search bar */}
+      {mobileSearchOpen && onSearchChange && (
+        <div
+          className="md:hidden px-3 pb-2.5 pt-1 border-t flex items-center gap-2"
+          style={{ borderColor: "var(--border-1)" }}
+        >
+          <div
+            className="flex items-center gap-2 flex-1 h-9 px-3 rounded-[10px] border"
+            style={{
+              background: "var(--bg-control)",
+              borderColor: "var(--border-1)",
+            }}
+          >
+            <Search size={14} style={{ color: "var(--text-3)" }} />
+            <input
+              ref={mobileSearchInputRef}
+              type="text"
+              value={searchValue}
+              placeholder={searchPlaceholder}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              className="bg-transparent border-none outline-none text-[12.5px] w-full min-w-0"
+              style={{ color: "var(--text-0)" }}
+            />
+            {searchValue && (
+              <button
+                type="button"
+                onClick={() => handleSearchInput("")}
+                className="text-[11px] cursor-pointer"
+                style={{ color: "var(--text-3)" }}
+                aria-label="Tozalash"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
