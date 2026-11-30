@@ -561,46 +561,6 @@ export function Topbar({
                   </div>
                 </div>
 
-                {/* Theme Toggle inside Profile Menu */}
-                <div
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-[10px]"
-                  style={{ color: "var(--text-2)" }}
-                >
-                  <span className="text-[12px]">Ko&apos;rinish rejimi</span>
-                  <div
-                    className="flex items-center p-0.5 rounded-[8px] border gap-0.5"
-                    style={{
-                      background: "var(--bg-control)",
-                      borderColor: "var(--border-1)",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (theme !== "light") playSwitch(true);
-                        setTheme("light");
-                      }}
-                      data-active={theme === "light" ? "true" : "false"}
-                      className="pms-segment-btn px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 cursor-pointer"
-                    >
-                      <Sun size={12} />
-                      <span>Kun</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (theme !== "dark") playSwitch(false);
-                        setTheme("dark");
-                      }}
-                      data-active={theme === "dark" ? "true" : "false"}
-                      className="pms-segment-btn px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 cursor-pointer"
-                    >
-                      <Moon size={12} />
-                      <span>Tun</span>
-                    </button>
-                  </div>
-                </div>
-
                 {/* Sound Toggle inside Profile Menu */}
                 <button
                   type="button"
