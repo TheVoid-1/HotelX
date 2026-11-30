@@ -96,7 +96,7 @@ export function ServiceModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(4, 6, 12, 0.72)", backdropFilter: "blur(4px)" }}
+      style={{ background: "var(--bg-scrim)", backdropFilter: "blur(4px)" }}
       onClick={onClose}
     >
       <form
@@ -227,8 +227,11 @@ export function ServiceModal({
             }}
           >
             <span
-              className="w-4 h-4 rounded-full bg-white transition-transform"
+              className="w-4 h-4 rounded-full transition-transform"
               style={{
+                background: showOnPublicSite
+                  ? "var(--btn-primary-text)"
+                  : "var(--switch-knob-off)",
                 transform: showOnPublicSite ? "translateX(20px)" : "translateX(2px)",
               }}
             />
@@ -266,8 +269,11 @@ export function ServiceModal({
             }}
           >
             <span
-              className="w-4 h-4 rounded-full bg-white transition-transform"
+              className="w-4 h-4 rounded-full transition-transform"
               style={{
+                background: isActive
+                  ? "var(--btn-primary-text)"
+                  : "var(--switch-knob-off)",
                 transform: isActive ? "translateX(20px)" : "translateX(2px)",
               }}
             />
@@ -278,8 +284,8 @@ export function ServiceModal({
           <div
             className="text-[11.5px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(184, 97, 102, 0.08)",
-              borderColor: "rgba(184, 97, 102, 0.25)",
+              background: "var(--danger-tint)",
+              borderColor: "var(--danger-line)",
               color: "var(--danger-text)",
             }}
           >

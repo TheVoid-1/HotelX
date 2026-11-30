@@ -953,8 +953,8 @@ export function BookingFormPanel({
           <div
             className="px-3 py-2 rounded-[6px] border text-[11.5px]"
             style={{
-              background: "rgba(184, 97, 102, 0.1)",
-              borderColor: "rgba(184, 97, 102, 0.3)",
+              background: "var(--danger-tint)",
+              borderColor: "var(--danger-line)",
               color: "var(--danger-text)",
             }}
           >
@@ -966,8 +966,8 @@ export function BookingFormPanel({
           <div
             className="px-3 py-2 rounded-[6px] border text-[11.5px]"
             style={{
-              background: "rgba(88, 158, 122, 0.1)",
-              borderColor: "rgba(88, 158, 122, 0.3)",
+              background: "var(--success-tint)",
+              borderColor: "var(--success-line)",
               color: "var(--success-text)",
             }}
           >

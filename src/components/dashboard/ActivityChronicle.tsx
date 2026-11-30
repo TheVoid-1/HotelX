@@ -11,23 +11,31 @@ interface ActivityChronicleProps {
   searchQuery: string;
 }
 
-function getCategoryTone(category: string): DotTone {
+function getCategoryTone(category: string, action: string): DotTone {
   const c = category.toLowerCase();
+  // Zarar nazorati "Tozalash" toifasida yoziladi, shuning uchun amal matni ham tekshiriladi
+  const isDamage =
+    c.includes("zarar") || action.toLowerCase().includes("zarar kiritildi");
+  if (c.includes("tozalash")) return isDamage ? "damagelog" : "warning";
+  if (isDamage) return "danger";
+  if (c.includes("chiqarish")) return "info";
+  if (c.includes("joylashtirish")) return "success";
   if (c.includes("resepsion") || c.includes("bron")) return "success";
-  if (c.includes("tozalash") || c.includes("zarar")) return "danger";
   if (c.includes("to'lov") || c.includes("kassa")) return "warning";
   if (c.includes("xavfsizlik")) return "info";
   return "band";
 }
 
 const TONE_DOT: Record<DotTone, string> = {
-  band: "#8b7ae6",
-  bosh: "#707788",
+  band: "var(--log-band-dot)",
+  bosh: "var(--log-bosh-dot)",
   success: "var(--success)",
   warning: "var(--warning)",
   danger: "var(--danger)",
   info: "var(--info)",
   vip: "var(--vip)",
+  // Chiziqdagi nuqta ikkala rejimda ham zarar signalini saqlaydi
+  damagelog: "var(--danger)",
 };
 
 export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps) {
@@ -64,7 +72,7 @@ export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps)
             }}
           >
             <span
-              className="w-1.5 h-1.5 rounded-full"
+              className="w-1.5 h-1.5 rounded-full animate-pulse"
               style={{ background: "var(--success)" }}
             />
             Jonli smena
@@ -72,7 +80,7 @@ export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps)
         </div>
         <Link
           href="/tarix"
-          className="text-[12px] font-normal"
+          className="text-[12px] font-normal cursor-pointer transition-colors duration-150 hover:underline"
           style={{ color: "var(--text-2)" }}
         >
           Tarix &rarr;
@@ -89,16 +97,19 @@ export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps)
           </div>
         ) : (
           filtered.slice(0, 7).map((item, idx, arr) => {
-            const tone = getCategoryTone(item.category);
+            const tone = getCategoryTone(item.category, item.action);
             const isLast = idx === arr.length - 1;
             return (
-              <div key={item.id} className="flex items-stretch gap-3">
+              <div
+                key={item.id}
+                className="pms-hover-row flex items-stretch gap-3 rounded-[8px] px-1.5 pt-1"
+              >
                 {/* Timestamp */}
                 <span
                   className="text-[11.5px] tabular-nums pt-0.5 w-10 shrink-0"
                   style={{
                     fontFamily: "var(--font-mono), monospace",
-                    color: "var(--text-3)",
+                    color: "var(--text-meta)",
                   }}
                 >
                   {formatTimeHHMM(item.created_at)}
@@ -134,7 +145,7 @@ export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps)
                   </div>
                   <div
                     className="text-[11px] mt-0.5 truncate"
-                    style={{ color: "var(--text-3)" }}
+                    style={{ color: "var(--text-meta)" }}
                   >
                     {item.actor_name}
                     {item.details ? ` · ${item.details}` : ""}

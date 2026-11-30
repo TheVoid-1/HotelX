@@ -1292,8 +1292,8 @@ export function BookingDetailPanel({
               <div
                 className="px-3 py-2 rounded-[6px] border text-[11px] flex items-center gap-2"
                 style={{
-                  background: "rgba(184, 147, 86, 0.1)",
-                  borderColor: "rgba(184, 147, 86, 0.35)",
+                  background: "var(--warning-tint)",
+                  borderColor: "var(--warning-line)",
                   color: "var(--warning-text)",
                 }}
               >
@@ -1388,7 +1388,7 @@ export function BookingDetailPanel({
                             onClick={() => handlePerRoomCheckOut(br)}
                             className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
                             style={{
-                              borderColor: "rgba(184, 97, 102, 0.35)",
+                              borderColor: "var(--danger-line)",
                               color: "var(--danger-text)",
                             }}
                           >
@@ -1433,7 +1433,7 @@ export function BookingDetailPanel({
                         onClick={() => handleCancelSingleRoom(br)}
                         className="px-2 py-1 rounded text-[10px] font-semibold cursor-pointer shrink-0"
                         style={{
-                          background: "rgba(184, 97, 102, 0.16)",
+                          background: "var(--danger-tint)",
                           color: "var(--danger-text)",
                         }}
                       >
@@ -1556,7 +1556,7 @@ export function BookingDetailPanel({
                       onClick={() => handleResolveChangeRequest(cr, "tasdiqlangan")}
                       className="px-2.5 py-1 rounded text-[10.5px] font-semibold cursor-pointer"
                       style={{
-                        background: "rgba(88, 158, 122, 0.16)",
+                        background: "var(--success-tint)",
                         color: "var(--success-text)",
                       }}
                     >
@@ -1568,7 +1568,7 @@ export function BookingDetailPanel({
                       onClick={() => handleResolveChangeRequest(cr, "rad_etilgan")}
                       className="px-2.5 py-1 rounded text-[10.5px] font-semibold cursor-pointer"
                       style={{
-                        background: "rgba(184, 97, 102, 0.16)",
+                        background: "var(--danger-tint)",
                         color: "var(--danger-text)",
                       }}
                     >
@@ -1595,12 +1595,12 @@ export function BookingDetailPanel({
           style={{
             background:
               feedback.type === "error"
-                ? "rgba(184, 97, 102, 0.1)"
-                : "rgba(88, 158, 122, 0.1)",
+                ? "var(--danger-tint)"
+                : "var(--success-tint)",
             borderColor:
               feedback.type === "error"
-                ? "rgba(184, 97, 102, 0.3)"
-                : "rgba(88, 158, 122, 0.3)",
+                ? "var(--danger-line)"
+                : "var(--success-line)",
             color:
               feedback.type === "error"
                 ? "var(--danger-text)"
@@ -1618,8 +1618,8 @@ export function BookingDetailPanel({
             <div
               className="p-3 rounded-[6px] border text-[11px] flex items-start gap-2"
               style={{
-                background: "rgba(184, 97, 102, 0.08)",
-                borderColor: "rgba(184, 97, 102, 0.25)",
+                background: "var(--danger-tint)",
+                borderColor: "var(--danger-line)",
                 color: "var(--danger-text)",
               }}
             >
@@ -1652,8 +1652,8 @@ export function BookingDetailPanel({
             <div
               className="p-2.5 rounded-[6px] border text-[11px] flex items-center gap-2"
               style={{
-                background: "rgba(184, 147, 86, 0.08)",
-                borderColor: "rgba(184, 147, 86, 0.25)",
+                background: "var(--warning-tint)",
+                borderColor: "var(--warning-line)",
                 color: "var(--warning-text)",
               }}
             >
@@ -1694,8 +1694,8 @@ export function BookingDetailPanel({
             onClick={handleCheckIn}
             className="w-full py-2.5 px-4 rounded-[6px] border text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             style={{
-              background: "rgba(88, 158, 122, 0.14)",
-              borderColor: "rgba(88, 158, 122, 0.35)",
+              background: "var(--success-tint)",
+              borderColor: "var(--success-line)",
               color: "var(--success-text)",
             }}
           >
@@ -1712,7 +1712,7 @@ export function BookingDetailPanel({
               className="p-3 rounded-[7px] border flex flex-col gap-2.5"
               style={{
                 background: "var(--bg-card-inner)",
-                borderColor: "rgba(184, 147, 86, 0.28)",
+                borderColor: "var(--warning-line)",
               }}
             >
               <div
@@ -1754,8 +1754,8 @@ export function BookingDetailPanel({
                   onClick={() => handleCheckOut(true)}
                   className="py-2 px-3 rounded-[6px] border text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   style={{
-                    background: "rgba(88, 158, 122, 0.14)",
-                    borderColor: "rgba(88, 158, 122, 0.35)",
+                    background: "var(--success-tint)",
+                    borderColor: "var(--success-line)",
                     color: "var(--success-text)",
                   }}
                 >
@@ -1768,8 +1768,8 @@ export function BookingDetailPanel({
                   onClick={() => handleCheckOut(false)}
                   className="py-2 px-3 rounded-[6px] border text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   style={{
-                    background: "rgba(184, 97, 102, 0.12)",
-                    borderColor: "rgba(184, 97, 102, 0.3)",
+                    background: "var(--danger-tint)",
+                    borderColor: "var(--danger-line)",
                     color: "var(--danger-text)",
                   }}
                 >
@@ -1785,8 +1785,8 @@ export function BookingDetailPanel({
               onClick={() => handleCheckOut(false)}
               className="w-full py-2.5 px-4 rounded-[6px] border text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               style={{
-                background: "rgba(184, 97, 102, 0.12)",
-                borderColor: "rgba(184, 97, 102, 0.35)",
+                background: "var(--danger-tint)",
+                borderColor: "var(--danger-line)",
                 color: "var(--danger-text)",
               }}
             >
@@ -1832,10 +1832,10 @@ export function BookingDetailPanel({
                 className="py-2 px-3 rounded-[6px] border text-[11.5px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{
                   background: cancelOpen
-                    ? "rgba(184, 97, 102, 0.12)"
+                    ? "var(--danger-tint)"
                     : "var(--bg-control)",
                   borderColor: cancelOpen
-                    ? "rgba(184, 97, 102, 0.3)"
+                    ? "var(--danger-line)"
                     : "var(--border-1)",
                   color: "var(--danger-text)",
                 }}
@@ -2118,7 +2118,7 @@ export function BookingDetailPanel({
               className="p-3 rounded-[7px] border flex flex-col gap-2 mt-1"
               style={{
                 background: "var(--bg-card-inner)",
-                borderColor: "rgba(184, 97, 102, 0.25)",
+                borderColor: "var(--danger-line)",
               }}
             >
               <div className="flex items-center justify-between">
@@ -2148,8 +2148,8 @@ export function BookingDetailPanel({
                 onClick={handleCancelBooking}
                 className="py-2 px-3 rounded-[6px] border text-[11.5px] font-semibold cursor-pointer"
                 style={{
-                  background: "rgba(184, 97, 102, 0.16)",
-                  borderColor: "rgba(184, 97, 102, 0.35)",
+                  background: "var(--danger-tint)",
+                  borderColor: "var(--danger-line)",
                   color: "var(--danger-text)",
                 }}
               >

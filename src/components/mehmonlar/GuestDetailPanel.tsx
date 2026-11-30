@@ -347,12 +347,12 @@ export function GuestDetailPanel({
               style={{
                 background:
                   feedback.type === "error"
-                    ? "rgba(184, 97, 102, 0.1)"
-                    : "rgba(88, 158, 122, 0.1)",
+                    ? "var(--danger-tint)"
+                    : "var(--success-tint)",
                 borderColor:
                   feedback.type === "error"
-                    ? "rgba(184, 97, 102, 0.3)"
-                    : "rgba(88, 158, 122, 0.3)",
+                    ? "var(--danger-line)"
+                    : "var(--success-line)",
                 color:
                   feedback.type === "error"
                     ? "var(--danger-text)"
@@ -567,12 +567,12 @@ export function GuestDetailPanel({
           style={{
             background:
               feedback.type === "error"
-                ? "rgba(184, 97, 102, 0.1)"
-                : "rgba(88, 158, 122, 0.1)",
+                ? "var(--danger-tint)"
+                : "var(--success-tint)",
             borderColor:
               feedback.type === "error"
-                ? "rgba(184, 97, 102, 0.3)"
-                : "rgba(88, 158, 122, 0.3)",
+                ? "var(--danger-line)"
+                : "var(--success-line)",
             color:
               feedback.type === "error"
                 ? "var(--danger-text)"

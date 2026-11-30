@@ -190,7 +190,7 @@ export function RoomMatrix({
           >
             Xonalar Matritsasi ({rooms.length} Xona)
           </h2>
-          <span className="text-[12px]" style={{ color: "var(--text-3)" }}>
+          <span className="text-[12px]" style={{ color: "var(--text-meta)" }}>
             Qavatlar kesimida jonli holat
           </span>
         </div>
@@ -205,7 +205,7 @@ export function RoomMatrix({
                 type="button"
                 onClick={() => toggleFilter(key)}
                 aria-pressed={active}
-                className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full border transition-colors cursor-pointer tabular-nums"
+                className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full border pms-chip-hover tabular-nums"
                 style={{
                   background: active ? "var(--bg-active-tab)" : "transparent",
                   borderColor: active ? "var(--border-2)" : "transparent",
@@ -238,14 +238,14 @@ export function RoomMatrix({
             <div key={floorNum} className="flex flex-col gap-1.5">
               <div
                 className="flex flex-wrap items-center justify-between gap-1 text-[12px] font-normal"
-                style={{ color: "var(--text-3)" }}
+                style={{ color: "var(--text-meta)" }}
               >
                 <span>{meta.title}</span>
                 <span
                   className="tabular-nums"
                   style={{
                     color:
-                      floorNum === 3 ? "var(--accent)" : "var(--text-3)",
+                      floorNum === 3 ? "var(--accent)" : "var(--text-meta)",
                   }}
                 >
                   {meta.rightLabel || `${items.length} xona`}
@@ -264,18 +264,15 @@ export function RoomMatrix({
                       onClick={() => setSelectedRoomId(room.id)}
                       onMouseEnter={() => setHoveredRoom({ room, state })}
                       onMouseLeave={() => setHoveredRoom(null)}
-                      className="pms-tile text-left border px-2.5 py-2 flex flex-col gap-1 cursor-pointer min-w-0 overflow-hidden"
+                      data-selected={isSelected}
+                      data-damage={isDamage}
+                      className="pms-tile pms-room-tile text-left border px-2.5 py-2 flex flex-col gap-1 min-w-0"
                       style={{
                         background: "var(--bg-card-inner)",
-                        borderColor: isSelected
-                          ? "var(--text-0)"
-                          : isDamage
-                            ? "var(--pill-ruby-dot)"
-                            : "var(--border-inner)",
                         opacity: isMatch ? 1 : 0.28,
                       }}
                     >
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
                         <span
                           className="text-[13px] font-semibold leading-tight tabular-nums shrink-0"
                           style={{ color: "var(--text-0)" }}
@@ -289,14 +286,13 @@ export function RoomMatrix({
                               : state.badgeLabel
                           }
                           tone={state.dotTone}
-                          compact
-                          hideDot
+                          plain
                         />
                       </div>
 
                       <span
                         className="text-[10.5px] leading-[1.2] truncate"
-                        style={{ color: "var(--text-3)" }}
+                        style={{ color: "var(--text-meta)" }}
                       >
                         {room.category}
                       </span>
@@ -304,9 +300,10 @@ export function RoomMatrix({
                       <span
                         className="text-[11px] font-normal truncate"
                         style={{
-                          color:
-                            state.subtitle === "Tayyor"
-                              ? "var(--text-3)"
+                          color: isDamage
+                            ? "var(--status-damage-text)"
+                            : state.subtitle === "Tayyor"
+                              ? "var(--text-meta)"
                               : "var(--text-2)",
                         }}
                       >
@@ -367,14 +364,14 @@ export function RoomMatrix({
           </>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
-            <span className="text-[10.5px]" style={{ color: "var(--text-3)" }}>
+            <span className="text-[10.5px]" style={{ color: "var(--text-meta)" }}>
               Xona holati, mehmon va narxini ko&apos;rish uchun kartochka ustiga bosing
             </span>
             {filter !== "all" && (
               <button
                 type="button"
                 onClick={() => setFilter("all")}
-                className="text-[10.5px] font-medium cursor-pointer"
+                className="text-[10.5px] font-medium cursor-pointer transition-colors duration-150 hover:underline"
                 style={{ color: "var(--text-0)" }}
               >
                 Filtrni tozalash
@@ -433,7 +430,7 @@ export function RoomMatrix({
               <button
                 type="button"
                 onClick={() => setSelectedRoomId(null)}
-                className="w-7 h-7 flex items-center justify-center rounded-[6px] border cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-[6px] border pms-chip-hover"
                 style={{
                   background: "var(--bg-control)",
                   borderColor: "var(--border-1)",
@@ -619,7 +616,7 @@ export function RoomMatrix({
             <div className="flex flex-wrap items-center gap-2 mt-4">
               <Link
                 href={`/taqvim?xona=${selectedItem.room.room_number}`}
-                className="flex-1 min-w-[130px] px-3 py-2 rounded-[6px] border text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 min-w-[130px] px-3 py-2 rounded-[6px] border pms-chip-hover text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
                 style={{
                   background: "var(--bg-control)",
                   borderColor: "var(--border-1)",
@@ -634,7 +631,7 @@ export function RoomMatrix({
               selectedItem.state.upcomingBooking ? (
                 <Link
                   href="/bronlar"
-                  className="flex-1 min-w-[130px] btn-primary-gradient px-3 py-2 rounded-[6px] text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
+                  className="flex-1 min-w-[130px] btn-primary-gradient cursor-pointer px-3 py-2 rounded-[6px] text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
                 >
                   <span>Bronlar jurnali</span>
                   <ArrowUpRight size={13} />
@@ -642,7 +639,7 @@ export function RoomMatrix({
               ) : (
                 <Link
                   href={`/bronlar?yangi=1&room=${selectedItem.room.id}`}
-                  className="flex-1 min-w-[130px] btn-primary-gradient px-3 py-2 rounded-[6px] text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
+                  className="flex-1 min-w-[130px] btn-primary-gradient cursor-pointer px-3 py-2 rounded-[6px] text-[11.5px] font-semibold flex items-center justify-center gap-1.5"
                 >
                   <span>Yangi bron ochish</span>
                   <ArrowUpRight size={13} />
@@ -652,7 +649,7 @@ export function RoomMatrix({
               {userRole === "administrator" && (
                 <Link
                   href={`/xonalar?xona=${selectedItem.room.room_number}`}
-                  className="px-3 py-2 rounded-[6px] border text-[11.5px] font-medium flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-[6px] border pms-chip-hover text-[11.5px] font-medium flex items-center gap-1.5"
                   style={{
                     background: "var(--bg-control)",
                     borderColor: "var(--border-1)",
@@ -667,7 +664,7 @@ export function RoomMatrix({
               {selectedItem.room.cleaning_status !== "toza" && (
                 <Link
                   href="/tozalash"
-                  className="px-3 py-2 rounded-[6px] border text-[11.5px] font-medium flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-[6px] border pms-chip-hover text-[11.5px] font-medium flex items-center gap-1.5"
                   style={{
                     background: "var(--bg-control)",
                     borderColor: "var(--border-1)",

@@ -231,14 +231,14 @@ export function BronlarWorkspace() {
     if (b.status === "kutilmoqda") {
       return {
         label: "Joylashtirish",
-        border: "rgba(88, 158, 122, 0.35)",
+        border: "var(--success-line)",
         color: "var(--success-text)",
       };
     }
     if (b.status === "joylashgan" && b.check_out_date <= todayISO) {
       return {
         label: "Chiqarish",
-        border: "rgba(184, 97, 102, 0.35)",
+        border: "var(--danger-line)",
         color: "var(--danger-text)",
       };
     }
@@ -346,8 +346,8 @@ export function BronlarWorkspace() {
               <div
                 className="px-3 py-2 rounded-[6px] border text-[12px]"
                 style={{
-                  background: "rgba(184, 97, 102, 0.1)",
-                  borderColor: "rgba(184, 97, 102, 0.3)",
+                  background: "var(--danger-tint)",
+                  borderColor: "var(--danger-line)",
                   color: "var(--danger-text)",
                 }}
               >

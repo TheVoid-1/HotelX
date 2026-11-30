@@ -9,19 +9,21 @@ import type { BookingWithDetails } from "./pmsData";
 
 function ShareProgressBar({
   percent,
-  danger = false,
+  fill,
 }: {
   percent: number;
-  danger?: boolean;
+  fill: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   return (
-    <div className="pms-progress mt-1.5" aria-hidden="true">
+    <div
+      className="mt-1.5 h-1 w-full overflow-hidden rounded-full"
+      style={{ background: "var(--border-inner)" }}
+      aria-hidden="true"
+    >
       <span
-        style={{
-          width: `${clamped}%`,
-          background: danger ? "var(--pill-ruby-dot)" : "var(--text-2)",
-        }}
+        className={`block h-full rounded-full transition-all duration-500 ease-out ${fill}`}
+        style={{ width: `${clamped}%` }}
       />
     </div>
   );
@@ -161,6 +163,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Resepsion Kassa #1",
       amount: formatSom(cashIncome),
       sharePct: cashPct,
+      fill: "bg-amber-500/80",
       isDanger: false,
       highlight: false,
     },
@@ -168,6 +171,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Bank Terminallari",
       amount: formatSom(cardIncome),
       sharePct: cardPct,
+      fill: "bg-emerald-500/80",
       isDanger: false,
       highlight: false,
     },
@@ -175,6 +179,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Chiqim",
       amount: `-${formatSom(totalOutcome)}`,
       sharePct: outPct,
+      fill: "bg-rose-500/80",
       isDanger: true,
       highlight: false,
     },
@@ -182,6 +187,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
       label: "Jami Sof Tushum",
       amount: formatSom(netCashbox),
       sharePct: netPct,
+      fill: "bg-indigo-500/80",
       isDanger: false,
       highlight: true,
     },
@@ -201,7 +207,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
         </h3>
         <Link
           href="/kassa"
-          className="text-[12px] font-normal whitespace-nowrap"
+          className="text-[12px] font-normal whitespace-nowrap cursor-pointer transition-colors duration-150 hover:underline"
           style={{ color: "var(--text-2)" }}
         >
           Balans &rarr;
@@ -215,7 +221,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
         {rows.map((row) => (
           <div
             key={row.label}
-            className="flex items-center justify-between gap-4 py-3 text-[12.5px]"
+            className="pms-hover-row flex items-center justify-between gap-4 px-2 py-3 text-[12.5px]"
             style={{ borderColor: "var(--border-inner)" }}
           >
             <div className="min-w-0 flex-1">
@@ -236,7 +242,7 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
                   {Math.round(row.sharePct)}%
                 </span>
               </div>
-              <ShareProgressBar percent={row.sharePct} danger={row.isDanger} />
+              <ShareProgressBar percent={row.sharePct} fill={row.fill} />
             </div>
             <span
               className="tabular-nums whitespace-nowrap text-right min-w-[120px]"

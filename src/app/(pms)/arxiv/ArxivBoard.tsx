@@ -327,8 +327,8 @@ export function ArxivBoard() {
             style={{
               background:
                 feedback.type === "error"
-                  ? "rgba(184, 97, 102, 0.1)"
-                  : "rgba(88, 158, 122, 0.1)",
+                  ? "var(--danger-tint)"
+                  : "var(--success-tint)",
               borderColor:
                 feedback.type === "error" ? "var(--danger)" : "var(--success)",
               color:
@@ -679,7 +679,7 @@ export function ArxivBoard() {
                   onClick={() => setPurgeOpen(true)}
                   className="py-2 px-3 rounded-[6px] border text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   style={{
-                    background: "rgba(184, 97, 102, 0.12)",
+                    background: "var(--danger-tint)",
                     borderColor: "var(--danger)",
                     color: "var(--danger-text)",
                   }}
@@ -697,7 +697,7 @@ export function ArxivBoard() {
       {purgeOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0, 0, 0, 0.65)" }}
+          style={{ background: "var(--bg-scrim)" }}
         >
           <div
             className="pms-panel w-full max-w-[440px] max-h-[90vh] overflow-y-auto p-4 sm:p-5 flex flex-col gap-3"

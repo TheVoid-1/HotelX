@@ -654,7 +654,7 @@ export function InspectionDrawer({
           <div
             className="text-[11px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(184, 97, 102, 0.1)",
+              background: "var(--danger-tint)",
               borderColor: "var(--danger)",
               color: "var(--danger-text)",
             }}
@@ -666,7 +666,7 @@ export function InspectionDrawer({
           <div
             className="text-[11px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(88, 158, 122, 0.1)",
+              background: "var(--success-tint)",
               borderColor: "var(--success)",
               color: "var(--success-text)",
             }}

@@ -98,7 +98,7 @@ export function ExpenseModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(4, 6, 12, 0.72)", backdropFilter: "blur(4px)" }}
+      style={{ background: "var(--bg-scrim)", backdropFilter: "blur(4px)" }}
       onClick={onClose}
     >
       <form
@@ -340,8 +340,8 @@ export function ExpenseModal({
           <div
             className="text-[11.5px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(184, 97, 102, 0.08)",
-              borderColor: "rgba(184, 97, 102, 0.25)",
+              background: "var(--danger-tint)",
+              borderColor: "var(--danger-line)",
               color: "var(--danger-text)",
             }}
           >

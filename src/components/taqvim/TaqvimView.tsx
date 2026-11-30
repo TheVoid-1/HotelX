@@ -54,7 +54,7 @@ function getRibbonKind(
 function getRibbonStyle(kind: RibbonKind): React.CSSProperties {
   if (kind === "web_pending") {
     return {
-      background: "rgba(98, 144, 181, 0.14)",
+      background: "var(--info-tint)",
       border: "1px dashed var(--info)",
       borderLeft: "3px solid var(--info)",
       color: "var(--text-0)",
@@ -62,24 +62,24 @@ function getRibbonStyle(kind: RibbonKind): React.CSSProperties {
   }
   if (kind === "vip") {
     return {
-      background: "rgba(194, 165, 114, 0.11)",
-      border: "1px solid rgba(194, 165, 114, 0.28)",
+      background: "var(--vip-tint)",
+      border: "1px solid var(--vip-line)",
       borderLeft: "3px solid var(--vip)",
       color: "var(--text-0)",
     };
   }
   if (kind === "wait") {
     return {
-      background: "rgba(184, 147, 86, 0.11)",
-      border: "1px solid rgba(184, 147, 86, 0.25)",
+      background: "var(--warning-tint)",
+      border: "1px solid var(--warning-line)",
       borderLeft: "3px solid var(--warning)",
       color: "var(--text-0)",
     };
   }
   if (kind === "checkout") {
     return {
-      background: "rgba(184, 97, 102, 0.12)",
-      border: "1px solid rgba(184, 97, 102, 0.26)",
+      background: "var(--danger-tint)",
+      border: "1px solid var(--danger-line)",
       borderLeft: "3px solid var(--danger)",
       color: "var(--text-0)",
     };
@@ -788,7 +788,7 @@ export function TaqvimView() {
                               style={{
                                 borderColor: "var(--border-1)",
                                 background: isToday
-                                  ? "rgba(124, 92, 255, 0.03)"
+                                  ? "color-mix(in srgb, var(--primary) 4%, transparent)"
                                   : "transparent",
                               }}
                             />
@@ -859,7 +859,7 @@ export function TaqvimView() {
                                   <span
                                     className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
                                     style={{
-                                      background: "rgba(98, 144, 181, 0.22)",
+                                      background: "var(--info-line)",
                                       color: "var(--info-text)",
                                     }}
                                   >

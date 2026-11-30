@@ -591,8 +591,8 @@ export function ServicesWorkspace() {
             <div
               className="px-4 py-2.5 rounded-[8px] border text-[12px]"
               style={{
-                background: "rgba(184, 97, 102, 0.08)",
-                borderColor: "rgba(184, 97, 102, 0.25)",
+                background: "var(--danger-tint)",
+                borderColor: "var(--danger-line)",
                 color: "var(--danger-text)",
               }}
             >
@@ -731,7 +731,7 @@ export function ServicesWorkspace() {
                         className="px-2.5 py-1.5 rounded-[6px] border text-[11px] cursor-pointer"
                         style={{
                           background: active
-                            ? "rgba(255,255,255,0.07)"
+                            ? "var(--bg-selected)"
                             : "var(--bg-control)",
                           borderColor: active
                             ? "var(--border-2)"
@@ -799,7 +799,7 @@ export function ServicesWorkspace() {
                       filteredServices.map((svc) => (
                         <tr
                           key={svc.id}
-                          className="border-b transition-colors hover:bg-white/[0.02]"
+                          className="border-b transition-colors hover:bg-[var(--bg-row-hover)]"
                           style={{ borderColor: "var(--border-1)" }}
                         >
                           <td className="px-3 py-3">
@@ -840,8 +840,11 @@ export function ServicesWorkspace() {
                                 }}
                               >
                                 <span
-                                  className="w-3.5 h-3.5 rounded-full bg-white transition-transform"
+                                  className="w-3.5 h-3.5 rounded-full transition-transform"
                                   style={{
+                                    background: svc.show_on_public_site
+                                      ? "var(--btn-primary-text)"
+                                      : "var(--switch-knob-off)",
                                     transform: svc.show_on_public_site
                                       ? "translateX(18px)"
                                       : "translateX(2px)",
@@ -1273,7 +1276,7 @@ export function ServicesWorkspace() {
                                 onClick={() => handleAcceptServiceRequest(sr)}
                                 className="px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
                                 style={{
-                                  background: "rgba(88, 158, 122, 0.16)",
+                                  background: "var(--success-tint)",
                                   color: "var(--success-text)",
                                 }}
                               >
@@ -1285,7 +1288,7 @@ export function ServicesWorkspace() {
                                 onClick={() => handleRejectServiceRequest(sr)}
                                 className="px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
                                 style={{
-                                  background: "rgba(184, 97, 102, 0.16)",
+                                  background: "var(--danger-tint)",
                                   color: "var(--danger-text)",
                                 }}
                               >

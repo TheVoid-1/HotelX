@@ -654,8 +654,8 @@ export function FolioPaymentPanel({
           <div
             className="text-[11.5px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(184, 97, 102, 0.08)",
-              borderColor: "rgba(184, 97, 102, 0.25)",
+              background: "var(--danger-tint)",
+              borderColor: "var(--danger-line)",
               color: "var(--danger-text)",
             }}
           >

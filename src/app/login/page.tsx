@@ -146,7 +146,7 @@ export default function StaffLoginPage() {
             role="alert"
             className="mb-4 px-3 py-2 rounded-[8px] border text-[12px] font-medium"
             style={{
-              background: "rgba(229, 72, 77, 0.1)",
+              background: "var(--danger-tint)",
               borderColor: "var(--danger)",
               color: "var(--danger-text)",
             }}

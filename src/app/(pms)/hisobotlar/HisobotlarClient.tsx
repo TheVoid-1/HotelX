@@ -531,8 +531,8 @@ export function HisobotlarClient() {
             <div
               className="px-4 py-2.5 rounded-[8px] border text-[12px]"
               style={{
-                background: "rgba(184, 97, 102, 0.08)",
-                borderColor: "rgba(184, 97, 102, 0.25)",
+                background: "var(--danger-tint)",
+                borderColor: "var(--danger-line)",
                 color: "var(--danger-text)",
               }}
             >

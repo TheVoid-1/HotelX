@@ -432,7 +432,7 @@ export function XonalarView() {
                             setEditorMode("edit");
                             setSelectedRoomId(r.id);
                           }}
-                          className="border-b transition-colors cursor-pointer hover:bg-white/[0.02]"
+                          className="border-b transition-colors cursor-pointer hover:bg-[var(--bg-row-hover)]"
                           style={{
                             borderColor: "var(--border-1)",
                             background: isSelected

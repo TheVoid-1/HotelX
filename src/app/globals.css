@@ -97,22 +97,37 @@
   --shadow-card: none;
   --shadow-popover: var(--elevation-3);
 
+  --status-damage-text: #F87171;
+  --hover-line: rgba(129, 140, 248, 0.5);
+  --hover-shadow: none;
+
   --scrollbar-thumb: rgba(255, 255, 255, 0.14);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --text-meta: var(--text-3);
+  --bg-selected: rgba(255, 255, 255, 0.07);
+  --bg-row-hover: rgba(255, 255, 255, 0.02);
+  --bg-code: rgba(0, 0, 0, 0.2);
+  --switch-knob-off: #FFFFFF;
+  --log-band-dot: #8b7ae6;
+  --log-bosh-dot: #707788;
+  --log-damage-tint: var(--danger-tint);
+  --log-damage-line: var(--danger-line);
+  --log-damage-text: var(--danger-text);
+  --log-damage-dot: var(--danger);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg-base: #F8FAFC;
+  --bg-base: #F1F5F9;
   --bg-sidebar: #FFFFFF;
   --bg-topbar: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-surface-bottom: #FFFFFF;
   --bg-card: #FFFFFF;
   --bg-card-inner: #FFFFFF;
-  --bg-card-inner-hover: #FFFFFF;
+  --bg-card-inner-hover: #F8FAFC;
   --bg-control: #FFFFFF;
-  --bg-table-head: #FFFFFF;
+  --bg-table-head: #F8FAFC;
   --bg-hover: #F8FAFC;
   --bg-active-tab: #EEF2FF;
   --bg-badge-subtle: #F8FAFC;
@@ -138,49 +153,49 @@
   --btn-primary-hover: #4338CA;
   --btn-primary-text: #FFFFFF;
 
-  --success: #2E6F52;
-  --success-text: #2E6F52;
-  --success-tint: #F1F6F3;
-  --success-line: #D5E4DB;
-  --warning: #B07A12;
-  --warning-text: #9A6700;
-  --warning-tint: #FDF8EE;
-  --warning-line: #EFDFBF;
-  --danger: #B42318;
-  --danger-text: #B42318;
-  --danger-tint: #FDF2F2;
-  --danger-line: #F1CFCB;
+  --success: #059669;
+  --success-text: #047857;
+  --success-tint: #ECFDF5;
+  --success-line: #A7F3D0;
+  --warning: #D97706;
+  --warning-text: #B45309;
+  --warning-tint: #FFFBEB;
+  --warning-line: #FDE68A;
+  --danger: #DC2626;
+  --danger-text: #B91C1C;
+  --danger-tint: #FEF2F2;
+  --danger-line: #FECACA;
   --info: #4F46E5;
   --info-text: #4338CA;
   --info-tint: #EEF2FF;
   --info-line: #C7D2FE;
-  --vip: #9A7B4F;
-  --vip-text: #8C6B32;
-  --vip-tint: #FAF5EB;
-  --vip-line: #EADDC4;
+  --vip: #B45309;
+  --vip-text: #92400E;
+  --vip-tint: #FEF7E8;
+  --vip-line: #F3D9A4;
   --neutral-tint: #FFFFFF;
   --neutral-line: #E2E8F0;
 
   --pill-calm-bg: #FFFFFF;
   --pill-calm-line: #E2E8F0;
-  --pill-calm-dot: #2E6F52;
+  --pill-calm-dot: #059669;
   --pill-calm-text: #334155;
-  --pill-amber-bg: #FDF8EE;
-  --pill-amber-line: #EFDFBF;
-  --pill-amber-dot: #C98A12;
-  --pill-amber-text: #9A6700;
-  --pill-ruby-bg: #FDF2F2;
-  --pill-ruby-line: #F1CFCB;
-  --pill-ruby-dot: #B42318;
-  --pill-ruby-text: #B42318;
+  --pill-amber-bg: #FFFBEB;
+  --pill-amber-line: #FDE68A;
+  --pill-amber-dot: #D97706;
+  --pill-amber-text: #B45309;
+  --pill-ruby-bg: #FEF2F2;
+  --pill-ruby-line: #FECACA;
+  --pill-ruby-dot: #DC2626;
+  --pill-ruby-text: #B91C1C;
   --pill-busy-bg: #EEF2FF;
   --pill-busy-line: #C7D2FE;
   --pill-busy-dot: #4F46E5;
   --pill-busy-text: #4338CA;
-  --pill-vip-bg: #FAF5EB;
-  --pill-vip-line: #EADDC4;
-  --pill-vip-dot: #9A7B4F;
-  --pill-vip-text: #8C6B32;
+  --pill-vip-bg: #FEF7E8;
+  --pill-vip-line: #F3D9A4;
+  --pill-vip-dot: #B45309;
+  --pill-vip-text: #92400E;
 
   --text-0: #0F172A;
   --text-1: #1E293B;
@@ -189,11 +204,26 @@
   --elevation-1: 0 0 0 1px var(--border-1);
   --elevation-2: 0 0 0 1px var(--border-2);
   --elevation-3: 0 12px 32px rgba(20, 20, 22, 0.08), 0 0 0 1px var(--border-1);
-  --shadow-card: none;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-popover: var(--elevation-3);
+
+  --status-damage-text: #DC2626;
+  --hover-line: #CBD5E1;
+  --hover-shadow: 0 4px 10px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
 
   --scrollbar-thumb: rgba(20, 20, 22, 0.16);
   --scrollbar-thumb-hover: rgba(20, 20, 22, 0.30);
+  --text-meta: #475569;
+  --bg-selected: #EEF2FF;
+  --bg-row-hover: #F8FAFC;
+  --bg-code: #F1F5F9;
+  --switch-knob-off: #64748B;
+  --log-band-dot: #4F46E5;
+  --log-bosh-dot: #64748B;
+  --log-damage-tint: var(--warning-tint);
+  --log-damage-line: var(--warning-line);
+  --log-damage-text: var(--warning-text);
+  --log-damage-dot: var(--warning);
   color-scheme: light;
 }
 
@@ -224,6 +254,11 @@
 }
 
 html,
+.pms-scroll-area {
+  scroll-behavior: smooth;
+}
+
+html,
 body {
   max-width: 100%;
   overflow-x: clip;
@@ -240,7 +275,7 @@ body {
 .pms-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-1);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
   border-radius: 14px;
   transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -253,7 +288,7 @@ body {
 .pms-kpi {
   background: var(--bg-card);
   border: 1px solid var(--border-1);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
   border-radius: 12px;
   transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -278,6 +313,66 @@ body {
 
 .pms-tile:active {
   transform: scale(0.985);
+}
+
+/* ---- Dashboard: xona va KPI kartalari ----
+   pms-stagger animatsiyasi transform ni ushlab turadi, shuning uchun
+   ko'tarilish va bosilish translate / scale xossalari bilan beriladi. */
+.pms-stagger > .pms-kpi,
+.pms-tile.pms-room-tile {
+  cursor: default;
+  transition: all 200ms ease-out;
+}
+
+.pms-tile.pms-room-tile {
+  cursor: pointer;
+  border-color: var(--border-inner);
+}
+
+.pms-stagger > .pms-kpi:hover,
+.pms-tile.pms-room-tile:hover {
+  translate: 0 -2px;
+  border-color: var(--hover-line);
+  box-shadow: var(--hover-shadow);
+}
+
+.pms-stagger > .pms-kpi:active,
+.pms-tile.pms-room-tile:active {
+  transform: none;
+  scale: 0.985;
+}
+
+.pms-tile.pms-room-tile[data-damage="true"] {
+  border-color: var(--pill-ruby-dot);
+}
+
+.pms-tile.pms-room-tile[data-selected="true"] {
+  border-color: var(--text-0);
+}
+
+/* Kun rejimi: ichki xona kartasi hoverda (fon inline berilgani uchun !important) */
+[data-theme="light"] .pms-tile.pms-room-tile:hover {
+  background-color: var(--bg-card-inner-hover) !important;
+}
+
+/* Filtr va tugmalar (rang inline berilgani uchun !important) */
+.pms-chip-hover {
+  cursor: pointer;
+  transition: color 150ms ease-out, background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+.pms-chip-hover:hover {
+  border-color: var(--hover-line) !important;
+}
+
+/* Xronika va kassa qatorlari */
+.pms-hover-row {
+  transition: background-color 150ms ease-out;
+}
+
+.pms-hover-row:hover {
+  background-color: var(--bg-hover);
 }
 
 @keyframes pmsPopoverIn {

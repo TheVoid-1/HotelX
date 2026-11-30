@@ -422,7 +422,7 @@ export function AdjustmentDrawer({
             type="checkbox"
             checked={notifyStaff}
             onChange={(e) => setNotifyStaff(e.target.checked)}
-            className="mt-0.5 w-3.5 h-3.5 accent-[#7C5CFF] cursor-pointer"
+            className="mt-0.5 w-3.5 h-3.5 accent-[var(--primary)] cursor-pointer"
           />
           <div>
             <div className="font-semibold" style={{ color: "var(--text-0)" }}>
@@ -443,7 +443,7 @@ export function AdjustmentDrawer({
           <div
             className="text-[11px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(184, 97, 102, 0.1)",
+              background: "var(--danger-tint)",
               borderColor: "var(--danger)",
               color: "var(--danger-text)",
             }}
@@ -455,7 +455,7 @@ export function AdjustmentDrawer({
           <div
             className="text-[11px] px-3 py-2 rounded-[6px] border"
             style={{
-              background: "rgba(88, 158, 122, 0.1)",
+              background: "var(--success-tint)",
               borderColor: "var(--success)",
               color: "var(--success-text)",
             }}

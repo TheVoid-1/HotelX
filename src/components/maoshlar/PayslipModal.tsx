@@ -59,7 +59,7 @@ export function PayslipModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(0, 0, 0, 0.65)" }}
+      style={{ background: "var(--bg-scrim)" }}
     >
       <div
         className="pms-panel w-full max-w-[560px] p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto"

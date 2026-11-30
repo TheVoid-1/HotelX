@@ -197,7 +197,7 @@ export function KpiCard({
           {sub ? (
             <div
               className="text-[11.5px] truncate mt-1 tabular-nums"
-              style={{ color: "var(--text-3)" }}
+              style={{ color: "var(--text-meta)" }}
             >
               {sub}
             </div>

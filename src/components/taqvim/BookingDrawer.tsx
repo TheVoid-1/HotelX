@@ -322,8 +322,8 @@ export function BookingDrawer({
               style={{
                 background:
                   feedback.type === "error"
-                    ? "rgba(184, 97, 102, 0.1)"
-                    : "rgba(88, 158, 122, 0.1)",
+                    ? "var(--danger-tint)"
+                    : "var(--success-tint)",
                 borderColor:
                   feedback.type === "error"
                     ? "var(--danger)"

@@ -238,7 +238,7 @@ export function MehmonlarWorkspace() {
                         className="text-[11px] px-2.5 py-1.5 rounded-[6px] border cursor-pointer"
                         style={{
                           background: active
-                            ? "rgba(255, 255, 255, 0.07)"
+                            ? "var(--bg-selected)"
                             : "var(--bg-control)",
                           borderColor: active
                             ? "var(--border-2)"
@@ -267,8 +267,8 @@ export function MehmonlarWorkspace() {
                 <div
                   className="px-3 py-2 rounded-[6px] border text-[12px]"
                   style={{
-                    background: "rgba(184, 97, 102, 0.1)",
-                    borderColor: "rgba(184, 97, 102, 0.3)",
+                    background: "var(--danger-tint)",
+                    borderColor: "var(--danger-line)",
                     color: "var(--danger-text)",
                   }}
                 >

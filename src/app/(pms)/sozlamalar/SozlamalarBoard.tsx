@@ -893,8 +893,8 @@ export function SozlamalarBoard() {
               style={{
                 background:
                   feedback.type === "error"
-                    ? "rgba(184, 97, 102, 0.1)"
-                    : "rgba(88, 158, 122, 0.1)",
+                    ? "var(--danger-tint)"
+                    : "var(--success-tint)",
                 borderColor:
                   feedback.type === "error"
                     ? "var(--danger)"
@@ -1927,7 +1927,7 @@ export function SozlamalarBoard() {
                 <div className="text-[12px]" style={{ color: "var(--text-0)" }}>
                   Telefon <strong>{issuedCustomerCred.phone}</strong> uchun
                   vaqtinchalik parol:{" "}
-                  <code className="px-2 py-0.5 rounded bg-black/20 font-bold">
+                  <code className="px-2 py-0.5 rounded bg-[var(--bg-code)] font-bold">
                     {issuedCustomerCred.tempPassword}
                   </code>
                 </div>

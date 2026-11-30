@@ -124,7 +124,7 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(4, 6, 12, 0.72)", backdropFilter: "blur(4px)" }}
+      style={{ background: "var(--bg-scrim)", backdropFilter: "blur(4px)" }}
       onClick={onClose}
     >
       <div

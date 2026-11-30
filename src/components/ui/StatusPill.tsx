@@ -7,7 +7,9 @@ export type DotTone =
   | "warning"
   | "danger"
   | "info"
-  | "vip";
+  | "vip"
+  /** Xronikadagi zarar yozuvi: tunda yoqut, kunda kahrabo nishon */
+  | "damagelog";
 
 export const DOT_COLORS: Record<DotTone, string> = {
   band: "var(--info)",
@@ -17,6 +19,7 @@ export const DOT_COLORS: Record<DotTone, string> = {
   danger: "var(--danger)",
   info: "var(--info)",
   vip: "var(--vip)",
+  damagelog: "var(--log-damage-dot)",
 };
 
 /**
@@ -73,6 +76,12 @@ const TONE_STYLE: Record<
     text: "var(--vip-text)",
     dot: "var(--vip)",
   },
+  damagelog: {
+    tint: "var(--log-damage-tint)",
+    line: "var(--log-damage-line)",
+    text: "var(--log-damage-text)",
+    dot: "var(--log-damage-dot)",
+  },
 };
 
 interface StatusPillProps {
@@ -80,6 +89,8 @@ interface StatusPillProps {
   tone?: DotTone;
   compact?: boolean;
   hideDot?: boolean;
+  /** Qutichasiz ko'rinish: 6px nuqta + hech qachon qirqilmaydigan matn */
+  plain?: boolean;
 }
 
 export function StatusPill({
@@ -87,8 +98,27 @@ export function StatusPill({
   tone = "bosh",
   compact = false,
   hideDot = false,
+  plain = false,
 }: StatusPillProps) {
   const t = TONE_STYLE[tone] ?? TONE_STYLE.bosh;
+
+  if (plain) {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium shrink-0"
+        style={{ color: tone === "danger" ? "var(--status-damage-text)" : t.text }}
+      >
+        {!hideDot && (
+          <span
+            aria-hidden
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ background: t.dot }}
+          />
+        )}
+        {label}
+      </span>
+    );
+  }
 
   return (
     <span
