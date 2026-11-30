@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Info } from "lucide-react";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/lib/validation";
 import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
+import { getCategoryMeta } from "./publicData";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import type { PublicRoomSummary, PublicServiceSummary } from "./serverPublicData";
 
@@ -81,6 +83,7 @@ export function BookingRequestClient({
   const [boardType, setBoardType] = useState<"RO" | "BB" | "HB" | "FB">("BB");
   const [serviceInterest, setServiceInterest] = useState(matchedInitialService);
   const [note, setNote] = useState("");
+  const [loggedGuestName, setLoggedGuestName] = useState<string | null>(null);
 
   const handleCheckInChange = (nextCheckIn: string) => {
     setCheckIn(nextCheckIn);
@@ -104,7 +107,10 @@ export function BookingRequestClient({
         ) => {
           if (!active || !data?.customer) return;
           const c = data.customer;
-          if (c.full_name) setFullName((prev) => prev || c.full_name || "");
+          if (c.full_name) {
+            setLoggedGuestName(c.full_name);
+            setFullName((prev) => prev || c.full_name || "");
+          }
           if (c.phone) setPhone((prev) => (prev === "+998 " || !prev ? formatUzPhoneInput(c.phone || "") : prev));
           if (c.email) setEmail((prev) => prev || c.email || "");
         }
@@ -506,7 +512,30 @@ export function BookingRequestClient({
           </form>
 
           <aside className="space-y-5 lg:col-span-4">
-            <div className="rounded-2xl border border-[#E2D6C3] bg-white p-6">
+            {loggedGuestName && (
+              <div className="rounded-2xl border border-[#C5A880]/50 bg-[#F5EFE6] px-5 py-3.5 text-xs text-[#4A4034]">
+                <span className="font-semibold text-[#0D1B2A]">
+                  {t(`Xush kelibsiz, ${loggedGuestName}`, `Добро пожаловать, ${loggedGuestName}`)}
+                </span>{" "}
+                — {t("ma'lumotlaringiz avtomatik to'ldirildi.", "ваши данные заполнены автоматически.")}
+              </div>
+            )}
+            <div className="overflow-hidden rounded-2xl border border-[#E2D6C3] bg-white">
+              <div className="relative h-40 w-full">
+                <Image
+                  src={getCategoryMeta(roomCategory || "Standart").image}
+                  alt={roomCategory || "Standart"}
+                  fill
+                  quality={75}
+                  sizes="(max-width: 1024px) 100vw, 33vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D1B2A]/75 via-transparent to-transparent" />
+                <span className="absolute bottom-3 left-4 text-xs font-semibold uppercase tracking-[0.14em] text-white">
+                  {roomCategory || t("Standart", "Стандарт")}
+                </span>
+              </div>
+              <div className="p-6">
               <h2
                 className="text-2xl font-semibold text-[#0D1B2A]"
                 style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
@@ -565,6 +594,7 @@ export function BookingRequestClient({
                   )}
                 </div>
               )}
+              </div>
             </div>
 
             <div className="rounded-2xl border border-[#1E334B] bg-[#0D1B2A] p-6 text-sm text-[#D1D8E0]">

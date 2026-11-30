@@ -244,13 +244,18 @@ export function DashboardView() {
         )}
 
         {/* 5 KPI Cards (Real metrics only, no synthetic charts) */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 shrink-0 [&>*:last-child]:sm:col-span-2 lg:[&>*:last-child]:col-span-1">
+        <section className="pms-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 shrink-0 [&>*:last-child]:sm:col-span-2 lg:[&>*:last-child]:col-span-1">
           <KpiCard
-            label="Bugungi Sof Tushum"
+            label="Sof Tushum"
             value={
               loading || !metrics ? "..." : formatCompactSom(metrics.netRevenue)
             }
             dot="success"
+            progress={
+              metrics && metrics.totalKirim > 0
+                ? (Math.max(0, metrics.netRevenue) / metrics.totalKirim) * 100
+                : 0
+            }
             delta={
               metrics
                 ? `Kirim: ${formatCompactSom(metrics.totalKirim)}`
@@ -271,28 +276,20 @@ export function DashboardView() {
                 ? `${metrics.occupiedCount} / ${metrics.activeRoomsCount} band`
                 : "Yuklanmoqda..."
             }
-            visual={{
-              type: "gauge",
-              percent: metrics ? Number(metrics.occupancyPct) : 0,
-              tone:
-                metrics && Number(metrics.occupancyPct) >= 80
-                  ? "success"
-                  : metrics && Number(metrics.occupancyPct) >= 40
-                    ? "warning"
-                    : "danger",
-            }}
+            dot="band"
+            progress={metrics ? Number(metrics.occupancyPct) : 0}
           />
 
           <KpiCard
-            label="O'rtacha Narx (ADR)"
+            label="O'rtacha narx"
             value={loading || !metrics ? "..." : formatCompactSom(metrics.adr)}
-            dot="info"
+            dot="vip"
             delta={
               metrics && metrics.expectedTodayCount > 0
                 ? `${metrics.expectedTodayCount} kirish`
                 : undefined
             }
-            sub="Xona / sutka (o'rtacha)"
+            sub="Bir sutka uchun"
           />
 
           <KpiCard
@@ -303,6 +300,11 @@ export function DashboardView() {
                 : `${metrics.readyFreeRooms.length} xona`
             }
             dot="bosh"
+            progress={
+              metrics
+                ? (metrics.readyFreeRooms.length / Math.max(1, metrics.activeRoomsCount)) * 100
+                : 0
+            }
             delta={
               metrics
                 ? `${Math.round((metrics.readyFreeRooms.length / Math.max(1, metrics.activeRoomsCount)) * 100)}%`
@@ -323,6 +325,11 @@ export function DashboardView() {
                 : `${metrics.cleaningQueue.length} navbatda`
             }
             dot={metrics?.hasDamage ? "danger" : "warning"}
+            progress={
+              metrics
+                ? (metrics.cleaningQueue.length / Math.max(1, metrics.totalRooms)) * 100
+                : 0
+            }
             delta={metrics?.hasDamage ? "Zarar bor" : "Nazorat"}
             sub={
               metrics

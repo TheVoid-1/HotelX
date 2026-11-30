@@ -1,15 +1,5 @@
-import React from "react";
-import type { DotTone } from "./StatusPill";
-
-const DOT_COLORS: Record<DotTone, string> = {
-  band: "var(--primary)",
-  bosh: "var(--text-3)",
-  success: "var(--success)",
-  warning: "var(--warning)",
-  danger: "var(--danger)",
-  info: "var(--info)",
-  vip: "var(--vip)",
-};
+import React, { useEffect, useRef, useState } from "react";
+import { DOT_COLORS, type DotTone } from "./StatusPill";
 
 export type KpiVisual =
   | {
@@ -154,20 +144,32 @@ export function KpiCard({
   dot,
   visual,
 }: KpiCardProps) {
+  const [displayValue, setDisplayValue] = useState(value);
+  const [animKey, setAnimKey] = useState(0);
+  const prevValue = useRef(value);
+
+  useEffect(() => {
+    if (prevValue.current !== value) {
+      prevValue.current = value;
+      setAnimKey((k) => k + 1);
+      setDisplayValue(value);
+    }
+  }, [value]);
+
   return (
-    <div className="pms-kpi flex flex-col justify-between p-4 min-h-[96px] min-w-0">
-      <div className="flex items-center justify-between gap-2 min-w-0">
+    <div className="pms-kpi flex flex-col justify-between gap-2 p-4 min-h-[116px] min-w-0">
+      <div className="flex items-start justify-between gap-2 min-w-0 min-h-[32px]">
         <span
-          className="text-[12px] font-normal flex items-center gap-2 min-w-0 truncate"
+          className="text-[12px] font-normal leading-[1.35] flex items-start gap-2 min-w-0"
           style={{ color: "var(--text-2)" }}
         >
           {dot && (
             <span
-              className="w-1.5 h-1.5 rounded-full shrink-0"
+              className="w-[5px] h-[5px] mt-[6px] rounded-full shrink-0"
               style={{ background: DOT_COLORS[dot] }}
             />
           )}
-          <span className="truncate">{label}</span>
+          <span className="line-clamp-2 break-words">{label}</span>
         </span>
         {delta && !visual && (
           <span
@@ -183,13 +185,14 @@ export function KpiCard({
         )}
       </div>
 
-      <div className="flex items-end justify-between gap-2 mt-1">
+      <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           <div
-            className="text-[22px] font-medium leading-tight tracking-[-0.015em] tabular-nums whitespace-nowrap truncate"
+            key={animKey}
+            className="pms-count-up text-[22px] font-bold leading-tight tracking-[-0.025em] tabular-nums whitespace-nowrap truncate"
             style={{ color: "var(--text-0)" }}
           >
-            {value}
+            {displayValue}
           </div>
           {sub ? (
             <div

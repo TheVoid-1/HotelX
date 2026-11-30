@@ -1,101 +1,199 @@
 @import "tailwindcss";
 
+/* ======================================================================
+   HotelX PMS - "Hashamatli 5-yulduzli Kurort OS" rang tizimi
+   Tun: Chuqur ko'k-obsidiyan + indigo | Kun: Slate fon + oq kartalar
+   ====================================================================== */
 :root,
 [data-theme="dark"] {
-  --bg-base: #0c0c0e;
-  --bg-sidebar: #0e0e10;
-  --bg-topbar: #0e0e10;
-  --bg-surface: #141417;
-  --bg-surface-bottom: #141417;
-  --bg-card: #141417;
-  --bg-card-inner: #19191d;
-  --bg-control: #202025;
-  --bg-table-head: #111114;
-  --bg-hover: rgba(255, 255, 255, 0.04);
-  --bg-active-tab: rgba(255, 255, 255, 0.08);
-  --bg-badge-subtle: rgba(255, 255, 255, 0.045);
-  --bg-scrim: rgba(5, 7, 12, 0.65);
+  --bg-base: #090C14;
+  --bg-sidebar: #0E131F;
+  --bg-topbar: #0E131F;
+  --bg-surface: #0E131F;
+  --bg-surface-bottom: #0E131F;
+  --bg-card: #0E131F;
+  --bg-card-inner: #131926;
+  --bg-card-inner-hover: #182031;
+  --bg-control: #131926;
+  --bg-table-head: #0E131F;
+  --bg-hover: #182031;
+  --bg-active-tab: rgba(99, 102, 241, 0.16);
+  --bg-badge-subtle: rgba(255, 255, 255, 0.05);
+  --bg-scrim: rgba(4, 6, 12, 0.70);
 
-  --border-1: rgba(255, 255, 255, 0.07);
-  --border-2: rgba(255, 255, 255, 0.13);
-  --border-focus: rgba(255, 255, 255, 0.28);
+  --border-chrome: rgba(255, 255, 255, 0.07);
+  --border-1: rgba(255, 255, 255, 0.09);
+  --border-inner: rgba(255, 255, 255, 0.08);
+  --border-2: rgba(255, 255, 255, 0.16);
+  --border-focus: rgba(99, 102, 241, 0.70);
 
-  --primary: #8b7ae6;
-  --primary-badge: #5b46c4;
-  --primary-hover: #7968d6;
-  --primary-subtle: rgba(139, 122, 230, 0.10);
-  --primary-border: rgba(139, 122, 230, 0.28);
+  /* Brend aksent: indigo */
+  --primary: #6366F1;
+  --primary-badge: #6366F1;
+  --primary-hover: #818CF8;
+  --primary-text: #A5B4FC;
+  --primary-subtle: rgba(99, 102, 241, 0.12);
+  --primary-border: rgba(99, 102, 241, 0.32);
+  --accent: #6366F1;
 
-  --btn-primary-bg: #eef0f5;
-  --btn-primary-hover: #ffffff;
-  --btn-primary-text: #131418;
+  --elevation-1: 0 0 0 1px var(--border-1);
+  --elevation-2: 0 0 0 1px var(--border-2);
+  --elevation-3: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-2);
 
-  --success: #4cc38a;
-  --success-text: #5fd19a;
-  --warning: #d4a44a;
-  --warning-text: #e0b765;
-  --danger: #e5484d;
-  --danger-text: #ef6a6e;
-  --info: #5b9bd5;
-  --info-text: #7bb2e3;
-  --vip: #c9a86a;
-  --vip-text: #dec089;
+  /* Asosiy tugma: indigo */
+  --btn-primary-bg: #4F46E5;
+  --btn-primary-hover: #4338CA;
+  --btn-primary-text: #FFFFFF;
 
-  --text-0: #eef0f5;
-  --text-1: #d4d8e2;
-  --text-2: #9ba1b0;
-  --text-3: #707788;
+  --success: #4FA87D;
+  --success-text: #7CC39F;
+  --success-tint: rgba(79, 168, 125, 0.10);
+  --success-line: rgba(79, 168, 125, 0.28);
+  --warning: #D9A041;
+  --warning-text: #E0B366;
+  --warning-tint: rgba(217, 160, 65, 0.12);
+  --warning-line: rgba(217, 160, 65, 0.28);
+  --danger: #DC4C4C;
+  --danger-text: #EC7A7A;
+  --danger-tint: rgba(220, 76, 76, 0.14);
+  --danger-line: rgba(220, 76, 76, 0.32);
+  --info: #6366F1;
+  --info-text: #A5B4FC;
+  --info-tint: rgba(99, 102, 241, 0.14);
+  --info-line: rgba(99, 102, 241, 0.30);
+  --vip: #C6A87C;
+  --vip-text: #D4B88A;
+  --vip-tint: rgba(198, 168, 124, 0.14);
+  --vip-line: rgba(198, 168, 124, 0.30);
+  --neutral-tint: rgba(255, 255, 255, 0.04);
+  --neutral-line: rgba(255, 255, 255, 0.10);
+
+  /* StatusPill tokenlari */
+  --pill-calm-bg: rgba(255, 255, 255, 0.04);
+  --pill-calm-line: rgba(255, 255, 255, 0.09);
+  --pill-calm-dot: #4FA87D;
+  --pill-calm-text: #C3CAD9;
+  --pill-amber-bg: rgba(217, 160, 65, 0.12);
+  --pill-amber-line: rgba(217, 160, 65, 0.22);
+  --pill-amber-dot: #D9A041;
+  --pill-amber-text: #E0B366;
+  --pill-ruby-bg: rgba(220, 76, 76, 0.14);
+  --pill-ruby-line: rgba(220, 76, 76, 0.26);
+  --pill-ruby-dot: #DC4C4C;
+  --pill-ruby-text: #EC7A7A;
+  --pill-busy-bg: rgba(99, 102, 241, 0.14);
+  --pill-busy-line: rgba(99, 102, 241, 0.30);
+  --pill-busy-dot: #6366F1;
+  --pill-busy-text: #A5B4FC;
+  --pill-vip-bg: rgba(198, 168, 124, 0.14);
+  --pill-vip-line: rgba(198, 168, 124, 0.28);
+  --pill-vip-dot: #C6A87C;
+  --pill-vip-text: #D4B88A;
+
+  --text-0: #F1F5F9;
+  --text-1: #DDE3EE;
+  --text-2: #94A3B8;
+  --text-3: #64748B;
   --shadow-card: none;
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-popover: var(--elevation-3);
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg-base: #f7f7f8;
-  --bg-sidebar: #ffffff;
-  --bg-topbar: #ffffff;
-  --bg-surface: #ffffff;
-  --bg-surface-bottom: #ffffff;
-  --bg-card: #ffffff;
-  --bg-card-inner: #f4f4f6;
-  --bg-control: #efeff2;
-  --bg-table-head: #f8f8fa;
-  --bg-hover: rgba(23, 23, 23, 0.04);
-  --bg-active-tab: rgba(23, 23, 23, 0.07);
-  --bg-badge-subtle: rgba(23, 23, 23, 0.05);
-  --bg-scrim: rgba(15, 23, 42, 0.45);
+  --bg-base: #F8FAFC;
+  --bg-sidebar: #FFFFFF;
+  --bg-topbar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-bottom: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-inner: #FFFFFF;
+  --bg-card-inner-hover: #FFFFFF;
+  --bg-control: #FFFFFF;
+  --bg-table-head: #FFFFFF;
+  --bg-hover: #F8FAFC;
+  --bg-active-tab: #EEF2FF;
+  --bg-badge-subtle: #F8FAFC;
+  --bg-scrim: rgba(15, 23, 42, 0.36);
 
-  --border-1: rgba(23, 23, 23, 0.08);
-  --border-2: rgba(23, 23, 23, 0.14);
-  --border-focus: rgba(23, 23, 23, 0.30);
+  --border-chrome: #E2E8F0;
+  --border-1: #E2E8F0;
+  --border-inner: #E2E8F0;
+  --border-2: #CBD5E1;
+  --border-focus: rgba(79, 70, 229, 0.65);
 
-  --primary: #5b46c4;
-  --primary-badge: #5b46c4;
-  --primary-hover: #4b37b0;
-  --primary-subtle: rgba(91, 70, 196, 0.08);
-  --primary-border: rgba(91, 70, 196, 0.24);
+  /* Brend aksent: indigo */
+  --primary: #4F46E5;
+  --primary-badge: #4F46E5;
+  --primary-hover: #4338CA;
+  --primary-text: #4338CA;
+  --primary-subtle: #EEF2FF;
+  --primary-border: #C7D2FE;
+  --accent: #4F46E5;
 
-  --btn-primary-bg: #171717;
-  --btn-primary-hover: #2c2c2e;
-  --btn-primary-text: #ffffff;
+  /* Asosiy tugma: indigo */
+  --btn-primary-bg: #4F46E5;
+  --btn-primary-hover: #4338CA;
+  --btn-primary-text: #FFFFFF;
 
-  --success: #16a34a;
-  --success-text: #15803d;
-  --warning: #d97706;
-  --warning-text: #b45309;
-  --danger: #dc2626;
-  --danger-text: #b91c1c;
-  --info: #0284c7;
-  --info-text: #0369a1;
-  --vip: #a16207;
-  --vip-text: #854d0e;
+  --success: #2E6F52;
+  --success-text: #2E6F52;
+  --success-tint: #F1F6F3;
+  --success-line: #D5E4DB;
+  --warning: #B07A12;
+  --warning-text: #9A6700;
+  --warning-tint: #FDF8EE;
+  --warning-line: #EFDFBF;
+  --danger: #B42318;
+  --danger-text: #B42318;
+  --danger-tint: #FDF2F2;
+  --danger-line: #F1CFCB;
+  --info: #4F46E5;
+  --info-text: #4338CA;
+  --info-tint: #EEF2FF;
+  --info-line: #C7D2FE;
+  --vip: #9A7B4F;
+  --vip-text: #8C6B32;
+  --vip-tint: #FAF5EB;
+  --vip-line: #EADDC4;
+  --neutral-tint: #FFFFFF;
+  --neutral-line: #E2E8F0;
 
-  --text-0: #171717;
-  --text-1: #2e2e32;
-  --text-2: #52525b;
-  --text-3: #71717a;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --pill-calm-bg: #FFFFFF;
+  --pill-calm-line: #E2E8F0;
+  --pill-calm-dot: #2E6F52;
+  --pill-calm-text: #334155;
+  --pill-amber-bg: #FDF8EE;
+  --pill-amber-line: #EFDFBF;
+  --pill-amber-dot: #C98A12;
+  --pill-amber-text: #9A6700;
+  --pill-ruby-bg: #FDF2F2;
+  --pill-ruby-line: #F1CFCB;
+  --pill-ruby-dot: #B42318;
+  --pill-ruby-text: #B42318;
+  --pill-busy-bg: #EEF2FF;
+  --pill-busy-line: #C7D2FE;
+  --pill-busy-dot: #4F46E5;
+  --pill-busy-text: #4338CA;
+  --pill-vip-bg: #FAF5EB;
+  --pill-vip-line: #EADDC4;
+  --pill-vip-dot: #9A7B4F;
+  --pill-vip-text: #8C6B32;
+
+  --text-0: #0F172A;
+  --text-1: #1E293B;
+  --text-2: #475569;
+  --text-3: #64748B;
+  --elevation-1: 0 0 0 1px var(--border-1);
+  --elevation-2: 0 0 0 1px var(--border-2);
+  --elevation-3: 0 12px 32px rgba(20, 20, 22, 0.08), 0 0 0 1px var(--border-1);
+  --shadow-card: none;
+  --shadow-popover: var(--elevation-3);
+
+  --scrollbar-thumb: rgba(20, 20, 22, 0.16);
+  --scrollbar-thumb-hover: rgba(20, 20, 22, 0.30);
   color-scheme: light;
 }
 
@@ -142,24 +240,28 @@ body {
 .pms-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), var(--shadow-card);
-  border-radius: 16px;
-  transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: none;
+  border-radius: 14px;
+  transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pms-panel:hover {
+  border-color: var(--border-1);
 }
 
 .pms-kpi {
   background: var(--bg-card);
   border: 1px solid var(--border-1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), var(--shadow-card);
-  border-radius: 14px;
+  box-shadow: none;
+  border-radius: 12px;
   transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pms-kpi:hover {
   border-color: var(--border-2);
-  transform: translateY(-1px);
 }
 
 .pms-tile {
@@ -170,8 +272,8 @@ body {
 }
 
 .pms-tile:hover {
+  background-color: var(--bg-card-inner-hover);
   border-color: var(--border-2);
-  transform: translateY(-1px);
 }
 
 .pms-tile:active {
@@ -265,4 +367,380 @@ p {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---- Staggered entry for card grids ---- */
+.pms-stagger > * {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: pmsFadeUp 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.pms-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.pms-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.pms-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.pms-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.pms-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.pms-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.pms-stagger > *:nth-child(n+7) { animation-delay: 230ms; }
+
+/* ---- Animated counter slide ---- */
+@keyframes pmsCountUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.pms-count-up {
+  display: inline-block;
+  animation: pmsCountUp 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---- Slide in from top (new activity) ---- */
+@keyframes pmsSlideInTop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.pms-slide-in-top {
+  animation: pmsSlideInTop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
+/* ---- Table styles ---- */
+.pms-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  font-size: 12.5px;
+}
+.pms-table thead th {
+  background: var(--bg-table-head);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 9px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-1);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.pms-table thead th:first-child { border-radius: 8px 0 0 0; }
+.pms-table thead th:last-child  { border-radius: 0 8px 0 0; }
+.pms-table tbody tr {
+  background: var(--bg-surface);
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pms-table tbody tr:nth-child(even) { background: var(--bg-card); }
+.pms-table tbody tr:hover { background: var(--bg-hover); }
+.pms-table tbody td {
+  padding: 9px 9px;
+  color: var(--text-1);
+  border-bottom: 1px solid var(--border-1);
+  vertical-align: middle;
+}
+.pms-table tbody td:first-child { border-radius: 8px 0 0 8px; }
+.pms-table tbody td:last-child  { border-radius: 0 8px 8px 0; }
+
+/* ---- Empty state ---- */
+.pms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.pms-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--bg-control);
+  border: 1px solid var(--border-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+}
+.pms-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.pms-empty-desc {
+  font-size: 12.5px;
+  color: var(--text-3);
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+/* ---- Sidebar navigatsiya elementi ---- */
+.pms-nav-item {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.pms-nav-item .pms-nav-icon {
+  color: var(--text-3);
+}
+.pms-nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-0);
+}
+.pms-nav-item:hover .pms-nav-icon {
+  color: var(--text-1);
+}
+.pms-nav-item[data-active="true"] {
+  background: var(--primary-subtle);
+  border-color: transparent;
+  color: var(--text-0);
+  font-weight: 500;
+}
+.pms-nav-item[data-active="true"] .pms-nav-icon {
+  color: var(--primary);
+}
+
+/* ---- Boshqaruv tugmasi (topbar/sidebar ikonka tugmalari) ---- */
+.pms-icon-btn {
+  background: var(--bg-control);
+  border: 1px solid var(--border-1);
+  color: var(--text-2);
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pms-icon-btn:hover {
+  border-color: var(--border-2);
+  color: var(--text-0);
+}
+.pms-icon-btn[data-active="true"] {
+  background: var(--bg-surface);
+  border-color: var(--border-2);
+  color: var(--text-0);
+}
+
+/* ---- Segment (Kun/Tun) tugmasi ---- */
+.pms-segment-btn {
+  color: var(--text-3);
+  background: transparent;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pms-segment-btn:hover {
+  color: var(--text-1);
+}
+.pms-segment-btn[data-active="true"] {
+  background: var(--bg-active-tab);
+  color: var(--text-0);
+}
+
+/* ---- Bildirishnoma qatori ---- */
+.pms-notif-row {
+  background: var(--bg-card-inner);
+  border-color: var(--border-1);
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pms-notif-row[data-read="true"] {
+  background: transparent;
+}
+.pms-notif-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-2);
+}
+
+/* ---- Live nav badge ---- */
+.pms-nav-badge {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 100px;
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Pulse for live indicator ---- */
+@keyframes pmsPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ---- Public site subtle luxury motion ---- */
+@keyframes heroKenBurns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.06) translate3d(-0.6%, -0.4%, 0); }
+}
+
+.public-hero-kenburns {
+  animation: heroKenBurns 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-hero-kenburns {
+    animation: none !important;
+  }
+}
+
+/* ======================================================================
+   Zamonaviy nozik scrollbar (6px, shaffof trek, strelkalar yo'q)
+   ====================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track-piece,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+  border: 0;
+}
+
+/* Brauzerning qalin strelka tugmalarini butunlay yo'qotish */
+*::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button:start,
+*::-webkit-scrollbar-button:end,
+*::-webkit-scrollbar-button:start:decrement,
+*::-webkit-scrollbar-button:end:increment,
+*::-webkit-scrollbar-button:vertical:start:increment,
+*::-webkit-scrollbar-button:vertical:end:decrement,
+*::-webkit-scrollbar-button:horizontal:start:increment,
+*::-webkit-scrollbar-button:horizontal:end:decrement {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 100px;
+  border: 0;
+  transition: background-color 150ms linear;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Qo'shaloq scrollbar bo'lmasligi uchun: tashqi konteyner skrollanmaydi */
+.pms-scroll-host {
+  overflow: hidden;
+}
+
+.pms-scroll-area {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Skroll kerak bo'lmaganda scrollbar umuman ko'rinmasin */
+.pms-scroll-thin::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.pms-scroll-thin:hover::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+}
+
+/* ======================================================================
+   StatusPill - sokin, ixcham: 11.5px font-medium, 5px nuqta
+   calm (Bo'sh/Tayyor/Toza) | amber (Tozalanmoqda/Tekshiruv/Kutilmoqda)
+   ruby (Zarar/Chiqish/Bekor) | busy (Band) | vip
+   ====================================================================== */
+.pms-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  background: var(--pill-calm-bg);
+  border: 1px solid var(--pill-calm-line);
+  color: var(--pill-calm-text);
+  letter-spacing: 0.005em;
+}
+.pms-pill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-3);
+}
+.pms-pill--success { background: var(--pill-calm-bg); border-color: var(--pill-calm-line); color: var(--pill-calm-text); }
+.pms-pill--success::before { background: var(--pill-calm-dot); }
+.pms-pill--warning { background: var(--pill-amber-bg); border-color: var(--pill-amber-line); color: var(--pill-amber-text); }
+.pms-pill--warning::before { background: var(--pill-amber-dot); }
+.pms-pill--danger { background: var(--pill-ruby-bg); border-color: var(--pill-ruby-line); color: var(--pill-ruby-text); }
+.pms-pill--danger::before { background: var(--pill-ruby-dot); }
+.pms-pill--info { background: var(--pill-busy-bg); border-color: var(--pill-busy-line); color: var(--pill-busy-text); }
+.pms-pill--info::before { background: var(--pill-busy-dot); }
+.pms-pill--vip { background: var(--pill-vip-bg); border-color: var(--pill-vip-line); color: var(--pill-vip-text); }
+.pms-pill--vip::before { background: var(--pill-vip-dot); }
+.pms-pill--neutral { background: var(--pill-calm-bg); border-color: var(--pill-calm-line); color: var(--text-2); }
+.pms-pill--neutral::before { background: var(--text-3); }
+
+/* Nozik 3px progress chizig'i */
+.pms-progress {
+  height: 3px;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--border-inner);
+  overflow: hidden;
+}
+.pms-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--text-0);
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ======================================================================
+   Brend aksenti: asosiy tugma va drawer
+   ====================================================================== */
+.btn-primary-gradient {
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-radius: 9px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.btn-primary-gradient:hover {
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+}
+
+@keyframes pmsDrawerIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes pmsScrimIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.pms-drawer-panel {
+  animation: pmsDrawerIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pms-drawer-scrim {
+  animation: pmsScrimIn 200ms linear both;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }

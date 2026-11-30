@@ -184,7 +184,7 @@ export function computeRoomDisplayState(
 
   if (room.cleaning_status === "tozalanmoqda") {
     return {
-      badgeLabel: "Tozalash",
+      badgeLabel: "Tozalanmoqda",
       dotTone: "warning",
       subtitle: housekeeper ? housekeeper.full_name.split(" ")[0] : "Tozalanmoqda",
       accentLeft: "warning",
@@ -213,7 +213,7 @@ export function computeRoomDisplayState(
       badgeLabel:
         upcomingBooking.status === "tasdiqlash_kutilmoqda" ? "Veb-bron" : "Kutilmoqda",
       dotTone:
-        upcomingBooking.status === "tasdiqlash_kutilmoqda" ? "info" : "warning",
+        "warning",
       subtitle: upcomingBooking.guest?.full_name ?? "Kutilmoqda",
       accentLeft: room.is_vip ? "vip" : undefined,
       categoryGroup: room.is_vip ? "vip" : "bosh",

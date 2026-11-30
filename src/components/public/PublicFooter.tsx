@@ -23,7 +23,7 @@ export function PublicFooter({ contactsUz, contactsRu }: PublicFooterProps) {
   const contacts = lang === "ru" ? cRu : cUz;
 
   return (
-    <footer className="border-t border-[#1D3045] bg-[#0D1B2A] text-[#E6DFD3]">
+    <footer className="border-t border-[#1D3045] bg-[#0D1B2A] pb-16 text-[#E6DFD3] lg:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">

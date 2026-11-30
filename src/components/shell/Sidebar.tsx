@@ -160,10 +160,10 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
   const renderSidebarBody = (isMobileDrawer: boolean) => (
     <aside
-      className="flex flex-col h-full px-4 py-5 border-r shrink-0 w-[256px] max-w-[85vw] lg:w-[248px]"
+      className="pms-scroll-host flex flex-col h-full px-4 py-5 shrink-0 w-[256px] max-w-[85vw] lg:w-[248px]"
       style={{
         background: "var(--bg-sidebar)",
-        borderColor: "var(--border-1)",
+        borderRight: "1px solid var(--border-chrome)",
       }}
     >
       {/* Brand Mark */}
@@ -214,12 +214,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
           <button
             type="button"
             onClick={onCloseMobile}
-            className="w-8 h-8 rounded-[7px] border flex items-center justify-center cursor-pointer shrink-0 lg:hidden"
-            style={{
-              background: "var(--bg-control)",
-              borderColor: "var(--border-1)",
-              color: "var(--text-2)",
-            }}
+            className="pms-icon-btn w-8 h-8 rounded-[7px] flex items-center justify-center cursor-pointer shrink-0 lg:hidden"
             aria-label="Menyuni yopish"
           >
             <X size={16} />
@@ -242,7 +237,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
               style={{
                 background: "var(--primary-subtle)",
                 borderColor: "var(--primary-border)",
-                color: "var(--primary)",
+                color: "var(--text-0)",
               }}
             >
               {user.initials}
@@ -265,12 +260,8 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
           <button
             type="button"
             onClick={toggleSound}
-            className="w-7 h-7 rounded-[6px] border flex items-center justify-center shrink-0 cursor-pointer"
-            style={{
-              background: "var(--bg-surface)",
-              borderColor: "var(--border-1)",
-              color: soundEnabled ? "var(--text-1)" : "var(--text-3)",
-            }}
+            className="pms-icon-btn w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0 cursor-pointer"
+            style={{ color: soundEnabled ? "var(--text-1)" : "var(--text-3)" }}
             aria-label={soundEnabled ? "Ovozni o'chirish" : "Ovozni yoqish"}
           >
             {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
@@ -279,7 +270,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       )}
 
       {/* Navigation */}
-      <nav className="flex flex-col flex-1 overflow-y-auto pt-2">
+      <nav className="pms-scroll-area pms-scroll-thin flex flex-col flex-1 pt-2">
         {NAV_GROUPS.map((group, groupIndex) => {
           const visibleItems = group.items.filter((item) =>
             item.roles.includes(user.role)
@@ -309,35 +300,26 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                     key={item.href}
                     href={item.href}
                     onClick={() => onCloseMobile?.()}
-                    className="h-9 flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-colors duration-150"
-                    style={{
-                      background: isActive ? "var(--bg-control)" : "transparent",
-                      borderColor: isActive
-                        ? "var(--border-2)"
-                        : "transparent",
-                      color: isActive ? "var(--text-0)" : "var(--text-2)",
-                      fontWeight: isActive ? 500 : 400,
-                      boxShadow: isActive
-                        ? "inset 0 1px 0 rgba(255, 255, 255, 0.05)"
-                        : "none",
-                    }}
+                    data-active={isActive ? "true" : "false"}
+                    aria-current={isActive ? "page" : undefined}
+                    className="pms-nav-item group relative h-9 flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150"
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    {isActive && (
+                      <span
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-4 rounded-r-full"
+                        style={{ background: "var(--accent)" }}
+                      />
+                    )}
+                    <span className="flex items-center gap-2.5 min-w-0 transition-transform duration-150 group-hover:translate-x-[0.5px]">
                       <Icon
                         size={16}
                         strokeWidth={1.5}
-                        className="shrink-0"
-                        style={{
-                          color: isActive ? "var(--text-0)" : "var(--text-3)",
-                        }}
+                        className="pms-nav-icon shrink-0 transition-colors duration-150"
                       />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {item.badge && (
-                      <span
-                        className="text-[11px] font-normal tabular-nums"
-                        style={{ color: "var(--text-3)" }}
-                      >
+                      <span className="pms-nav-badge">
                         {item.badge}
                       </span>
                     )}
@@ -357,12 +339,8 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
             onCloseMobile?.();
             logout();
           }}
-          className="mt-3 mb-2 w-full py-2 px-3 rounded-[7px] border text-[12px] font-medium flex items-center justify-center gap-2 cursor-pointer lg:hidden"
-          style={{
-            background: "var(--bg-control)",
-            borderColor: "var(--border-1)",
-            color: "var(--text-1)",
-          }}
+          className="pms-icon-btn mt-3 mb-2 w-full py-2 px-3 rounded-[7px] border text-[12px] font-medium flex items-center justify-center gap-2 cursor-pointer lg:hidden"
+          style={{ color: "var(--text-1)" }}
         >
           <LogOut size={14} />
           <span>Tizimdan chiqish</span>
@@ -374,10 +352,13 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
         style={{ color: "var(--text-3)", borderColor: "var(--border-1)" }}
       >
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0"
-          style={{ background: "var(--success)" }}
+          className="w-[5px] h-[5px] rounded-full shrink-0"
+          style={{
+            background: "var(--success)",
+            animation: "pmsPulse 2.5s ease-in-out infinite",
+          }}
         />
-        <span className="truncate">HotelX v2.4 · Aloqa barqaror</span>
+        <span className="truncate">Tirik ulanish · Faol</span>
       </div>
     </aside>
   );

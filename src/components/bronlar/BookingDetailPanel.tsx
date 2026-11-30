@@ -89,10 +89,10 @@ export function BookingDetailPanel({
     text: string;
   } | null>(null);
 
-  // Check-in paytida pasport yo'q bo'lsa kiritish
+  // Joylashtirish paytida pasport yo'q bo'lsa kiritish
   const [passportInput, setPassportInput] = useState("");
 
-  // Check-out qarz yopish tanlovi
+  // Chiqarish paytida qarz yopish tanlovi
   const [checkoutPayMethod, setCheckoutPayMethod] =
     useState<PaymentMethod>("karta");
 
@@ -258,7 +258,7 @@ export function BookingDetailPanel({
     }
   };
 
-  // 2. Check-in (Joylashtirish)
+  // 2. Joylashtirish
   const handleCheckIn = async () => {
     setFeedback(null);
     if (booking.room.operational_status !== "faol") {
@@ -306,7 +306,7 @@ export function BookingDetailPanel({
           type: "error",
           text: isOverlapConflictError(error)
             ? "Xona bandligi bo'yicha ziddiyat aniqlandi."
-            : "Check-in bajarishda xatolik yoki holat allaqachon o'zgargan.",
+            : "Joylashtirishda xatolik yoki holat allaqachon o'zgargan.",
         });
         await onUpdated();
         return;
@@ -323,7 +323,7 @@ export function BookingDetailPanel({
       await writeAuditLog({
         actorName: user.fullName,
         actorRole: user.role,
-        category: "Check-in",
+        category: "Joylashtirish",
         action: "Mehmon xonaga joylashtirildi",
         details: `${booking.booking_code} · ${booking.guest.full_name} -> ${booking.room.room_number}-xona`,
       });
@@ -338,7 +338,7 @@ export function BookingDetailPanel({
     }
   };
 
-  // 3. Check-out (Chiqarish)
+  // 3. Chiqarish
   const handleCheckOut = async (settleRemaining: boolean) => {
     setFeedback(null);
     setBusy(true);
@@ -362,7 +362,7 @@ export function BookingDetailPanel({
           card_part: method === "karta" ? remainingDebt : 0,
           amount: remainingDebt,
           description: limitNoteLength(
-            `${booking.booking_code} Check-out yakuniy to'lovi (${booking.room.room_number}-xona)`,
+            `${booking.booking_code} chiqarish yakuniy to'lovi (${booking.room.room_number}-xona)`,
             300
           ),
           status: "muvaffaqiyatli",
@@ -392,7 +392,7 @@ export function BookingDetailPanel({
       if (error || !data) {
         setFeedback({
           type: "error",
-          text: "Check-out bajarishda xatolik yuz berdi.",
+          text: "Chiqarishda xatolik yuz berdi.",
         });
         await onUpdated();
         return;
@@ -413,7 +413,7 @@ export function BookingDetailPanel({
         writeAuditLog({
           actorName: user.fullName,
           actorRole: user.role,
-          category: "Check-out",
+          category: "Chiqarish",
           action: "Mehmon chiqarildi",
           details: `${booking.booking_code} · ${booking.guest.full_name} · ${booking.room.room_number}-xona${
             settleRemaining && remainingDebt > 0
@@ -425,7 +425,7 @@ export function BookingDetailPanel({
 
       setFeedback({
         type: "success",
-        text: `Check-out yakunlandi. ${booking.room.room_number}-xona tozalash navbatiga o'tkazildi.`,
+        text: `Chiqarish yakunlandi. ${booking.room.room_number}-xona tozalash navbatiga o'tkazildi.`,
       });
       await onUpdated();
     } finally {
@@ -614,7 +614,7 @@ export function BookingDetailPanel({
       await writeAuditLog({
         actorName: user.fullName,
         actorRole: user.role,
-        category: "Check-out",
+        category: "Chiqarish",
         action: "Xona bo'yicha chiqarish bajarildi",
         details: `${booking.booking_code} · ${roomNum}-xona · Qolgan faol xonalar: ${remainingActive.length}`,
       });
@@ -925,7 +925,7 @@ export function BookingDetailPanel({
     }
   };
 
-  // 12. Kelmadi (No-show)
+  // 12. Kelmadi
   const handleMarkNoShow = async () => {
     setFeedback(null);
     setBusy(true);
@@ -935,12 +935,12 @@ export function BookingDetailPanel({
         .update({
           is_no_show: true,
           status: "bekor_qilingan",
-          cancellation_reason: "Mehmon kelmadi (No-show)",
+          cancellation_reason: "Mehmon kelmadi",
         })
         .eq("id", booking.id);
 
       if (error) {
-        setFeedback({ type: "error", text: "No-show belgilashda xatolik." });
+        setFeedback({ type: "error", text: "Kelmadi holatini belgilashda xatolik." });
         return;
       }
 
@@ -948,13 +948,13 @@ export function BookingDetailPanel({
         actorName: user.fullName,
         actorRole: user.role,
         category: "Bron",
-        action: "Kelmadi (No-show) belgilandi",
+        action: "Kelmadi deb belgilandi",
         details: `${booking.booking_code} · ${booking.guest.full_name}`,
       });
 
       setFeedback({
         type: "success",
-        text: `${booking.booking_code} kelmadi (No-show) sifatida yopildi.`,
+        text: `${booking.booking_code} kelmadi sifatida yopildi.`,
       });
       await onUpdated();
     } finally {
@@ -1673,7 +1673,7 @@ export function BookingDetailPanel({
                 className="text-[10px] font-semibold uppercase tracking-[0.06em]"
                 style={{ color: "var(--text-2)" }}
               >
-                Check-in uchun pasport (ixtiyoriy, AA1234567)
+                Joylashtirish uchun pasport (ixtiyoriy, AA1234567)
               </label>
               <input
                 type="text"
@@ -1700,7 +1700,7 @@ export function BookingDetailPanel({
             }}
           >
             <LogIn size={15} />
-            <span>{busy ? "Bajarilmoqda..." : "Check-in (Joylashtirish)"}</span>
+            <span>{busy ? "Bajarilmoqda..." : "Joylashtirish"}</span>
           </button>
         </div>
       )}
@@ -1760,7 +1760,7 @@ export function BookingDetailPanel({
                   }}
                 >
                   <LogOut size={13} />
-                  <span>To&apos;lab Check-out</span>
+                  <span>To&apos;lab chiqarish</span>
                 </button>
                 <button
                   type="button"
@@ -1791,7 +1791,7 @@ export function BookingDetailPanel({
               }}
             >
               <LogOut size={15} />
-              <span>{busy ? "Bajarilmoqda..." : "Check-out (Chiqarish)"}</span>
+              <span>{busy ? "Bajarilmoqda..." : "Chiqarish"}</span>
             </button>
           )}
         </div>
@@ -1846,7 +1846,7 @@ export function BookingDetailPanel({
             )}
           </div>
 
-          {/* Qo'shimcha tezkor amallar: Uzaytirish, Erta/Kech to'lov, Erta ketish, No-show, Kelishilgan narx */}
+          {/* Qo'shimcha tezkor amallar: Uzaytirish, Erta/Kech to'lov, Erta ketish, Kelmadi, Kelishilgan narx */}
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -1909,7 +1909,7 @@ export function BookingDetailPanel({
                   color: "var(--danger-text)",
                 }}
               >
-                Kelmadi (No-show)
+                Kelmadi
               </button>
             )}
             {user.role === "administrator" && (

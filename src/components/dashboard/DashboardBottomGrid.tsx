@@ -9,39 +9,20 @@ import type { BookingWithDetails } from "./pmsData";
 
 function ShareProgressBar({
   percent,
-  tone,
+  danger = false,
 }: {
   percent: number;
-  tone: "warning" | "success" | "danger";
+  danger?: boolean;
 }) {
-  const activeColor =
-    tone === "warning"
-      ? "var(--warning)"
-      : tone === "danger"
-        ? "var(--danger)"
-        : "var(--success)";
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-
   return (
-    <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
-      <div
-        className="w-16 h-1.5 rounded-full overflow-hidden"
-        style={{ background: "var(--border-1)" }}
-      >
-        <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{
-            width: `${clamped}%`,
-            background: activeColor,
-          }}
-        />
-      </div>
+    <div className="pms-progress mt-1.5" aria-hidden="true">
       <span
-        className="text-[11px] tabular-nums w-8 text-right"
-        style={{ color: "var(--text-3)" }}
-      >
-        {clamped}%
-      </span>
+        style={{
+          width: `${clamped}%`,
+          background: danger ? "var(--pill-ruby-dot)" : "var(--text-2)",
+        }}
+      />
     </div>
   );
 }
@@ -88,7 +69,10 @@ export function ExpectedGuestsCard({
         </Link>
       </div>
 
-      <div className="flex flex-col gap-2 mt-3">
+      <div
+        className="flex flex-col mt-1 divide-y"
+        style={{ borderColor: "var(--border-inner)" }}
+      >
         {expectedArrivals.length === 0 ? (
           <div
             className="text-[12px] py-6 text-center"
@@ -109,7 +93,7 @@ export function ExpectedGuestsCard({
             let statusTone: DotTone = "bosh";
             if (b.status === "tasdiqlash_kutilmoqda") {
               statusLabel = "Veb-onlayn";
-              statusTone = "info";
+              statusTone = "warning";
             } else if (isPaidFull) {
               statusLabel = "To'langan";
               statusTone = "success";
@@ -121,11 +105,8 @@ export function ExpectedGuestsCard({
             return (
               <div
                 key={b.id}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] border text-[12px]"
-                style={{
-                  background: "var(--bg-card-inner)",
-                  borderColor: "var(--border-1)",
-                }}
+                className="flex items-center justify-between gap-3 py-2.5 text-[12px]"
+                style={{ borderColor: "var(--border-inner)" }}
               >
                 <div className="min-w-0 truncate">
                   <span
@@ -134,15 +115,12 @@ export function ExpectedGuestsCard({
                   >
                     {b.guest?.full_name ?? "Mehmon"}
                   </span>{" "}
-                  <span style={{ color: "var(--text-2)" }}>
-                    · {b.room?.room_number ?? "?"}-xona
-                  </span>{" "}
                   <span style={{ color: "var(--text-3)" }}>
-                    · {statusLabel}
+                    · {b.room?.room_number ?? "?"}-xona
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <StatusPill label={statusLabel} tone={statusTone} compact />
+                  <StatusPill label={statusLabel} tone={statusTone} />
                   <span
                     className="text-[11.5px] tabular-nums"
                     style={{ color: "var(--text-3)" }}
@@ -182,7 +160,6 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
     {
       label: "Resepsion Kassa #1",
       amount: formatSom(cashIncome),
-      tone: "warning" as const,
       sharePct: cashPct,
       isDanger: false,
       highlight: false,
@@ -190,7 +167,6 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
     {
       label: "Bank Terminallari",
       amount: formatSom(cardIncome),
-      tone: "success" as const,
       sharePct: cardPct,
       isDanger: false,
       highlight: false,
@@ -198,7 +174,6 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
     {
       label: "Chiqim",
       amount: `-${formatSom(totalOutcome)}`,
-      tone: "danger" as const,
       sharePct: outPct,
       isDanger: true,
       highlight: false,
@@ -206,7 +181,6 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
     {
       label: "Jami Sof Tushum",
       amount: formatSom(netCashbox),
-      tone: "success" as const,
       sharePct: netPct,
       isDanger: false,
       highlight: true,
@@ -234,34 +208,41 @@ export function KassaSummaryCard({ payments }: { payments: PaymentItem[] }) {
         </Link>
       </div>
 
-      <div className="flex flex-col gap-2 mt-3">
+      <div
+        className="flex flex-col mt-1 divide-y"
+        style={{ borderColor: "var(--border-inner)" }}
+      >
         {rows.map((row) => (
           <div
             key={row.label}
-            className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] border text-[12px]"
-            style={{
-              background: row.highlight
-                ? "var(--bg-control)"
-                : "var(--bg-card-inner)",
-              borderColor: row.highlight
-                ? "var(--border-2)"
-                : "var(--border-1)",
-            }}
+            className="flex items-center justify-between gap-4 py-3 text-[12.5px]"
+            style={{ borderColor: "var(--border-inner)" }}
           >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span
+                  className="truncate"
+                  style={{
+                    color: row.highlight ? "var(--text-0)" : "var(--text-2)",
+                    fontWeight: row.highlight ? 600 : 400,
+                  }}
+                >
+                  {row.label}
+                </span>
+                <span
+                  className="text-[11px] tabular-nums shrink-0"
+                  style={{ color: "var(--text-3)" }}
+                >
+                  {Math.round(row.sharePct)}%
+                </span>
+              </div>
+              <ShareProgressBar percent={row.sharePct} danger={row.isDanger} />
+            </div>
             <span
-              className="truncate min-w-0 flex-1"
+              className="tabular-nums whitespace-nowrap text-right min-w-[120px]"
               style={{
-                color: row.highlight ? "var(--text-0)" : "var(--text-2)",
-                fontWeight: row.highlight ? 500 : 400,
-              }}
-            >
-              {row.label}
-            </span>
-            <ShareProgressBar percent={row.sharePct} tone={row.tone} />
-            <span
-              className="tabular-nums font-medium whitespace-nowrap text-right min-w-[110px]"
-              style={{
-                color: row.isDanger ? "var(--danger-text)" : "var(--text-0)",
+                color: row.isDanger ? "var(--pill-ruby-text)" : "var(--text-0)",
+                fontWeight: row.highlight ? 600 : 500,
               }}
             >
               {row.amount}

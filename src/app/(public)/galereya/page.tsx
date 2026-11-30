@@ -159,7 +159,7 @@ export default function GalleryPage() {
               e.stopPropagation();
               showPrev();
             }}
-            className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+            className="hidden sm:flex absolute left-4 top-1/2 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             aria-label={t("Oldingi", "Предыдущее")}
           >
             <ChevronLeft className="h-5 w-5" />
@@ -176,18 +176,40 @@ export default function GalleryPage() {
               height={900}
               quality={85}
               sizes="90vw"
-              className="max-h-[70vh] w-full object-contain"
+              className="max-h-[65vh] w-full object-contain"
             />
             <div className="p-5 text-white">
-              <h3
-                className="text-2xl font-semibold"
-                style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
-              >
-                {lang === "ru" ? activeItem.titleRu : activeItem.titleUz}
-              </h3>
-              <p className="mt-1 text-sm text-[#D1D8E0]">
-                {lang === "ru" ? activeItem.captionRu : activeItem.captionUz}
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3
+                    className="text-2xl font-semibold"
+                    style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
+                  >
+                    {lang === "ru" ? activeItem.titleRu : activeItem.titleUz}
+                  </h3>
+                  <p className="mt-1 text-sm text-[#D1D8E0]">
+                    {lang === "ru" ? activeItem.captionRu : activeItem.captionUz}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 sm:hidden shrink-0">
+                  <button
+                    type="button"
+                    onClick={showPrev}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"
+                    aria-label={t("Oldingi", "Предыдущее")}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={showNext}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"
+                    aria-label={t("Keyingi", "Следующее")}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -197,7 +219,7 @@ export default function GalleryPage() {
               e.stopPropagation();
               showNext();
             }}
-            className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+            className="hidden sm:flex absolute right-4 top-1/2 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             aria-label={t("Keyingi", "Следующее")}
           >
             <ChevronRight className="h-5 w-5" />

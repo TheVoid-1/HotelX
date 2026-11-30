@@ -13,7 +13,48 @@ import {
   type RoomDisplayState,
 } from "./pmsData";
 
-type MatrixFilter = "all" | "band" | "bosh" | "tozalash" | "vip";
+type StatusKey =
+  | "band"
+  | "bosh"
+  | "tozalanmoqda"
+  | "tekshiruv"
+  | "kutilmoqda"
+  | "zarar"
+  | "tamir";
+
+type MatrixFilter = "all" | StatusKey | "vip";
+
+function statusKeyOf(state: RoomDisplayState): StatusKey {
+  if (state.categoryGroup === "tamir") return "tamir";
+  if (state.categoryGroup === "band") return "band";
+  switch (state.badgeLabel) {
+    case "Zarar":
+      return "zarar";
+    case "Tozalanmoqda":
+      return "tozalanmoqda";
+    case "Tekshiruv":
+      return "tekshiruv";
+    case "Kutilmoqda":
+    case "Veb-bron":
+      return "kutilmoqda";
+    default:
+      return "bosh";
+  }
+}
+
+function isVipRoom(room: RoomItem, state: RoomDisplayState): boolean {
+  return Boolean(room.is_vip || state.activeBooking?.guest?.is_vip);
+}
+
+const LEGEND: { key: StatusKey | "vip"; label: string; dot: string }[] = [
+  { key: "band", label: "Band", dot: "var(--pill-busy-dot)" },
+  { key: "bosh", label: "Bo'sh", dot: "var(--pill-calm-dot)" },
+  { key: "tozalanmoqda", label: "Tozalanmoqda", dot: "var(--pill-amber-dot)" },
+  { key: "tekshiruv", label: "Tekshiruv", dot: "var(--pill-amber-dot)" },
+  { key: "kutilmoqda", label: "Kutilmoqda", dot: "var(--pill-amber-dot)" },
+  { key: "zarar", label: "Zarar", dot: "var(--pill-ruby-dot)" },
+  { key: "vip", label: "VIP", dot: "var(--pill-vip-dot)" },
+];
 
 interface RoomMatrixProps {
   rooms: RoomItem[];
@@ -74,30 +115,29 @@ export function RoomMatrix({
   }, [rooms, bookings, staffById]);
 
   const counts = useMemo(() => {
-    let band = 0;
-    let bosh = 0;
-    let tozalash = 0;
-    let vip = 0;
+    const c: Record<StatusKey | "vip", number> = {
+      band: 0,
+      bosh: 0,
+      tozalanmoqda: 0,
+      tekshiruv: 0,
+      kutilmoqda: 0,
+      zarar: 0,
+      tamir: 0,
+      vip: 0,
+    };
     for (const item of computedRooms) {
-      if (item.state.categoryGroup === "band") band += 1;
-      else if (item.state.categoryGroup === "bosh") bosh += 1;
-      else if (item.state.categoryGroup === "tozalash") tozalash += 1;
-      if (item.room.is_vip || item.state.categoryGroup === "vip") vip += 1;
+      c[statusKeyOf(item.state)] += 1;
+      if (isVipRoom(item.room, item.state)) c.vip += 1;
     }
-    return { band, bosh, tozalash, vip };
+    return c;
   }, [computedRooms]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const matchesRoom = (room: RoomItem, state: RoomDisplayState): boolean => {
-    if (filter === "band" && state.categoryGroup !== "band") return false;
-    if (filter === "bosh" && state.categoryGroup !== "bosh") return false;
-    if (filter === "tozalash" && state.categoryGroup !== "tozalash") return false;
-    if (
-      filter === "vip" &&
-      !room.is_vip &&
-      state.categoryGroup !== "vip"
-    ) {
+    if (filter === "vip") {
+      if (!isVipRoom(room, state)) return false;
+    } else if (filter !== "all" && statusKeyOf(state) !== filter) {
       return false;
     }
     if (!normalizedQuery) return true;
@@ -155,84 +195,35 @@ export function RoomMatrix({
           </span>
         </div>
 
-        {/* Interactive Legend Filter */}
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <button
-            type="button"
-            onClick={() => toggleFilter("band")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-            style={{
-              background:
-                filter === "band" ? "var(--primary-subtle)" : "transparent",
-              borderColor:
-                filter === "band" ? "var(--primary-border)" : "transparent",
-              color: filter === "band" ? "var(--text-0)" : "var(--text-2)",
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "var(--primary)" }}
-            />
-            <span>Band ({counts.band})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => toggleFilter("bosh")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-            style={{
-              background:
-                filter === "bosh" ? "var(--primary-subtle)" : "transparent",
-              borderColor:
-                filter === "bosh" ? "var(--primary-border)" : "transparent",
-              color: filter === "bosh" ? "var(--text-0)" : "var(--text-2)",
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "var(--text-3)" }}
-            />
-            <span>Bo&apos;sh ({counts.bosh})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => toggleFilter("tozalash")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] border transition-colors cursor-pointer"
-            style={{
-              background:
-                filter === "tozalash" ? "var(--primary-subtle)" : "transparent",
-              borderColor:
-                filter === "tozalash" ? "var(--primary-border)" : "transparent",
-              color:
-                filter === "tozalash" ? "var(--text-0)" : "var(--text-2)",
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "var(--warning)" }}
-            />
-            <span>Tozalanmoqda ({counts.tozalash})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => toggleFilter("vip")}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] border transition-colors cursor-pointer"
-            style={{
-              background:
-                filter === "vip" ? "var(--primary-subtle)" : "transparent",
-              borderColor:
-                filter === "vip" ? "var(--primary-border)" : "transparent",
-              color: filter === "vip" ? "var(--text-0)" : "var(--text-2)",
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "var(--vip)" }}
-            />
-            <span>VIP Platinum ({counts.vip})</span>
-          </button>
+        {/* Interactive Legend Filter (aniq sanoq bilan) */}
+        <div className="flex flex-wrap items-center gap-1 text-[11.5px]">
+          {LEGEND.map(({ key, label, dot }) => {
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => toggleFilter(key)}
+                aria-pressed={active}
+                className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded-full border transition-colors cursor-pointer tabular-nums"
+                style={{
+                  background: active ? "var(--bg-active-tab)" : "transparent",
+                  borderColor: active ? "var(--border-2)" : "transparent",
+                  color: active ? "var(--text-0)" : "var(--text-2)",
+                }}
+              >
+                <span
+                  aria-hidden
+                  className="w-[5px] h-[5px] rounded-full"
+                  style={{ background: dot }}
+                />
+                <span>{label}</span>
+                <span style={{ color: active ? "var(--text-1)" : "var(--text-3)" }}>
+                  {counts[key]}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -254,7 +245,7 @@ export function RoomMatrix({
                   className="tabular-nums"
                   style={{
                     color:
-                      floorNum === 3 ? "var(--vip-text)" : "var(--text-3)",
+                      floorNum === 3 ? "var(--accent)" : "var(--text-3)",
                   }}
                 >
                   {meta.rightLabel || `${items.length} xona`}
@@ -265,15 +256,7 @@ export function RoomMatrix({
                 {items.map(({ room, state }) => {
                   const isMatch = matchesRoom(room, state);
                   const isSelected = selectedRoomId === room.id;
-                  const borderLeftColor =
-                    state.accentLeft === "vip"
-                      ? "var(--vip)"
-                      : state.accentLeft === "warning"
-                        ? "var(--warning)"
-                        : state.accentLeft === "danger"
-                          ? "var(--danger)"
-                          : undefined;
-
+                  const isDamage = statusKeyOf(state) === "zarar";
                   return (
                     <button
                       key={room.id}
@@ -281,34 +264,33 @@ export function RoomMatrix({
                       onClick={() => setSelectedRoomId(room.id)}
                       onMouseEnter={() => setHoveredRoom({ room, state })}
                       onMouseLeave={() => setHoveredRoom(null)}
-                      className="pms-tile text-left border px-2.5 py-2 flex flex-col gap-0.5 cursor-pointer min-w-0 overflow-hidden"
+                      className="pms-tile text-left border px-2.5 py-2 flex flex-col gap-1 cursor-pointer min-w-0 overflow-hidden"
                       style={{
-                        background: isSelected
-                          ? "var(--primary-subtle)"
-                          : "var(--bg-card-inner)",
+                        background: "var(--bg-card-inner)",
                         borderColor: isSelected
-                          ? "var(--primary-border)"
-                          : "var(--border-1)",
-                        borderLeftWidth: borderLeftColor ? "2px" : "1px",
-                        borderLeftColor:
-                          borderLeftColor ??
-                          (isSelected
-                            ? "var(--primary-border)"
-                            : "var(--border-1)"),
-                        opacity: isMatch ? 1 : 0.25,
+                          ? "var(--text-0)"
+                          : isDamage
+                            ? "var(--pill-ruby-dot)"
+                            : "var(--border-inner)",
+                        opacity: isMatch ? 1 : 0.28,
                       }}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
-                          className="text-[12px] font-bold leading-tight"
+                          className="text-[13px] font-semibold leading-tight tabular-nums shrink-0"
                           style={{ color: "var(--text-0)" }}
                         >
                           {room.room_number}
                         </span>
                         <StatusPill
-                          label={state.badgeLabel}
+                          label={
+                            state.badgeLabel === "Tozalanmoqda"
+                              ? "Tozalash"
+                              : state.badgeLabel
+                          }
                           tone={state.dotTone}
                           compact
+                          hideDot
                         />
                       </div>
 
@@ -319,36 +301,17 @@ export function RoomMatrix({
                         {room.category}
                       </span>
 
-                      <div className="flex items-center justify-between gap-1 mt-0.5">
-                        <span
-                          className="text-[11px] font-normal truncate"
-                          style={{
-                            color:
-                              state.subtitle === "Tayyor"
-                                ? "var(--text-3)"
-                                : "var(--text-2)",
-                          }}
-                        >
-                          {state.subtitle}
-                        </span>
-                        <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{
-                            background:
-                              state.dotTone === "band"
-                                ? "var(--primary)"
-                                : state.dotTone === "bosh"
-                                  ? "var(--success)"
-                                  : state.dotTone === "warning"
-                                    ? "var(--warning)"
-                                    : state.dotTone === "danger"
-                                      ? "var(--danger)"
-                                      : state.dotTone === "vip"
-                                        ? "var(--vip)"
-                                        : "var(--info)",
-                          }}
-                        />
-                      </div>
+                      <span
+                        className="text-[11px] font-normal truncate"
+                        style={{
+                          color:
+                            state.subtitle === "Tayyor"
+                              ? "var(--text-3)"
+                              : "var(--text-2)",
+                        }}
+                      >
+                        {state.subtitle}
+                      </span>
                     </button>
                   );
                 })}
@@ -412,7 +375,7 @@ export function RoomMatrix({
                 type="button"
                 onClick={() => setFilter("all")}
                 className="text-[10.5px] font-medium cursor-pointer"
-                style={{ color: "var(--primary)" }}
+                style={{ color: "var(--text-0)" }}
               >
                 Filtrni tozalash
               </button>

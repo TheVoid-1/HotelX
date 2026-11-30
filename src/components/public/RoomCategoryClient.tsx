@@ -179,6 +179,27 @@ export function RoomCategoryClient({ category, rooms }: RoomCategoryClientProps)
           </div>
         </div>
       </div>
+
+      {/* Mobile sticky booking bar */}
+      <div className="fixed inset-x-0 bottom-[56px] z-30 border-t border-[#E6DFD3] bg-white/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+          <div>
+            <span className="block text-[10px] uppercase tracking-[0.12em] text-[#6E6254]">
+              {t("Bazaviy tarif", "Базовый тариф")}
+            </span>
+            <span className="text-sm font-semibold text-[#0D1B2A]">
+              {minPrice > 0 ? formatSom(minPrice) : t("So'rov asosida", "По запросу")}
+            </span>
+          </div>
+          <Link
+            href={`/bron-sorovi?category=${encodeURIComponent(category)}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0D1B2A] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white"
+          >
+            {t("So'rov yuborish", "Заявка")}
+            <ArrowRight className="h-3.5 w-3.5 text-[#C5A880]" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

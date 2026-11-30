@@ -651,7 +651,7 @@ export function HisobotlarClient() {
               )}
             </div>
 
-            {/* Payment Methods + Board Type Distribution */}
+            {/* To'lov usullari + Ovqatlanish turlari taqsimoti */}
             <div className="pms-panel p-5 flex flex-col gap-4">
               <div
                 className="pb-3 border-b"

@@ -14,7 +14,9 @@ const resolvedDistDir =
   (portArg === "3080" ? ".next-3080" : ".next");
 
 const args = [nextBin, mode];
-if (mode === "dev") {
+// Turbopack next/font/google (Cormorant Garamond) xatosini chiqaryapti.
+// Webpack barqaror ishlaydi; Turbopack kerak bo'lsa NEXT_TURBOPACK=1 bering.
+if (mode === "dev" && process.env.NEXT_TURBOPACK === "1") {
   args.push("--turbopack");
 }
 if (mode === "dev" || mode === "start") {

@@ -49,6 +49,28 @@ export function Topbar({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [todayLabel, setTodayLabel] = useState("");
+
+  useEffect(() => {
+    const months = [
+      "yanvar",
+      "fevral",
+      "mart",
+      "aprel",
+      "may",
+      "iyun",
+      "iyul",
+      "avgust",
+      "sentabr",
+      "oktabr",
+      "noyabr",
+      "dekabr",
+    ];
+    const now = new Date();
+    setTodayLabel(
+      `${now.getDate()}-${months[now.getMonth()]}, ${now.getFullYear()}`
+    );
+  }, []);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
@@ -185,7 +207,7 @@ export function Topbar({
       className="border-b shrink-0 relative z-20"
       style={{
         background: "var(--bg-topbar)",
-        borderColor: "var(--border-1)",
+        borderColor: "var(--border-chrome)",
       }}
     >
       <div className="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
@@ -195,28 +217,30 @@ export function Topbar({
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer shrink-0 transition-colors duration-150"
-              style={{
-                background: "var(--bg-control)",
-                borderColor: "var(--border-1)",
-                color: "var(--text-1)",
-              }}
+              className="pms-icon-btn lg:hidden w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
               aria-label="Menyuni ochish"
             >
               <Menu size={16} />
             </button>
           )}
           <h1
-            className="text-[15.5px] sm:text-[16.5px] font-medium tracking-[-0.01em] whitespace-nowrap truncate"
+            className="text-[15.5px] sm:text-[17px] font-semibold tracking-[-0.02em] whitespace-nowrap truncate"
             style={{ color: "var(--text-0)" }}
           >
             {title}
           </h1>
-          <span
-            className="hidden sm:inline-block w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ background: "var(--success)" }}
-            title={user.shiftLabel}
-          />
+          {todayLabel && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] font-normal whitespace-nowrap shrink-0"
+              style={{ color: "var(--text-3)" }}
+            >
+              <span
+                className="w-[5px] h-[5px] rounded-full shrink-0"
+                style={{ background: "var(--success)" }}
+              />
+              {todayLabel}
+            </span>
+          )}
         </div>
 
         {/* Right: 4 clean controls */}
@@ -270,23 +294,38 @@ export function Topbar({
                   return next;
                 });
               }}
-              className="md:hidden w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer shrink-0 transition-colors duration-150"
-              style={{
-                background: mobileSearchOpen
-                  ? "var(--primary-subtle)"
-                  : "var(--bg-control)",
-                borderColor: mobileSearchOpen
-                  ? "var(--primary-border)"
-                  : "var(--border-1)",
-                color: mobileSearchOpen ? "var(--text-0)" : "var(--text-2)",
-              }}
+              data-active={mobileSearchOpen ? "true" : "false"}
+              className="pms-icon-btn md:hidden w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
               aria-label="Qidirish"
             >
               {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
             </button>
           )}
 
-          {/* 2. Notifications Bell */}
+          {/* 2. Kun/Tun rejimi */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = theme === "dark" ? "light" : "dark";
+              playSwitch(next === "light");
+              setTheme(next);
+            }}
+            className="pms-icon-btn w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
+            aria-label={
+              theme === "dark" ? "Kun rejimiga o'tish" : "Tun rejimiga o'tish"
+            }
+            title={
+              theme === "dark" ? "Kun rejimiga o'tish" : "Tun rejimiga o'tish"
+            }
+          >
+            {theme === "dark" ? (
+              <Sun size={15} strokeWidth={1.6} />
+            ) : (
+              <Moon size={15} strokeWidth={1.6} />
+            )}
+          </button>
+
+          {/* 3. Notifications Bell */}
           <div ref={notifRef} className="relative shrink-0">
             <button
               type="button"
@@ -295,22 +334,17 @@ export function Topbar({
                 setNotifOpen((prev) => !prev);
                 setProfileOpen(false);
               }}
-              className="relative w-9 h-9 flex items-center justify-center rounded-[10px] border cursor-pointer transition-colors duration-150 hover:border-[var(--border-2)]"
-              style={{
-                background: notifOpen
-                  ? "var(--bg-surface)"
-                  : "var(--bg-control)",
-                borderColor: notifOpen ? "var(--border-2)" : "var(--border-1)",
-                color: "var(--text-2)",
-              }}
+              data-active={notifOpen ? "true" : "false"}
+              className="pms-icon-btn relative w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer"
               aria-label="Bildirishnomalar"
             >
               <Bell size={15} strokeWidth={1.6} />
               {unreadCount > 0 && (
                 <span
-                  className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center text-white border-2 tabular-nums"
+                  className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center border-2 tabular-nums"
                   style={{
-                    background: "var(--primary-badge)",
+                    background: "var(--btn-primary-bg)",
+                    color: "var(--btn-primary-text)",
                     borderColor: "var(--bg-topbar)",
                   }}
                 >
@@ -358,41 +392,73 @@ export function Topbar({
                       Bildirishnomalar yo&apos;q
                     </div>
                   ) : (
-                    visibleNotifications.map((n) => (
+                    visibleNotifications.map((n) => {
+                      const catColor =
+                        n.category === "payment"
+                          ? "var(--success)"
+                          : n.category === "booking"
+                            ? "var(--info)"
+                            : n.category === "cleaning"
+                              ? "var(--warning)"
+                              : n.category === "damage"
+                                ? "var(--danger)"
+                                : "var(--text-3)";
+
+                      const created = new Date(n.created_at);
+                      const diffMs = Date.now() - created.getTime();
+                      const diffMin = Math.floor(diffMs / 60000);
+                      const timeAgo =
+                        diffMin < 1
+                          ? "Hozirgina"
+                          : diffMin < 60
+                            ? `${diffMin} daqiqa oldin`
+                            : diffMin < 1440
+                              ? `${Math.floor(diffMin / 60)} soat oldin`
+                              : `${Math.floor(diffMin / 1440)} kun oldin`;
+
+                      return (
                       <button
                         key={n.id}
                         type="button"
                         onClick={() => void handleNotificationClick(n)}
-                        className="w-full text-left p-2.5 rounded-[10px] border text-[11.5px] transition-colors duration-150 cursor-pointer hover:border-[var(--border-2)]"
-                        style={{
-                          background: n.is_read
-                            ? "transparent"
-                            : "var(--bg-card-inner)",
-                          borderColor: "var(--border-1)",
-                        }}
+                        data-read={n.is_read ? "true" : "false"}
+                        className="pms-notif-row w-full text-left p-2.5 rounded-[10px] border text-[11.5px] cursor-pointer flex gap-2.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="font-medium truncate"
-                            style={{ color: "var(--text-0)" }}
-                          >
-                            {n.title}
-                          </span>
-                          {!n.is_read && (
+                        <span
+                          className="w-[3px] rounded-full shrink-0 self-stretch"
+                          style={{ background: catColor }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
                             <span
-                              className="w-1.5 h-1.5 rounded-full shrink-0"
-                              style={{ background: "var(--primary)" }}
-                            />
-                          )}
-                        </div>
-                        <div
-                          className="text-[11px] mt-0.5 line-clamp-2"
-                          style={{ color: "var(--text-2)" }}
-                        >
-                          {n.message}
+                              className="font-medium truncate"
+                              style={{ color: "var(--text-0)" }}
+                            >
+                              {n.title}
+                            </span>
+                            {!n.is_read && (
+                              <span
+                                className="w-[5px] h-[5px] rounded-full shrink-0"
+                                style={{ background: "var(--primary)" }}
+                              />
+                            )}
+                          </div>
+                          <div
+                            className="text-[11px] mt-0.5 line-clamp-2"
+                            style={{ color: "var(--text-2)" }}
+                          >
+                            {n.message}
+                          </div>
+                          <div
+                            className="text-[10px] mt-1"
+                            style={{ color: "var(--text-3)" }}
+                          >
+                            {timeAgo}
+                          </div>
                         </div>
                       </button>
-                    ))
+                      );
+                    })
                   )}
                 </div>
                 <div
@@ -402,12 +468,8 @@ export function Topbar({
                   <Link
                     href="/bildirishnomalar"
                     onClick={() => setNotifOpen(false)}
-                    className="w-full h-8 rounded-[8px] border text-[11.5px] font-medium flex items-center justify-center transition-colors hover:border-[var(--border-2)]"
-                    style={{
-                      background: "var(--bg-control)",
-                      borderColor: "var(--border-1)",
-                      color: "var(--text-0)",
-                    }}
+                    className="pms-icon-btn w-full h-8 rounded-[8px] text-[11.5px] font-medium flex items-center justify-center"
+                    style={{ color: "var(--text-0)" }}
                   >
                     Barcha bildirishnomalar
                   </Link>
@@ -425,15 +487,8 @@ export function Topbar({
                 setProfileOpen((prev) => !prev);
                 setNotifOpen(false);
               }}
-              className="h-9 flex items-center gap-2 pl-1.5 pr-2.5 rounded-[10px] border cursor-pointer transition-colors duration-150 hover:border-[var(--border-2)]"
-              style={{
-                background: profileOpen
-                  ? "var(--bg-surface)"
-                  : "var(--bg-control)",
-                borderColor: profileOpen
-                  ? "var(--border-2)"
-                  : "var(--border-1)",
-              }}
+              data-active={profileOpen ? "true" : "false"}
+              className="pms-icon-btn h-9 flex items-center gap-2 pl-1.5 pr-2.5 rounded-[10px] cursor-pointer"
               aria-expanded={profileOpen}
             >
               <div
@@ -499,7 +554,7 @@ export function Topbar({
                     }}
                   >
                     <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      className="w-[5px] h-[5px] rounded-full shrink-0"
                       style={{ background: "var(--success)" }}
                     />
                     <span className="truncate">{user.shiftLabel}</span>
@@ -525,15 +580,8 @@ export function Topbar({
                         if (theme !== "light") playSwitch(true);
                         setTheme("light");
                       }}
-                      className="px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-                      style={{
-                        background:
-                          theme === "light"
-                            ? "var(--bg-surface)"
-                            : "transparent",
-                        color:
-                          theme === "light" ? "var(--text-0)" : "var(--text-3)",
-                      }}
+                      data-active={theme === "light" ? "true" : "false"}
+                      className="pms-segment-btn px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 cursor-pointer"
                     >
                       <Sun size={12} />
                       <span>Kun</span>
@@ -544,15 +592,8 @@ export function Topbar({
                         if (theme !== "dark") playSwitch(false);
                         setTheme("dark");
                       }}
-                      className="px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-                      style={{
-                        background:
-                          theme === "dark"
-                            ? "var(--bg-active-tab)"
-                            : "transparent",
-                        color:
-                          theme === "dark" ? "var(--text-0)" : "var(--text-3)",
-                      }}
+                      data-active={theme === "dark" ? "true" : "false"}
+                      className="pms-segment-btn px-2 py-1 rounded-[6px] text-[11px] flex items-center gap-1 cursor-pointer"
                     >
                       <Moon size={12} />
                       <span>Tun</span>
@@ -650,8 +691,8 @@ export function Topbar({
               <button
                 type="button"
                 onClick={() => handleSearchInput("")}
-                className="text-[11px] cursor-pointer"
-                style={{ color: "var(--text-3)" }}
+                className="flex items-center justify-center w-5 h-5 rounded-[5px] shrink-0 cursor-pointer transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+                style={{ color: "var(--text-2)" }}
                 aria-label="Tozalash"
               >
                 <X size={13} />

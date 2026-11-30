@@ -50,7 +50,7 @@ export function AppShell({
           onSearchChange={onSearchChange}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
-        <div className="pms-fade-up flex-1 lg:overflow-y-auto overflow-x-hidden min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+        <div className="pms-fade-up flex-1 lg:overflow-y-auto overscroll-contain overflow-x-hidden min-w-0 px-3 py-3 sm:px-5 sm:py-4">
           {children}
         </div>
       </main>

@@ -2,9 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { BookOpenCheck } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
 import { formatShortUzDate, formatSom } from "@/lib/format";
@@ -228,14 +230,14 @@ export function BronlarWorkspace() {
     }
     if (b.status === "kutilmoqda") {
       return {
-        label: "Check-in",
+        label: "Joylashtirish",
         border: "rgba(88, 158, 122, 0.35)",
         color: "var(--success-text)",
       };
     }
     if (b.status === "joylashgan" && b.check_out_date <= todayISO) {
       return {
-        label: "Check-out",
+        label: "Chiqarish",
         border: "rgba(184, 97, 102, 0.35)",
         color: "var(--danger-text)",
       };
@@ -310,19 +312,30 @@ export function BronlarWorkspace() {
                         playTap();
                         setActiveTab(tab.key);
                       }}
-                      className="text-[11px] px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer"
+                      className="text-[11.5px] px-2.5 py-1.5 rounded-[8px] border transition-all duration-150 cursor-pointer flex items-center gap-1.5"
                       style={{
                         background: active
-                          ? "var(--bg-active-tab)"
+                          ? "var(--primary-subtle)"
                           : "var(--bg-control)",
                         borderColor: active
-                          ? "var(--border-2)"
+                          ? "var(--primary-border)"
                           : "var(--border-1)",
                         color: active ? "var(--text-0)" : "var(--text-2)",
                         fontWeight: active ? 600 : 500,
                       }}
                     >
-                      {tab.label} ({tab.count})
+                      <span>{tab.label}</span>
+                      <span
+                        className="text-[10.5px] tabular-nums px-1.5 py-0.5 rounded-full"
+                        style={{
+                          background: active
+                            ? "var(--primary-border)"
+                            : "var(--bg-badge-subtle)",
+                          color: active ? "var(--text-0)" : "var(--text-3)",
+                        }}
+                      >
+                        {tab.count}
+                      </span>
                     </button>
                   );
                 })}
@@ -343,64 +356,33 @@ export function BronlarWorkspace() {
             )}
 
             <div className="flex-1 overflow-auto">
-              <table className="w-full border-collapse text-[11.5px]">
-                <thead>
-                  <tr
-                    className="sticky top-0 z-10 text-left text-[10px] uppercase tracking-[0.06em]"
-                    style={{
-                      background: "var(--bg-table-head)",
-                      color: "var(--text-3)",
-                    }}
-                  >
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Bron ID
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Mehmon
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Xona &amp; Toifa
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Muddat (Kirish &rarr; Chiqish)
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Tarif
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      To&apos;lov Holati
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Summa
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold border-b" style={{ borderColor: "var(--border-1)" }}>
-                      Harakat
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td
-                        colSpan={8}
-                        className="py-10 text-center text-[12px]"
-                        style={{ color: "var(--text-3)" }}
-                      >
-                        Bronlar yuklanmoqda...
-                      </td>
-                    </tr>
-                  ) : filteredBookings.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={8}
-                        className="py-10 text-center text-[12px]"
-                        style={{ color: "var(--text-3)" }}
-                      >
-                        Filtr bo&apos;yicha bronlar topilmadi.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredBookings.map((b) => {
+              {loading ? (
+                <div
+                  className="py-12 text-center text-[12px]"
+                  style={{ color: "var(--text-3)" }}
+                >
+                  Bronlar yuklanmoqda...
+                </div>
+              ) : filteredBookings.length === 0 ? (
+                <EmptyState
+                  icon={BookOpenCheck}
+                  title="Filtr bo'yicha bronlar topilmadi"
+                  description="Boshqa holat tabini tanlang, qidiruvni tozalang yoki o'ng paneldan yangi bron yarating."
+                  actionLabel={
+                    searchQuery || activeTab !== "barchasi"
+                      ? "Filtrni tozalash"
+                      : undefined
+                  }
+                  onAction={() => {
+                    setSearchQuery("");
+                    setActiveTab("barchasi");
+                  }}
+                />
+              ) : (
+                <>
+                  {/* Mobile Card View */}
+                  <div className="flex flex-col gap-2 md:hidden">
+                    {filteredBookings.map((b) => {
                       const isSelected = b.id === selectedBookingId;
                       const nights = diffNights(
                         b.check_in_date,
@@ -408,149 +390,96 @@ export function BronlarWorkspace() {
                       );
                       const statusInfo = getRowStatusInfo(b);
                       const actionBtn = getQuickAction(b);
+                      const initials = b.guest.full_name
+                        .split(" ")
+                        .slice(0, 2)
+                        .map((w) => w[0] ?? "")
+                        .join("")
+                        .toUpperCase();
 
                       return (
-                        <tr
+                        <div
                           key={b.id}
-                          tabIndex={0}
                           onClick={() => {
                             playTap();
                             setSelectedBookingId(b.id);
                           }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              playTap();
-                              setSelectedBookingId(b.id);
-                            }
-                          }}
-                          className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                          className="pms-tile p-3 border cursor-pointer"
                           style={{
                             background: isSelected
                               ? "var(--primary-subtle)"
-                              : "transparent",
+                              : "var(--bg-card)",
+                            borderColor: isSelected
+                              ? "var(--primary-border)"
+                              : "var(--border-1)",
                           }}
                         >
-                          <td
-                            className="py-2 px-2.5 border-b whitespace-nowrap"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
-                            <span
-                              className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap"
-                              style={{
-                                background: "var(--bg-badge-subtle)",
-                                borderColor: "var(--border-1)",
-                                color: "var(--text-1)",
-                              }}
-                            >
-                              {b.booking_code}
-                            </span>
-                          </td>
-                          <td
-                            className="py-2 px-2.5 border-b whitespace-nowrap"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
-                            <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span
-                                className="font-semibold text-[12px]"
-                                style={{ color: "var(--text-0)" }}
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold border shrink-0"
+                                style={{
+                                  background: "var(--bg-control)",
+                                  borderColor: "var(--border-2)",
+                                  color: "var(--text-0)",
+                                }}
                               >
-                                {b.guest.full_name}{" "}
-                                {b.guest.is_vip && (
-                                  <span
-                                    className="text-[11px]"
-                                    style={{ color: "var(--vip-text)" }}
-                                  >
-                                    (VIP)
-                                  </span>
-                                )}
+                                {initials}
                               </span>
-                              <span
-                                className="text-[11px] font-mono whitespace-nowrap"
-                                style={{ color: "var(--text-3)" }}
-                              >
-                                {b.guest.phone}
-                              </span>
+                              <div className="min-w-0">
+                                <div
+                                  className="text-[12.5px] font-semibold truncate"
+                                  style={{ color: "var(--text-0)" }}
+                                >
+                                  {b.guest.full_name}
+                                  {b.guest.is_vip && (
+                                    <span
+                                      className="ml-1 text-[10.5px]"
+                                      style={{ color: "var(--vip-text)" }}
+                                    >
+                                      (VIP)
+                                    </span>
+                                  )}
+                                </div>
+                                <div
+                                  className="text-[11px] font-mono"
+                                  style={{ color: "var(--text-3)" }}
+                                >
+                                  {b.booking_code} · {b.room.room_number}-xona
+                                </div>
+                              </div>
                             </div>
-                          </td>
-                          <td
-                            className="py-2 px-2.5 border-b whitespace-nowrap"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
-                            <div
-                              className="font-semibold text-[12px]"
-                              style={{ color: "var(--text-0)" }}
-                            >
-                              {b.room.room_number}-xona
-                            </div>
-                            <div
-                              className="text-[11px]"
-                              style={{ color: "var(--text-3)" }}
-                            >
-                              {b.room.category}
-                            </div>
-                          </td>
-                          <td
-                            className="py-2.5 px-3 border-b whitespace-nowrap"
-                            style={{
-                              borderColor: "var(--border-1)",
-                              color: "var(--text-1)",
-                            }}
-                          >
-                            {formatShortUzDate(b.check_in_date)} &rarr;{" "}
-                            {formatShortUzDate(b.check_out_date)}{" "}
-                            <span style={{ color: "var(--text-3)" }}>
-                              (
-                              {b.status === "joylashgan" &&
-                              b.check_out_date === todayISO
-                                ? "Bugun"
-                                : `${nights} kecha`}
-                              )
-                            </span>
-                          </td>
-                          <td
-                            className="py-2.5 px-3 border-b"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
-                            <span
-                              className="text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap"
-                              style={{
-                                background: "var(--bg-badge-subtle)",
-                                borderColor: "var(--border-1)",
-                                color: "var(--text-2)",
-                              }}
-                            >
-                              {BOARD_SHORT_LABELS[b.board_type]}
-                            </span>
-                          </td>
-                          <td
-                            className="py-2.5 px-3 border-b"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
                             <StatusPill
                               label={statusInfo.label}
                               tone={statusInfo.tone}
                             />
-                          </td>
-                          <td
-                            className="py-2.5 px-3 border-b tabular-nums whitespace-nowrap"
+                          </div>
+
+                          <div
+                            className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t text-[11.5px]"
                             style={{ borderColor: "var(--border-1)" }}
                           >
-                            <strong style={{ color: "var(--text-0)" }}>
+                            <span style={{ color: "var(--text-2)" }}>
+                              {formatShortUzDate(b.check_in_date)} &rarr;{" "}
+                              {formatShortUzDate(b.check_out_date)} ({nights}{" "}
+                              kecha)
+                            </span>
+                            <strong
+                              className="tabular-nums"
+                              style={{ color: "var(--text-0)" }}
+                            >
                               {formatSom(b.total_amount)}
                             </strong>
-                          </td>
-                          <td
-                            className="py-2.5 px-3 border-b"
-                            style={{ borderColor: "var(--border-1)" }}
-                          >
+                          </div>
+
+                          <div className="mt-2 flex justify-end">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedBookingId(b.id);
                               }}
-                              className="text-[10.5px] font-medium px-2.5 py-1 rounded-[5px] border cursor-pointer whitespace-nowrap"
+                              className="text-[11px] font-medium px-3 py-1.5 rounded-[7px] border cursor-pointer"
                               style={{
                                 background: "var(--bg-control)",
                                 borderColor: actionBtn.border,
@@ -559,13 +488,188 @@ export function BronlarWorkspace() {
                             >
                               {actionBtn.label}
                             </button>
-                          </td>
-                        </tr>
+                          </div>
+                        </div>
                       );
-                    })
-                  )}
-                </tbody>
-              </table>
+                    })}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <table className="pms-table hidden md:table">
+                    <thead>
+                      <tr>
+                        <th>Bron ID</th>
+                        <th>Mehmon</th>
+                        <th>Xona &amp; Toifa</th>
+                        <th>Muddat (Kirish &rarr; Chiqish)</th>
+                        <th>Tarif</th>
+                        <th>To&apos;lov Holati</th>
+                        <th className="!text-right">Summa</th>
+                        <th className="!text-right">Harakat</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredBookings.map((b) => {
+                        const isSelected = b.id === selectedBookingId;
+                        const nights = diffNights(
+                          b.check_in_date,
+                          b.check_out_date
+                        );
+                        const statusInfo = getRowStatusInfo(b);
+                        const actionBtn = getQuickAction(b);
+                        const initials = b.guest.full_name
+                          .split(" ")
+                          .slice(0, 2)
+                          .map((w) => w[0] ?? "")
+                          .join("")
+                          .toUpperCase();
+
+                        return (
+                          <tr
+                            key={b.id}
+                            tabIndex={0}
+                            onClick={() => {
+                              playTap();
+                              setSelectedBookingId(b.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                playTap();
+                                setSelectedBookingId(b.id);
+                              }
+                            }}
+                            className="cursor-pointer"
+                            style={
+                              isSelected
+                                ? { background: "var(--primary-subtle)" }
+                                : undefined
+                            }
+                          >
+                            <td className="whitespace-nowrap">
+                              <span
+                                className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap"
+                                style={{
+                                  background: "var(--bg-badge-subtle)",
+                                  borderColor: "var(--border-1)",
+                                  color: "var(--text-1)",
+                                }}
+                              >
+                                {b.booking_code}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold border shrink-0"
+                                  style={{
+                                    background: "var(--bg-control)",
+                                    borderColor: "var(--border-2)",
+                                    color: "var(--text-0)",
+                                  }}
+                                >
+                                  {initials}
+                                </span>
+                                <div className="flex flex-col gap-0.5">
+                                  <span
+                                    className="font-semibold text-[12px]"
+                                    style={{ color: "var(--text-0)" }}
+                                  >
+                                    {b.guest.full_name}{" "}
+                                    {b.guest.is_vip && (
+                                      <span
+                                        className="text-[11px]"
+                                        style={{ color: "var(--vip-text)" }}
+                                      >
+                                        (VIP)
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span
+                                    className="text-[11px] font-mono whitespace-nowrap"
+                                    style={{ color: "var(--text-3)" }}
+                                  >
+                                    {b.guest.phone}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div
+                                className="font-mono font-semibold text-[12px]"
+                                style={{ color: "var(--vip-text)" }}
+                              >
+                                {b.room.room_number}-xona
+                              </div>
+                              <div
+                                className="text-[11px]"
+                                style={{ color: "var(--text-3)" }}
+                              >
+                                {b.room.category}
+                              </div>
+                            </td>
+                            <td
+                              className="whitespace-nowrap"
+                              style={{ color: "var(--text-1)" }}
+                            >
+                              {formatShortUzDate(b.check_in_date)} &rarr;{" "}
+                              {formatShortUzDate(b.check_out_date)}{" "}
+                              <span style={{ color: "var(--text-3)" }}>
+                                (
+                                {b.status === "joylashgan" &&
+                                b.check_out_date === todayISO
+                                  ? "Bugun"
+                                  : `${nights} kecha`}
+                                )
+                              </span>
+                            </td>
+                            <td>
+                              <span
+                                className="text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap"
+                                style={{
+                                  background: "var(--bg-badge-subtle)",
+                                  borderColor: "var(--border-1)",
+                                  color: "var(--text-2)",
+                                }}
+                              >
+                                {BOARD_SHORT_LABELS[b.board_type]}
+                              </span>
+                            </td>
+                            <td>
+                              <StatusPill
+                                label={statusInfo.label}
+                                tone={statusInfo.tone}
+                              />
+                            </td>
+                            <td className="tabular-nums whitespace-nowrap text-right">
+                              <strong style={{ color: "var(--text-0)" }}>
+                                {formatSom(b.total_amount)}
+                              </strong>
+                            </td>
+                            <td className="text-right">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedBookingId(b.id);
+                                }}
+                                className="text-[11px] font-medium px-2.5 py-1 rounded-[7px] border cursor-pointer whitespace-nowrap transition-colors hover:border-[var(--border-2)]"
+                                style={{
+                                  background: "var(--bg-control)",
+                                  borderColor: actionBtn.border,
+                                  color: actionBtn.color,
+                                }}
+                              >
+                                {actionBtn.label}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </>
+              )}
             </div>
           </div>
 
