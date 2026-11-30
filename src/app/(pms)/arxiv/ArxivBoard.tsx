@@ -747,7 +747,7 @@ export function ArxivBoard() {
                 style={{
                   background: "var(--danger)",
                   borderColor: "var(--danger)",
-                  color: "#FFFFFF",
+                  color: "var(--btn-primary-text)",
                 }}
               >
                 {purging ? "Tozalanmoqda..." : "Butunlay Tozalash"}

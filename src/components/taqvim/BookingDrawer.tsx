@@ -128,12 +128,12 @@ export function BookingDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Bron tafsilotlari"
-      className="fixed inset-0 z-50 flex justify-end"
+      className="pms-drawer-scrim fixed inset-0 z-50 flex justify-end"
       style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[420px] h-full border-l p-4 sm:p-5 flex flex-col justify-between overflow-y-auto"
+        className="pms-drawer-panel w-full max-w-[420px] h-full border-l p-4 sm:p-5 flex flex-col justify-between overflow-y-auto"
         style={{
           background: "var(--bg-surface)",
           borderColor: "var(--border-2)",

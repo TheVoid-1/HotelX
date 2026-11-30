@@ -302,7 +302,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                     onClick={() => onCloseMobile?.()}
                     data-active={isActive ? "true" : "false"}
                     aria-current={isActive ? "page" : undefined}
-                    className="pms-nav-item group relative h-9 flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150"
+                    className="pms-nav-item group relative h-9 flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]"
                   >
                     {isActive && (
                       <span

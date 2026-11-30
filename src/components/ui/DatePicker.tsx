@@ -180,14 +180,13 @@ export function DatePicker({
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="w-full flex items-center gap-2 rounded-[9px] border text-left cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full flex items-center gap-2 rounded-[9px] border text-left cursor-pointer transition-all duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60"
         style={{
           background: "var(--bg-control)",
           borderColor: open ? "var(--border-focus)" : "var(--border-1)",
           color: selected ? "var(--text-0)" : "var(--text-3)",
           fontSize: "13px",
           padding: "8px 11px",
-          transition: "border-color 150ms linear",
         }}
       >
         <Calendar
@@ -227,6 +226,7 @@ export function DatePicker({
             background: "var(--bg-surface)",
             borderColor: "var(--border-1)",
             boxShadow: "var(--elevation-3)",
+            transformOrigin: dropUp ? "bottom left" : "top left",
           }}
         >
           {/* Sarlavha: oy va yil */}

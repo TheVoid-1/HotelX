@@ -198,7 +198,7 @@ export function RoomMatrixPanel({
                             ? "var(--border-2)"
                             : "var(--border-1)",
                           boxShadow: isSelected
-                            ? "inset 0 1px 0 rgba(255, 255, 255, 0.06)"
+                            ? "inset 0 1px 0 var(--inset-highlight)"
                             : "none",
                         }}
                       >

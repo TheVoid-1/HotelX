@@ -114,6 +114,12 @@
   --log-damage-line: var(--danger-line);
   --log-damage-text: var(--danger-text);
   --log-damage-dot: var(--danger);
+  --hover-overlay: rgba(255, 255, 255, 0.04);
+  --inset-highlight: rgba(255, 255, 255, 0.06);
+  --bar-cash: oklch(76.9% 0.188 70.08 / 0.8);
+  --bar-card: oklch(69.6% 0.17 162.48 / 0.8);
+  --bar-out: oklch(64.5% 0.246 16.439 / 0.8);
+  --bar-net: oklch(58.5% 0.233 277.117 / 0.8);
   color-scheme: dark;
 }
 
@@ -224,6 +230,12 @@
   --log-damage-line: var(--warning-line);
   --log-damage-text: var(--warning-text);
   --log-damage-dot: var(--warning);
+  --hover-overlay: rgba(15, 23, 42, 0.04);
+  --inset-highlight: transparent;
+  --bar-cash: var(--warning);
+  --bar-card: var(--success);
+  --bar-out: var(--danger);
+  --bar-net: var(--info);
   color-scheme: light;
 }
 
@@ -290,13 +302,13 @@ body {
   border: 1px solid var(--border-1);
   box-shadow: var(--shadow-card);
   border-radius: 12px;
-  transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 150ms ease-out;
 }
 
 .pms-kpi:hover {
-  border-color: var(--border-2);
+  translate: 0 -2px;
+  border-color: var(--hover-line);
+  box-shadow: var(--hover-shadow);
 }
 
 .pms-tile {
@@ -321,7 +333,7 @@ body {
 .pms-stagger > .pms-kpi,
 .pms-tile.pms-room-tile {
   cursor: default;
-  transition: all 200ms ease-out;
+  transition: all 150ms ease-out;
 }
 
 .pms-tile.pms-room-tile {
@@ -339,7 +351,7 @@ body {
 .pms-stagger > .pms-kpi:active,
 .pms-tile.pms-room-tile:active {
   transform: none;
-  scale: 0.985;
+  scale: 0.98;
 }
 
 .pms-tile.pms-room-tile[data-damage="true"] {
@@ -523,7 +535,7 @@ p {
 .pms-table thead th:last-child  { border-radius: 0 8px 0 0; }
 .pms-table tbody tr {
   background: var(--bg-surface);
-  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 150ms ease-out;
 }
 .pms-table tbody tr:nth-child(even) { background: var(--bg-card); }
 .pms-table tbody tr:hover { background: var(--bg-hover); }
@@ -838,4 +850,28 @@ p {
   animation: pmsScrimIn 200ms linear both;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+}
+
+/* ======================================================================
+   PMS umumiy dinamikligi. Faqat .pms-app ichida ((pms)/layout.tsx),
+   ommaviy sayt va kabinetga ta'sir qilmaydi.
+   ====================================================================== */
+.pms-app :where(button, a[href], select, summary, [role="button"], tbody tr, .pms-tile) {
+  transition: all 150ms ease-out;
+}
+
+.pms-app :where(button, a[href], select, summary, [role="button"]):not(:disabled) {
+  cursor: pointer;
+}
+
+/* Hover qatlami: inline fon rangi ustidan ham ko'rinishi uchun background-image */
+.pms-app :where(button, [role="button"]):not(:disabled):not(.btn-primary-gradient):not(.pms-room-tile):hover,
+.pms-app :where(a.pms-chip-hover, a.pms-icon-btn):hover,
+.pms-app tbody tr:hover > td {
+  background-image: linear-gradient(var(--hover-overlay), var(--hover-overlay)) !important;
+}
+
+/* .btn-primary-gradient va .pms-tile o'z bosilish effektiga ega */
+.pms-app :where(button, [role="button"], a.pms-chip-hover, a.pms-icon-btn):not(:disabled):not(.btn-primary-gradient):not(.pms-tile):active {
+  scale: 0.98;
 }

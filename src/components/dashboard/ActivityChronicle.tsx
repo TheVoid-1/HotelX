@@ -34,8 +34,8 @@ const TONE_DOT: Record<DotTone, string> = {
   danger: "var(--danger)",
   info: "var(--info)",
   vip: "var(--vip)",
-  // Chiziqdagi nuqta ikkala rejimda ham zarar signalini saqlaydi
-  damagelog: "var(--danger)",
+  // Tunda yoqut, kunda kahrabo (nishon bilan bir xil)
+  damagelog: "var(--log-damage-dot)",
 };
 
 export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps) {

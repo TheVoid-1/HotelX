@@ -7,7 +7,9 @@ export default function PmsLayout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
       <SoundProvider>
-        <RoleProvider>{children}</RoleProvider>
+        <RoleProvider>
+          <div className="pms-app contents">{children}</div>
+        </RoleProvider>
       </SoundProvider>
     </ThemeProvider>
   );
