@@ -858,7 +858,7 @@ export function TaqvimView() {
                                 )}
                               </span>
 
-                              {item.spanCols >= 3 && (
+                              {item.spanCols >= 3 && totalDays <= 14 && (
                                 <span
                                   className="text-[9.5px] shrink-0 hidden sm:inline"
                                   style={{ color: "var(--text-2)" }}
