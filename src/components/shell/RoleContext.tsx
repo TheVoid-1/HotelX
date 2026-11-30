@@ -40,6 +40,7 @@ function computeInitials(fullName: string): string {
 
 const PMS_PATH_PREFIXES = [
   "/pms",
+  "/bildirishnomalar",
   "/taqvim",
   "/bronlar",
   "/xonalar",
@@ -63,6 +64,8 @@ function isPmsPath(pathname: string | null): boolean {
 
 interface RoleContextValue {
   user: ActiveStaffUser;
+  /** Sessiya tekshirilib, haqiqiy foydalanuvchi va rol yuklangan */
+  ready: boolean;
   loading: boolean;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -70,6 +73,7 @@ interface RoleContextValue {
 
 const RoleContext = createContext<RoleContextValue>({
   user: FALLBACK_USER,
+  ready: false,
   loading: true,
   logout: async () => {},
   refreshUser: async () => {},
@@ -164,7 +168,13 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => ({ user, loading, logout, refreshUser }),
+    () => ({
+      user,
+      ready: user.id !== FALLBACK_USER.id,
+      loading,
+      logout,
+      refreshUser,
+    }),
     [user, loading, logout, refreshUser]
   );
 

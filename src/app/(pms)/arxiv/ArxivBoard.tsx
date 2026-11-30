@@ -42,7 +42,7 @@ const TYPE_META: Record<string, { label: string; tone: DotTone }> = {
 
 export function ArxivBoard() {
   const [archiveDrawer, setArchiveDrawer] = useState(false);
-  const { user } = useActiveRole();
+  const { user, ready } = useActiveRole();
   const [records, setRecords] = useState<ArchivedRecordItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateBooking[]>([]);
   const [typeFilter, setTypeFilter] = useState<string>("barchasi");
@@ -256,6 +256,19 @@ export function ArxivBoard() {
       setPurging(false);
     }
   };
+
+  if (!ready) {
+    return (
+      <AppShell title="Arxiv va Tozalash Boshqaruvi">
+        <div
+          className="pms-panel p-6 text-[12.5px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Sessiya tekshirilmoqda...
+        </div>
+      </AppShell>
+    );
+  }
 
   if (!isAdmin) {
     return (

@@ -31,7 +31,7 @@ function formatTimeHm(iso: string): string {
 }
 
 export function TarixClient() {
-  const { user } = useActiveRole();
+  const { user, ready } = useActiveRole();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("Barchasi");
   const [roleFilter, setRoleFilter] = useState<string>("Barchasi");
@@ -164,7 +164,14 @@ export function TarixClient() {
       searchPlaceholder="Xodim, harakat, xona, bron..."
       onSearchChange={setSearchQuery}
     >
-      {!hasAccess ? (
+      {!ready ? (
+        <div
+          className="pms-panel p-6 text-[12.5px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Sessiya tekshirilmoqda...
+        </div>
+      ) : !hasAccess ? (
         <div className="pms-panel p-8 flex flex-col items-center justify-center text-center gap-2 max-w-[520px] mx-auto mt-10">
           <ShieldAlert size={28} style={{ color: "var(--warning)" }} />
           <div

@@ -76,7 +76,7 @@ interface IssuedCredential {
 export function SozlamalarBoard() {
   const [staffDrawer, setStaffDrawer] = useState(false);
   const [catalogDrawer, setCatalogDrawer] = useState(false);
-  const { user } = useActiveRole();
+  const { user, ready } = useActiveRole();
   const [activeTab, setActiveTab] = useState<
     "xodimlar" | "zararlar" | "kontent" | "parol_tiklash"
   >("xodimlar");
@@ -740,6 +740,19 @@ export function SozlamalarBoard() {
       setCopiedCred(false);
     }
   };
+
+  if (!ready) {
+    return (
+      <AppShell title="Tizim Sozlamalari">
+        <div
+          className="pms-panel p-6 text-[12.5px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Sessiya tekshirilmoqda...
+        </div>
+      </AppShell>
+    );
+  }
 
   if (!isAdmin) {
     return (
