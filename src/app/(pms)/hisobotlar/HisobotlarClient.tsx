@@ -882,7 +882,7 @@ export function HisobotlarClient() {
                 {categoryBreakdown.map((item) => (
                   <div
                     key={item.category}
-                    className="rounded-[6px] border px-3 py-2.5 flex items-center justify-between text-[12px]"
+                    className="rounded-[6px] border px-3 py-2.5 flex items-center justify-between text-[12px] transition-all hover:-translate-y-0.5 hover:shadow-md"
                     style={{
                       background: "var(--bg-card-inner)",
                       borderColor: "var(--border-1)",

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ShieldAlert } from "lucide-react";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -31,6 +32,7 @@ interface PayoutTagRecord {
 }
 
 export function MaoshlarBoard() {
+  const [adjustDrawer, setAdjustDrawer] = useState(false);
   const { user } = useActiveRole();
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [adjustments, setAdjustments] = useState<PayrollAdjustmentRecord[]>([]);
@@ -429,7 +431,14 @@ export function MaoshlarBoard() {
             Maosh va davomat ma&apos;lumotlari yuklanmoqda...
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.7fr_1fr] gap-4 items-start">
+          <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setAdjustDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Bonus yoki jarima
+              </button>
             <PayrollTablePanel
               rows={visibleRows}
               allRowsCount={allRows.length}
@@ -439,13 +448,23 @@ export function MaoshlarBoard() {
               periodMonth={periodMonth}
               onPeriodMonthChange={setPeriodMonth}
               selectedStaffId={selectedStaffId}
-              onSelectStaff={setSelectedStaffId}
+              onSelectStaff={(id) => {
+                setSelectedStaffId(id);
+                setAdjustDrawer(true);
+              }}
               onOpenPayslip={setPayslipStaffId}
               onExportCsv={handleExportCsv}
               isAdmin={isAdmin}
             />
 
-            <AdjustmentDrawer
+            <SlideOverDrawer
+                open={adjustDrawer}
+                onClose={() => setAdjustDrawer(false)}
+                title="Xodim maoshi"
+                width="md"
+              >
+                
+                <AdjustmentDrawer
               isAdmin={isAdmin}
               staffList={scopedStaff}
               selectedStaffId={selectedStaffId}
@@ -454,6 +473,8 @@ export function MaoshlarBoard() {
               selectedAdjustments={selectedAdjustments}
               onSubmitAdjustment={handleSubmitAdjustment}
             />
+              </SlideOverDrawer>
+
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Edit3, Globe, Plus, ShieldAlert, Wrench } from "lucide-react";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
@@ -37,6 +38,7 @@ interface ServiceTaskItem {
 }
 
 export function ServicesWorkspace() {
+  const [taskDrawer, setTaskDrawer] = useState(false);
   const { user } = useActiveRole();
   const { playTap, playSwitch, playModal, playConfirm } = useSound();
   const [searchQuery, setSearchQuery] = useState("");
@@ -913,7 +915,14 @@ export function ServicesWorkspace() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4 items-start">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setTaskDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                {user.role === "xizmat_xodimi" ? "Smena ma'lumoti" : "Yangi vazifa"}
+              </button>
               {/* Tasks List */}
               <div className="pms-panel p-5 flex flex-col gap-3">
                 <div
@@ -945,7 +954,7 @@ export function ServicesWorkspace() {
                   {filteredTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="rounded-[8px] border p-3.5 flex flex-wrap items-center justify-between gap-3"
+                      className="rounded-[8px] border p-3.5 flex flex-wrap items-center justify-between gap-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
                       style={{
                         background: "var(--bg-card-inner)",
                         borderColor: "var(--border-1)",
@@ -998,8 +1007,14 @@ export function ServicesWorkspace() {
                 </div>
               </div>
 
-              {/* Create Task Panel (Admin & Resepsionist) */}
-              <div className="pms-panel p-5 flex flex-col gap-3">
+              <SlideOverDrawer
+                open={taskDrawer}
+                onClose={() => setTaskDrawer(false)}
+                title="Xizmat vazifasi"
+                width="md"
+              >
+                
+                <div className="flex flex-col gap-3">
                 <div
                   className="pb-3 border-b"
                   style={{ borderColor: "var(--border-1)" }}
@@ -1152,6 +1167,8 @@ export function ServicesWorkspace() {
                   </form>
                 )}
               </div>
+              </SlideOverDrawer>
+
             </div>
           )}
 
@@ -1175,7 +1192,7 @@ export function ServicesWorkspace() {
                   {serviceRequests.map((sr) => (
                     <div
                       key={sr.id}
-                      className="p-3.5 rounded-[8px] border flex flex-col gap-2 text-[12px]"
+                      className="p-3.5 rounded-[8px] border flex flex-col gap-2 text-[12px] transition-all hover:-translate-y-0.5 hover:shadow-md"
                       style={{
                         background: "var(--bg-card-inner)",
                         borderColor: "var(--border-1)",

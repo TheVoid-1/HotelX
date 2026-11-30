@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, ShieldAlert, Trash2 } from "lucide-react";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -40,6 +41,7 @@ const TYPE_META: Record<string, { label: string; tone: DotTone }> = {
 };
 
 export function ArxivBoard() {
+  const [archiveDrawer, setArchiveDrawer] = useState(false);
   const { user } = useActiveRole();
   const [records, setRecords] = useState<ArchivedRecordItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateBooking[]>([]);
@@ -349,7 +351,14 @@ export function ArxivBoard() {
             Arxiv ma&apos;lumotlari yuklanmoqda...
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-4 items-start">
+          <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setArchiveDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Arxiv amallari
+              </button>
             {/* Left: Archived Records Table */}
             <div className="pms-panel p-4 flex flex-col gap-3">
               <div
@@ -511,7 +520,26 @@ export function ArxivBoard() {
             </div>
 
             {/* Right: Archive Actions + Purge Control */}
-            <div className="flex flex-col gap-4">
+            <SlideOverDrawer
+                open={archiveDrawer && !purgeOpen}
+                onClose={() => setArchiveDrawer(false)}
+                title="Arxiv amallari"
+                width="md"
+              >
+                {feedback && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: feedback.type === "error" ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: feedback.type === "error" ? "var(--danger-line)" : "var(--success-line)",
+                      color: feedback.type === "error" ? "var(--danger-text)" : "var(--success-text)",
+                    }}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+                <div className="flex flex-col gap-4">
               {/* Ready to archive candidates */}
               <div className="pms-panel p-4 flex flex-col gap-3">
                 <div
@@ -545,7 +573,7 @@ export function ArxivBoard() {
                     {availableCandidates.map((b) => (
                       <div
                         key={b.id}
-                        className="p-2.5 rounded-[6px] border flex items-center justify-between gap-2"
+                        className="p-2.5 rounded-[6px] border flex items-center justify-between gap-2 transition-all hover:-translate-y-0.5 hover:shadow-md"
                         style={{
                           background: "var(--bg-card-inner)",
                           borderColor: "var(--border-1)",
@@ -689,6 +717,8 @@ export function ArxivBoard() {
                 </button>
               </div>
             </div>
+              </SlideOverDrawer>
+
           </div>
         )}
       </div>

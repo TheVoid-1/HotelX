@@ -14,6 +14,7 @@ import {
   UserPlus,
   Wrench,
 } from "lucide-react";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -73,6 +74,8 @@ interface IssuedCredential {
 }
 
 export function SozlamalarBoard() {
+  const [staffDrawer, setStaffDrawer] = useState(false);
+  const [catalogDrawer, setCatalogDrawer] = useState(false);
   const { user } = useActiveRole();
   const [activeTab, setActiveTab] = useState<
     "xodimlar" | "zararlar" | "kontent" | "parol_tiklash"
@@ -996,7 +999,14 @@ export function SozlamalarBoard() {
             Sozlamalar yuklanmoqda...
           </div>
         ) : activeTab === "xodimlar" ? (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-4 items-start">
+          <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setStaffDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Yangi xodim akkaunti
+              </button>
             {/* Staff List */}
             <div className="pms-panel p-4 flex flex-col gap-3">
               <div
@@ -1256,25 +1266,29 @@ export function SozlamalarBoard() {
             </div>
 
             {/* Create New Staff Account Form */}
-            <form
-              onSubmit={handleCreateStaff}
-              className="pms-panel p-4 flex flex-col gap-3"
-            >
-              <div
-                className="pb-2.5 border-b flex items-center justify-between"
-                style={{ borderColor: "var(--border-1)" }}
+            <SlideOverDrawer
+                open={staffDrawer}
+                onClose={() => setStaffDrawer(false)}
+                title="Yangi xodim akkaunti"
+                width="md"
               >
-                <div className="flex items-center gap-2">
-                  <UserPlus size={15} style={{ color: "var(--primary)" }} />
-                  <h3
-                    className="text-[14px] font-bold"
-                    style={{ color: "var(--text-0)" }}
+                {feedback && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: feedback.type === "error" ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: feedback.type === "error" ? "var(--danger-line)" : "var(--success-line)",
+                      color: feedback.type === "error" ? "var(--danger-text)" : "var(--success-text)",
+                    }}
                   >
-                    Yangi Xodim Akkaunti
-                  </h3>
-                </div>
-                <StatusPill label="Admin" tone="info" />
-              </div>
+                    {feedback.text}
+                  </div>
+                )}
+                <form
+              onSubmit={handleCreateStaff}
+              className="flex flex-col gap-3"
+            >
 
               <div className="flex flex-col gap-1">
                 <label
@@ -1413,9 +1427,18 @@ export function SozlamalarBoard() {
                 </span>
               </button>
             </form>
+              </SlideOverDrawer>
+
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-4 items-start">
+          <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setCatalogDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Katalogga band qo'shish
+              </button>
             {/* Damage Catalog Table */}
             <div className="pms-panel p-4 flex flex-col gap-3">
               <div
@@ -1596,25 +1619,29 @@ export function SozlamalarBoard() {
             </div>
 
             {/* Add New Damage Catalog Item */}
-            <form
-              onSubmit={handleCreateCatalogItem}
-              className="pms-panel p-4 flex flex-col gap-3"
-            >
-              <div
-                className="pb-2.5 border-b flex items-center justify-between"
-                style={{ borderColor: "var(--border-1)" }}
+            <SlideOverDrawer
+                open={catalogDrawer}
+                onClose={() => setCatalogDrawer(false)}
+                title="Katalogga yangi band"
+                width="md"
               >
-                <div className="flex items-center gap-2">
-                  <Wrench size={15} style={{ color: "var(--primary)" }} />
-                  <h3
-                    className="text-[14px] font-bold"
-                    style={{ color: "var(--text-0)" }}
+                {feedback && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: feedback.type === "error" ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: feedback.type === "error" ? "var(--danger-line)" : "var(--success-line)",
+                      color: feedback.type === "error" ? "var(--danger-text)" : "var(--success-text)",
+                    }}
                   >
-                    Katalogga Yangi Band Qo&apos;shish
-                  </h3>
-                </div>
-                <StatusPill label="Admin" tone="info" />
-              </div>
+                    {feedback.text}
+                  </div>
+                )}
+                <form
+              onSubmit={handleCreateCatalogItem}
+              className="flex flex-col gap-3"
+            >
 
               <div className="flex flex-col gap-1">
                 <label
@@ -1674,6 +1701,8 @@ export function SozlamalarBoard() {
                 </span>
               </button>
             </form>
+              </SlideOverDrawer>
+
           </div>
         )}
 
@@ -1710,7 +1739,7 @@ export function SozlamalarBoard() {
                   return (
                     <div
                       key={item.id}
-                      className="p-3.5 rounded-[8px] border flex flex-col gap-3"
+                      className="p-3.5 rounded-[8px] border flex flex-col gap-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
                       style={{
                         background: "var(--bg-card-inner)",
                         borderColor: "var(--border-1)",

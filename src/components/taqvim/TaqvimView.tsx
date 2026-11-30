@@ -21,6 +21,8 @@ import {
 } from "@/components/dashboard/pmsData";
 import type { RoomItem } from "@/types/pms";
 import { BookingDrawer } from "./BookingDrawer";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 
 type RangePreset = "week" | "two_weeks" | "month" | "custom";
 
@@ -99,6 +101,15 @@ function getRibbonStyle(kind: RibbonKind): React.CSSProperties {
     borderLeft: "3px solid var(--primary)",
     color: "var(--text-0)",
   };
+}
+
+function getRoomState(room: RoomItem): { label: string; tone: DotTone } {
+  if (room.operational_status === "tamirda") return { label: "Ta'mirda", tone: "danger" };
+  if (room.operational_status === "yopilgan") return { label: "Yopilgan", tone: "warning" };
+  if (room.cleaning_status === "zarar") return { label: "Zarar", tone: "danger" };
+  if (room.cleaning_status !== "toza") return { label: "Tozalash", tone: "warning" };
+  if (room.is_vip) return { label: "VIP", tone: "vip" };
+  return { label: "Tayyor", tone: "success" };
 }
 
 export function TaqvimView() {
@@ -442,30 +453,30 @@ export function TaqvimView() {
             {/* Custom Date Pickers */}
             {preset === "custom" && (
               <div className="flex flex-wrap items-center gap-1.5 sm:ml-1">
-                <input
-                  type="date"
+                <DatePicker
                   value={customStart}
-                  onChange={(e) => {
-                    const val = e.target.value;
+                  clearable={false}
+                  ariaLabel="Boshlanish sanasi"
+                  className="w-[150px]"
+                  onChange={(val) => {
                     if (!val) return;
                     setCustomStart(val);
                     if (val > customEnd) setCustomEnd(val);
                   }}
-                  className="pms-input !py-1 !px-2 !text-[11px]"
                 />
                 <span className="text-[11px]" style={{ color: "var(--text-3)" }}>
                   &ndash;
                 </span>
-                <input
-                  type="date"
+                <DatePicker
                   value={customEnd}
-                  min={customStart}
-                  onChange={(e) => {
-                    const val = e.target.value;
+                  minDate={customStart}
+                  clearable={false}
+                  ariaLabel="Tugash sanasi"
+                  className="w-[150px]"
+                  onChange={(val) => {
                     if (!val) return;
                     setCustomEnd(val < customStart ? customStart : val);
                   }}
-                  className="pms-input !py-1 !px-2 !text-[11px]"
                 />
               </div>
             )}
@@ -624,10 +635,13 @@ export function TaqvimView() {
                       key={dayIso}
                       className="flex flex-col items-center justify-center border-r px-1"
                       style={{
-                        borderColor: "var(--border-1)",
+                        borderColor: "var(--border-2)",
                         background: isToday
                           ? "var(--primary-subtle)"
                           : "transparent",
+                        boxShadow: isToday
+                          ? "inset 1px 0 0 var(--primary), inset -1px 0 0 var(--primary)"
+                          : undefined,
                         borderBottom: isToday
                           ? "2px solid var(--primary)"
                           : undefined,
@@ -668,7 +682,7 @@ export function TaqvimView() {
                   Tanlangan filtr bo&apos;yicha xona topilmadi
                 </div>
               ) : (
-                rooms.map((room) => {
+                rooms.map((room, roomIdx) => {
                   const rowInfo = ribbonsByRoomId.get(room.id) ?? {
                     lanes: 1,
                     items: [],
@@ -686,7 +700,7 @@ export function TaqvimView() {
                       style={{
                         gridTemplateColumns: `var(--taqvim-room-col, 132px) 1fr`,
                         minHeight: `${rowHeight}px`,
-                        borderColor: "var(--border-1)",
+                        borderColor: "var(--border-2)",
                         background: isHighlighted
                           ? "var(--primary-subtle)"
                           : "transparent",
@@ -697,7 +711,7 @@ export function TaqvimView() {
                         className="sticky left-0 z-20 px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-1 border-r"
                         style={{
                           background: "var(--bg-surface)",
-                          borderColor: "var(--border-1)",
+                          borderColor: "var(--border-2)",
                         }}
                       >
                         <div className="min-w-0">
@@ -715,47 +729,9 @@ export function TaqvimView() {
                           </div>
                         </div>
 
-                        {room.operational_status === "tamirda" ? (
-                          <span
-                            className="text-[10.5px] font-semibold shrink-0"
-                            style={{ color: "var(--danger-text)" }}
-                          >
-                            Ta&apos;mirda
-                          </span>
-                        ) : room.operational_status === "yopilgan" ? (
-                          <span
-                            className="text-[10.5px] font-semibold shrink-0"
-                            style={{ color: "var(--text-3)" }}
-                          >
-                            Yopilgan
-                          </span>
-                        ) : room.cleaning_status === "zarar" ? (
-                          <span
-                            className="text-[10.5px] font-semibold shrink-0"
-                            style={{ color: "var(--danger-text)" }}
-                          >
-                            Zarar
-                          </span>
-                        ) : room.cleaning_status !== "toza" ? (
-                          <span
-                            className="text-[10.5px] font-semibold shrink-0"
-                            style={{ color: "var(--warning-text)" }}
-                          >
-                            Tozalash
-                          </span>
-                        ) : room.is_vip ? (
-                          <span
-                            className="text-[10.5px] font-bold shrink-0"
-                            style={{ color: "var(--vip-text)" }}
-                          >
-                            VIP
-                          </span>
-                        ) : (
-                          <span
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                            style={{ background: "var(--success)" }}
-                          />
-                        )}
+                        <div className="shrink-0 max-w-[76px] flex">
+                          <StatusPill {...getRoomState(room)} compact hideDot />
+                        </div>
                       </div>
 
                       {/* Day Slots & Ribbons Track */}
@@ -786,10 +762,13 @@ export function TaqvimView() {
                               }
                               className="border-r h-full text-left transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed cursor-pointer"
                               style={{
-                                borderColor: "var(--border-1)",
+                                borderColor: "var(--border-2)",
                                 background: isToday
-                                  ? "color-mix(in srgb, var(--primary) 4%, transparent)"
-                                  : "transparent",
+                                  ? "color-mix(in srgb, var(--primary) 8%, transparent)"
+                                  : undefined,
+                                boxShadow: isToday
+                                  ? "inset 1px 0 0 var(--primary-border), inset -1px 0 0 var(--primary-border)"
+                                  : undefined,
                               }}
                             />
                           );
@@ -800,24 +779,13 @@ export function TaqvimView() {
                           rowInfo.items.length === 0 &&
                           (isInactive || room.cleaning_status !== "toza") && (
                             <div
-                              className="absolute top-1.5 bottom-1.5 flex items-center justify-center pointer-events-none px-1 text-[9.5px] font-medium truncate"
+                              className="absolute inset-y-0 flex items-center justify-center pointer-events-none px-0.5 min-w-0"
                               style={{
                                 left: `${(todayColIdx / totalDays) * 100}%`,
                                 width: `${(1 / totalDays) * 100}%`,
-                                color:
-                                  room.operational_status !== "faol" ||
-                                  room.cleaning_status === "zarar"
-                                    ? "var(--danger-text)"
-                                    : "var(--warning-text)",
                               }}
                             >
-                              {room.operational_status === "tamirda"
-                                ? "Ta'mirda"
-                                : room.operational_status === "yopilgan"
-                                  ? "Yopilgan"
-                                  : room.cleaning_status === "zarar"
-                                    ? "Zarar"
-                                    : "Tozalash"}
+                              <StatusPill {...getRoomState(room)} compact hideDot />
                             </div>
                           )}
 
@@ -831,23 +799,28 @@ export function TaqvimView() {
                           const leftPct = (item.startCol / totalDays) * 100;
                           const widthPct = (item.spanCols / totalDays) * 100;
                           const topPx = 6 + item.lane * 38;
+                          const tipAbove = roomIdx > 0 && roomIdx >= rooms.length - 2;
+                          const tipRight = item.startCol >= totalDays / 2;
 
                           return (
-                            <button
+                            <div
                               key={b.id}
+                              className="group absolute h-[32px] z-10 hover:z-[19] focus-within:z-[19]"
+                              style={{
+                                left: `calc(${leftPct}% + 3px)`,
+                                width: `calc(${widthPct}% - 6px)`,
+                                top: `${topPx}px`,
+                              }}
+                            >
+                            <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedBooking(b);
                               }}
-                              title={`${b.guest?.full_name ?? "Mehmon"} · ${b.booking_code} · ${formatShortUzDate(b.check_in_date)} - ${formatShortUzDate(b.check_out_date)} (${nights} kun) · ${formatSom(b.total_amount)}`}
-                              className="absolute h-[32px] rounded-[5px] px-2.5 flex items-center justify-between gap-2 text-[11px] font-medium z-10 cursor-pointer transition-transform hover:brightness-110 overflow-hidden"
-                              style={{
-                                left: `calc(${leftPct}% + 3px)`,
-                                width: `calc(${widthPct}% - 6px)`,
-                                top: `${topPx}px`,
-                                ...getRibbonStyle(item.kind),
-                              }}
+                              aria-label={`${b.guest?.full_name ?? "Mehmon"} · ${b.booking_code} · ${formatShortUzDate(b.check_in_date)} - ${formatShortUzDate(b.check_out_date)} (${nights} kun) · ${formatSom(b.total_amount)}`}
+                              className="w-full h-full rounded-[5px] px-2.5 flex items-center justify-between gap-2 text-[11px] font-medium cursor-pointer transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:brightness-110 active:scale-[0.98] overflow-hidden"
+                              style={getRibbonStyle(item.kind)}
                             >
                               <span className="flex items-center gap-1.5 min-w-0 truncate">
                                 {item.continuesLeft && (
@@ -896,6 +869,27 @@ export function TaqvimView() {
                                 </span>
                               )}
                             </button>
+                              <div
+                                role="tooltip"
+                                className={`pointer-events-none absolute hidden group-hover:block group-focus-within:block w-max max-w-[260px] rounded-[8px] border px-3 py-2 text-[11px] leading-relaxed shadow-xl ${tipAbove ? "bottom-full mb-1.5" : "top-full mt-1"} ${tipRight ? "right-0" : "left-0"}`}
+                                style={{
+                                  background: "var(--bg-surface)",
+                                  borderColor: "var(--border-2)",
+                                  color: "var(--text-2)",
+                                }}
+                              >
+                                <div className="text-[12px] font-bold" style={{ color: "var(--text-0)" }}>
+                                  {b.guest?.full_name ?? "Mehmon"}
+                                </div>
+                                <div>{b.booking_code} · {b.board_type}</div>
+                                <div>
+                                  {formatShortUzDate(b.check_in_date)} - {formatShortUzDate(b.check_out_date)} ({nights} kun)
+                                </div>
+                                <div className="font-semibold" style={{ color: "var(--text-0)" }}>
+                                  {formatSom(b.total_amount)}
+                                </div>
+                              </div>
+                            </div>
                           );
                         })}
                       </div>

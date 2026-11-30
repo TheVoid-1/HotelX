@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { MinusCircle, ShieldAlert } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
@@ -69,6 +71,9 @@ function formatTimeHm(iso: string): string {
 }
 
 export function KassaWorkspace() {
+  const [debtDrawer, setDebtDrawer] = useState(false);
+  const [refundDrawer, setRefundDrawer] = useState(false);
+  const [payDrawer, setPayDrawer] = useState(false);
   const { user } = useActiveRole();
   const { playTap, playModal, playConfirm } = useSound();
   const [searchQuery, setSearchQuery] = useState("");
@@ -732,7 +737,14 @@ export function KassaWorkspace() {
           </div>
 
           {kassaTab === "qarzlar" && (
-            <div className="grid grid-cols-1 xl:grid-cols-[1.5fr_1fr] gap-4 items-start">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setDebtDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Yangi qarz so'rovi
+              </button>
               <div className="pms-panel p-4 flex flex-col gap-3">
                 <h2 className="text-[14px] font-bold" style={{ color: "var(--text-0)" }}>
                   Qarz bilan chiqish ruxsatlari
@@ -748,7 +760,7 @@ export function KassaWorkspace() {
                       return (
                         <div
                           key={dp.id}
-                          className="p-3 rounded-[8px] border flex flex-col gap-2 text-[12px]"
+                          className="p-3 rounded-[8px] border flex flex-col gap-2 text-[12px] transition-all hover:-translate-y-0.5 hover:shadow-md"
                           style={{
                             background: "var(--bg-card-inner)",
                             borderColor: "var(--border-1)",
@@ -847,10 +859,26 @@ export function KassaWorkspace() {
                 )}
               </div>
 
-              <form onSubmit={handleSubmitDebtRequest} className="pms-panel p-4 flex flex-col gap-3">
-                <h3 className="text-[13.5px] font-bold" style={{ color: "var(--text-0)" }}>
-                  Yangi Qarz Ruxsati So&apos;rovi
-                </h3>
+              <SlideOverDrawer
+                open={debtDrawer}
+                onClose={() => setDebtDrawer(false)}
+                title="Yangi qarz ruxsati so'rovi"
+                width="md"
+              >
+                {errorMsg && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: true ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: true ? "var(--danger-line)" : "var(--success-line)",
+                      color: true ? "var(--danger-text)" : "var(--success-text)",
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+                <form onSubmit={handleSubmitDebtRequest} className="flex flex-col gap-3">
                 <CustomSelect
                   value={debtBookingId || selectedBookingId}
                   onChange={setDebtBookingId}
@@ -869,11 +897,12 @@ export function KassaWorkspace() {
                   placeholder="Qarz summasi (so'm)"
                   className="pms-input w-full font-mono"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={debtRepayDate}
-                  onChange={(e) => setDebtRepayDate(e.target.value)}
-                  className="pms-input w-full"
+                  onChange={setDebtRepayDate}
+                  ariaLabel="Qarzni to'lash sanasi"
+                  placeholder="To'lash sanasi"
+                  className="w-full"
                 />
                 <textarea
                   rows={2}
@@ -890,11 +919,20 @@ export function KassaWorkspace() {
                   So&apos;rov yuborish
                 </button>
               </form>
+              </SlideOverDrawer>
+
             </div>
           )}
 
           {kassaTab === "qaytarishlar" && (
-            <div className="grid grid-cols-1 xl:grid-cols-[1.5fr_1fr] gap-4 items-start">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setRefundDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                Yangi qaytarish so'rovi
+              </button>
               <div className="pms-panel p-4 flex flex-col gap-3">
                 <h2 className="text-[14px] font-bold" style={{ color: "var(--text-0)" }}>
                   Pul qaytarish so&apos;rovlari
@@ -910,7 +948,7 @@ export function KassaWorkspace() {
                       return (
                         <div
                           key={rr.id}
-                          className="p-3 rounded-[8px] border flex flex-col gap-2 text-[12px]"
+                          className="p-3 rounded-[8px] border flex flex-col gap-2 text-[12px] transition-all hover:-translate-y-0.5 hover:shadow-md"
                           style={{
                             background: "var(--bg-card-inner)",
                             borderColor: "var(--border-1)",
@@ -1048,10 +1086,26 @@ export function KassaWorkspace() {
                 )}
               </div>
 
-              <form onSubmit={handleSubmitRefundRequest} className="pms-panel p-4 flex flex-col gap-3">
-                <h3 className="text-[13.5px] font-bold" style={{ color: "var(--text-0)" }}>
-                  Yangi Pul Qaytarish So&apos;rovi
-                </h3>
+              <SlideOverDrawer
+                open={refundDrawer}
+                onClose={() => setRefundDrawer(false)}
+                title="Yangi pul qaytarish so'rovi"
+                width="md"
+              >
+                {errorMsg && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: true ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: true ? "var(--danger-line)" : "var(--success-line)",
+                      color: true ? "var(--danger-text)" : "var(--success-text)",
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+                <form onSubmit={handleSubmitRefundRequest} className="flex flex-col gap-3">
                 <CustomSelect
                   value={refundBookingId || selectedBookingId}
                   onChange={setRefundBookingId}
@@ -1085,12 +1139,21 @@ export function KassaWorkspace() {
                   So&apos;rov yuborish
                 </button>
               </form>
+              </SlideOverDrawer>
+
             </div>
           )}
 
           {/* Main Workspace Grid: Left Table + Right Folio Drawer */}
           {kassaTab === "tranzaksiyalar" && (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-4 items-start">
+          <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setPayDrawer(true)}
+                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+              >
+                To'lov qabul qilish
+              </button>
             {/* Transactions Panel */}
             <div className="pms-panel p-4 flex flex-col gap-3 min-w-0 overflow-hidden">
               <div
@@ -1339,7 +1402,26 @@ export function KassaWorkspace() {
             </div>
 
             {/* Right Folio Payment Panel */}
-            <FolioPaymentPanel
+            <SlideOverDrawer
+                open={payDrawer && !activeReceipt}
+                onClose={() => setPayDrawer(false)}
+                title="To'lov qabul qilish"
+                width="lg"
+              >
+                {errorMsg && (
+                  <div
+                    role="status"
+                    className="text-[11.5px] px-3 py-2 rounded-[6px] border"
+                    style={{
+                      background: true ? "var(--danger-tint)" : "var(--success-tint)",
+                      borderColor: true ? "var(--danger-line)" : "var(--success-line)",
+                      color: true ? "var(--danger-text)" : "var(--success-text)",
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+                <FolioPaymentPanel
               bookings={bookings}
               services={services}
               damages={damages}
@@ -1349,13 +1431,19 @@ export function KassaWorkspace() {
               onSubmitPayment={handleFolioSubmit}
               onOpenDebtTab={(bId) => {
                 setDebtBookingId(bId);
+                setPayDrawer(false);
+                setDebtDrawer(true);
                 setKassaTab("qarzlar");
               }}
               onOpenRefundTab={(bId) => {
                 setRefundBookingId(bId);
+                setPayDrawer(false);
+                setRefundDrawer(true);
                 setKassaTab("qaytarishlar");
               }}
             />
+              </SlideOverDrawer>
+
           </div>
           )}
         </div>
