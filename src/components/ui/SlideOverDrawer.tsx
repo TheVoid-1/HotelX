@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 type DrawerWidth = "sm" | "md" | "lg" | "xl";
@@ -37,10 +38,13 @@ export function SlideOverDrawer({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      // Ichkarida ochiq ro'yxat yoki taqvim bo'lsa, Esc avval o'shani yopadi
+      if (document.querySelector('.pms-drawer-panel [aria-expanded="true"]')) return;
+      onClose();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [open, onClose]);
 
   // Orqa fonni skrollashni to'xtatish (qo'shaloq scrollbar bo'lmasligi uchun)
@@ -53,9 +57,11 @@ export function SlideOverDrawer({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // AppShell kontenti transform animatsiyasida turadi, shuning uchun portal:
+  // aks holda "fixed" ekranga emas, o'sha qutiga nisbatan joylashadi.
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex justify-end">
       {/* Yengil backdrop-blur */}
       <div
@@ -127,7 +133,8 @@ export function SlideOverDrawer({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.querySelector(".pms-app") ?? document.body,
   );
 }
 

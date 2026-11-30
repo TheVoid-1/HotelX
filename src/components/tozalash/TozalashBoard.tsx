@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { formatSom } from "@/lib/format";
@@ -185,25 +186,6 @@ export function TozalashBoard() {
     activeStaffRecord,
     searchQuery,
   ]);
-
-  useEffect(() => {
-    if (roleScopedRooms.length === 0) {
-      setSelectedRoomId(null);
-      return;
-    }
-    if (
-      selectedRoomId &&
-      roleScopedRooms.some((r) => r.id === selectedRoomId)
-    ) {
-      return;
-    }
-    const preferred =
-      roleScopedRooms.find((r) => r.cleaning_status === "zarar") ??
-      roleScopedRooms.find((r) => r.cleaning_status === "tozalanmoqda") ??
-      roleScopedRooms.find((r) => r.cleaning_status === "tekshiruv") ??
-      roleScopedRooms[0];
-    setSelectedRoomId(preferred.id);
-  }, [roleScopedRooms, selectedRoomId]);
 
   const selectedRoom = useMemo(
     () => roleScopedRooms.find((r) => r.id === selectedRoomId) ?? null,
@@ -490,7 +472,7 @@ export function TozalashBoard() {
             Xonalar va inventar ma&apos;lumotlari yuklanmoqda...
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1.05fr] gap-4 items-start">
+          <div className="flex flex-col gap-4">
             <RoomMatrixPanel
               rooms={roleScopedRooms}
               selectedRoomId={selectedRoomId}
@@ -500,18 +482,32 @@ export function TozalashBoard() {
               isHousekeeperView={isHousekeeperView}
             />
 
-            <InspectionDrawer
-              room={selectedRoom}
-              housekeepers={housekeepers}
-              damageCatalog={damageCatalog}
-              linkedBooking={linkedBooking}
-              recentInspections={selectedRoomInspections}
-              activeRole={user.role}
-              activeActorName={user.fullName}
-              onQuickStatusChange={handleQuickStatusChange}
-              onAssignHousekeeper={handleAssignHousekeeper}
-              onSubmitInspection={handleSubmitInspection}
-            />
+            <SlideOverDrawer
+              open={!!selectedRoom}
+              onClose={() => setSelectedRoomId(null)}
+              title={`${selectedRoom?.room_number}-Xona Nazorat Tekshiruvi`}
+              subtitle={
+                selectedRoom
+                  ? `${selectedRoom.category} · ${
+                      selectedRoom.housekeeper?.shift_label ??
+                      "Umumiy tozalash"
+                    }`
+                  : undefined
+              }
+            >
+              <InspectionDrawer
+                room={selectedRoom}
+                housekeepers={housekeepers}
+                damageCatalog={damageCatalog}
+                linkedBooking={linkedBooking}
+                recentInspections={selectedRoomInspections}
+                activeRole={user.role}
+                activeActorName={user.fullName}
+                onQuickStatusChange={handleQuickStatusChange}
+                onAssignHousekeeper={handleAssignHousekeeper}
+                onSubmitInspection={handleSubmitInspection}
+              />
+            </SlideOverDrawer>
           </div>
         )}
       </div>

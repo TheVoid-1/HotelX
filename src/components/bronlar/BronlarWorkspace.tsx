@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { BookOpenCheck } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { BookOpenCheck, Plus } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
 import { formatShortUzDate, formatSom } from "@/lib/format";
@@ -36,6 +37,7 @@ export function BronlarWorkspace() {
   const { user } = useActiveRole();
   const { playTap } = useSound();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const todayISO = useMemo(() => getTashkentTodayISO(), []);
 
   const [bookings, setBookings] = useState<EnrichedBooking[]>([]);
@@ -53,6 +55,8 @@ export function BronlarWorkspace() {
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
     null
   );
+  const [createOpen, setCreateOpen] = useState(false);
+  const appliedKod = useRef<string | null>(null);
 
   const hasAccess =
     user.role === "administrator" || user.role === "resepsionist";
@@ -127,15 +131,36 @@ export function BronlarWorkspace() {
   useEffect(() => {
     if (paramYangi === "1" || paramGuestId || paramRoomId || paramDate) {
       setSelectedBookingId(null);
+      setCreateOpen(true);
+    }
+  }, [paramYangi, paramGuestId, paramRoomId, paramDate]);
+
+  useEffect(() => {
+    if (!paramKod) {
+      appliedKod.current = null;
       return;
     }
-    if (paramKod && bookings.length > 0) {
-      const found = bookings.find(
-        (b) => b.booking_code.toLowerCase() === paramKod.toLowerCase()
-      );
-      if (found) setSelectedBookingId(found.id);
+    if (appliedKod.current === paramKod) return;
+    const found = bookings.find(
+      (b) => b.booking_code.toLowerCase() === paramKod.toLowerCase()
+    );
+    if (found) {
+      appliedKod.current = paramKod;
+      setSelectedBookingId(found.id);
     }
-  }, [paramYangi, paramKod, paramGuestId, paramRoomId, paramDate, bookings]);
+  }, [paramKod, bookings]);
+
+  const openCreate = () => {
+    setSelectedBookingId(null);
+    setCreateOpen(true);
+  };
+
+  const closeDrawer = () => {
+    setSelectedBookingId(null);
+    setCreateOpen(false);
+    // Parametrlar qolsa, shu havola qayta bosilganda drawer ochilmaydi
+    if (searchParams.toString()) router.replace("/bronlar", { scroll: false });
+  };
 
   const counts = useMemo(() => {
     const joylashgan = bookings.filter((b) => b.status === "joylashgan").length;
@@ -278,9 +303,9 @@ export function BronlarWorkspace() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-4 items-start">
-          {/* Chap Panel: Barcha Buyurtmalar Jurnali */}
-          <div className="pms-panel p-3.5 sm:p-4 flex flex-col gap-3 min-w-0 max-h-[540px] xl:max-h-none overflow-hidden">
+        <div className="flex flex-col gap-4">
+          {/* Barcha Buyurtmalar Jurnali */}
+          <div className="pms-panel w-full p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
             <div
               className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b shrink-0"
               style={{ borderColor: "var(--border-1)" }}
@@ -339,6 +364,17 @@ export function BronlarWorkspace() {
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTap();
+                    openCreate();
+                  }}
+                  className="btn-primary-gradient active:scale-[0.985] px-3 py-1.5 rounded-[8px] text-[11.5px] font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
+                >
+                  <Plus size={12} />
+                  <span>Yangi bron</span>
+                </button>
               </div>
             </div>
 
@@ -355,7 +391,7 @@ export function BronlarWorkspace() {
               </div>
             )}
 
-            <div className="flex-1 overflow-auto">
+            <div className="@container overflow-x-auto">
               {loading ? (
                 <div
                   className="py-12 text-center text-[12px]"
@@ -367,7 +403,7 @@ export function BronlarWorkspace() {
                 <EmptyState
                   icon={BookOpenCheck}
                   title="Filtr bo'yicha bronlar topilmadi"
-                  description="Boshqa holat tabini tanlang, qidiruvni tozalang yoki o'ng paneldan yangi bron yarating."
+                  description="Boshqa holat tabini tanlang, qidiruvni tozalang yoki yangi bron yarating."
                   actionLabel={
                     searchQuery || activeTab !== "barchasi"
                       ? "Filtrni tozalash"
@@ -381,7 +417,7 @@ export function BronlarWorkspace() {
               ) : (
                 <>
                   {/* Mobile Card View */}
-                  <div className="flex flex-col gap-2 md:hidden">
+                  <div className="flex flex-col gap-2 @4xl:hidden">
                     {filteredBookings.map((b) => {
                       const isSelected = b.id === selectedBookingId;
                       const nights = diffNights(
@@ -495,7 +531,7 @@ export function BronlarWorkspace() {
                   </div>
 
                   {/* Desktop Table View */}
-                  <table className="pms-table hidden md:table">
+                  <table className="pms-table hidden @4xl:table">
                     <thead>
                       <tr>
                         <th>Bron ID</th>
@@ -539,7 +575,11 @@ export function BronlarWorkspace() {
                                 setSelectedBookingId(b.id);
                               }
                             }}
-                            className="cursor-pointer"
+                            className={
+                              isSelected
+                                ? "cursor-pointer [&>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
+                                : "cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                            }
                             style={
                               isSelected
                                 ? { background: "var(--primary-subtle)" }
@@ -558,7 +598,7 @@ export function BronlarWorkspace() {
                                 {b.booking_code}
                               </span>
                             </td>
-                            <td className="whitespace-nowrap">
+                            <td>
                               <div className="flex items-center gap-2.5">
                                 <span
                                   className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold border shrink-0"
@@ -594,9 +634,9 @@ export function BronlarWorkspace() {
                                 </div>
                               </div>
                             </td>
-                            <td className="whitespace-nowrap">
+                            <td>
                               <div
-                                className="font-mono font-semibold text-[12px]"
+                                className="font-mono font-semibold text-[12px] whitespace-nowrap"
                                 style={{ color: "var(--vip-text)" }}
                               >
                                 {b.room.room_number}-xona
@@ -613,8 +653,11 @@ export function BronlarWorkspace() {
                               style={{ color: "var(--text-1)" }}
                             >
                               {formatShortUzDate(b.check_in_date)} &rarr;{" "}
-                              {formatShortUzDate(b.check_out_date)}{" "}
-                              <span style={{ color: "var(--text-3)" }}>
+                              {formatShortUzDate(b.check_out_date)}
+                              <span
+                                className="block text-[11px]"
+                                style={{ color: "var(--text-3)" }}
+                              >
                                 (
                                 {b.status === "joylashgan" &&
                                 b.check_out_date === todayISO
@@ -673,34 +716,49 @@ export function BronlarWorkspace() {
             </div>
           </div>
 
-          {/* O'ng Panel: Yangi Bron Yaratish yoki Tanlangan Bron Tafsilotlari */}
-          {selectedBooking ? (
-            <BookingDetailPanel
-              booking={selectedBooking}
-              rooms={rooms}
-              allBookings={bookings}
-              bookingRooms={bookingRooms.filter(
-                (br) => br.booking_id === selectedBooking.id
-              )}
-              changeRequests={changeRequests.filter(
-                (cr) => cr.booking_id === selectedBooking.id
-              )}
-              onSwitchToCreate={() => setSelectedBookingId(null)}
-              onUpdated={() => fetchData(selectedBooking.id)}
-            />
-          ) : (
-            <BookingFormPanel
-              rooms={rooms}
-              guests={guests}
-              bookings={bookings}
-              initialGuestId={paramGuestId}
-              initialRoomId={paramRoomId}
-              initialCheckInDate={paramDate}
-              onCreated={async (newId) => {
-                await fetchData(newId);
-              }}
-            />
-          )}
+          <SlideOverDrawer
+            open={createOpen || !!selectedBooking}
+            onClose={closeDrawer}
+            title={
+              selectedBooking
+                ? `Bron ${selectedBooking.booking_code}`
+                : "Yangi Bron Yaratish"
+            }
+            subtitle={
+              selectedBooking
+                ? selectedBooking.guest.full_name
+                : "Tezkor kiritish"
+            }
+            width="lg"
+          >
+            {selectedBooking ? (
+              <BookingDetailPanel
+                booking={selectedBooking}
+                rooms={rooms}
+                allBookings={bookings}
+                bookingRooms={bookingRooms.filter(
+                  (br) => br.booking_id === selectedBooking.id
+                )}
+                changeRequests={changeRequests.filter(
+                  (cr) => cr.booking_id === selectedBooking.id
+                )}
+                onSwitchToCreate={openCreate}
+                onUpdated={() => fetchData(selectedBooking.id)}
+              />
+            ) : (
+              <BookingFormPanel
+                rooms={rooms}
+                guests={guests}
+                bookings={bookings}
+                initialGuestId={paramGuestId}
+                initialRoomId={paramRoomId}
+                initialCheckInDate={paramDate}
+                onCreated={async (newId) => {
+                  await fetchData(newId);
+                }}
+              />
+            )}
+          </SlideOverDrawer>
         </div>
       )}
     </AppShell>

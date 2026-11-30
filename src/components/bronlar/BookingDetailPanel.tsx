@@ -14,6 +14,7 @@ import {
 import { supabase } from "@/lib/supabase/client";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { formatShortUzDate, formatSom, maskPassport } from "@/lib/format";
 import {
@@ -1095,23 +1096,13 @@ export function BookingDetailPanel({
     booking.status === "joylashgan";
 
   return (
-    <div className="pms-panel p-4 sm:p-5 flex flex-col gap-4 xl:h-full xl:overflow-y-auto">
+    <div className="flex flex-col gap-4">
       {/* Header */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
         style={{ borderColor: "var(--border-1)" }}
       >
         <div className="flex items-center gap-2.5">
-          <span
-            className="font-mono text-[12px] font-semibold px-2 py-0.5 rounded border"
-            style={{
-              background: "var(--bg-control)",
-              borderColor: "var(--border-1)",
-              color: "var(--text-0)",
-            }}
-          >
-            {booking.booking_code}
-          </span>
           <StatusPill
             label={BOOKING_STATUS_LABELS[booking.status]}
             tone={STATUS_TONES[booking.status] ?? "bosh"}
@@ -1636,7 +1627,7 @@ export function BookingDetailPanel({
             type="button"
             disabled={busy}
             onClick={handleConfirmBooking}
-            className="btn-primary-gradient w-full py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="btn-primary-gradient active:scale-[0.985] w-full py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <CheckCircle2 size={15} />
             <span>
@@ -1945,17 +1936,20 @@ export function BookingDetailPanel({
                 Chiqish sanasini uzaytirish
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
-                  type="date"
+                <DatePicker
                   value={extendDate}
-                  min={addDaysISO(booking.check_out_date, 1)}
-                  onChange={(e) => setExtendDate(e.target.value)}
-                  className="pms-input flex-1"
+                  minDate={addDaysISO(booking.check_out_date, 1)}
+                  onChange={(v) => {
+                    if (v) setExtendDate(v);
+                  }}
+                  ariaLabel="Yangi chiqish sanasi"
+                  clearable={false}
+                  className="flex-1"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="btn-primary-gradient px-3 py-1.5 rounded-[6px] text-[11px] font-semibold cursor-pointer shrink-0"
+                  className="btn-primary-gradient active:scale-[0.985] px-3 py-1.5 rounded-[6px] text-[11px] font-semibold cursor-pointer shrink-0"
                 >
                   Uzaytirish
                 </button>
@@ -1995,7 +1989,7 @@ export function BookingDetailPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className="btn-primary-gradient py-1.5 px-3 rounded-[6px] text-[11px] font-semibold cursor-pointer"
+                className="btn-primary-gradient active:scale-[0.985] py-1.5 px-3 rounded-[6px] text-[11px] font-semibold cursor-pointer"
               >
                 Saqlash
               </button>
@@ -2034,7 +2028,7 @@ export function BookingDetailPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className="btn-primary-gradient py-1.5 px-3 rounded-[6px] text-[11px] font-semibold cursor-pointer"
+                className="btn-primary-gradient active:scale-[0.985] py-1.5 px-3 rounded-[6px] text-[11px] font-semibold cursor-pointer"
               >
                 Maxsus narxni qo&apos;llash
               </button>
@@ -2073,22 +2067,25 @@ export function BookingDetailPanel({
                 })}
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input
-                  type="date"
+                <DatePicker
                   value={moveCheckIn}
-                  onChange={(e) => {
-                    const v = e.target.value;
+                  onChange={(v) => {
+                    if (!v) return;
                     setMoveCheckIn(v);
                     if (v >= moveCheckOut) setMoveCheckOut(addDaysISO(v, 1));
                   }}
-                  className="pms-input w-full"
+                  ariaLabel="Kirish sanasi"
+                  clearable={false}
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={moveCheckOut}
-                  min={addDaysISO(moveCheckIn, 1)}
-                  onChange={(e) => setMoveCheckOut(e.target.value)}
-                  className="pms-input w-full"
+                  minDate={addDaysISO(moveCheckIn, 1)}
+                  onChange={(v) => {
+                    if (v) setMoveCheckOut(v);
+                  }}
+                  ariaLabel="Chiqish sanasi"
+                  clearable={false}
+                  className="[&>[role=dialog]]:!left-auto [&>[role=dialog]]:!right-0"
                 />
               </div>
               <label
@@ -2105,7 +2102,7 @@ export function BookingDetailPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className="btn-primary-gradient py-2 px-3 rounded-[6px] text-[11.5px] font-semibold cursor-pointer"
+                className="btn-primary-gradient active:scale-[0.985] py-2 px-3 rounded-[6px] text-[11.5px] font-semibold cursor-pointer"
               >
                 O&apos;zgarishlarni saqlash
               </button>

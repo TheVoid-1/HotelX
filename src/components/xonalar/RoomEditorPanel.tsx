@@ -119,34 +119,7 @@ export function RoomEditorPanel({
     }
   }, [mode, room]);
 
-  if (mode === "edit" && !room) {
-    return (
-      <div className="pms-panel p-5 flex flex-col justify-between">
-        <div
-          className="text-[12.5px] py-10 text-center"
-          style={{ color: "var(--text-3)" }}
-        >
-          Tafsilotlarni ko&apos;rish uchun chap jadvaldan xonani tanlang
-        </div>
-        <div
-          className="p-3 rounded-[7px] border text-[11px] flex items-start gap-2"
-          style={{
-            background: "var(--bg-card-inner)",
-            borderColor: "var(--border-1)",
-            color: "var(--text-2)",
-          }}
-        >
-          <ShieldAlert size={14} className="shrink-0 mt-0.5" />
-          <span>
-            Xonalar fondi daxlsizligi: xonani bazadan o&apos;chirish
-            taqiqlangan. Holatni faqat &ldquo;Faol&rdquo;,
-            &ldquo;Ta&apos;mirda&rdquo; yoki &ldquo;Vaqtincha yopilgan&rdquo;
-            ga o&apos;zgartirish mumkin.
-          </span>
-        </div>
-      </div>
-    );
-  }
+  if (mode === "edit" && !room) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,41 +244,21 @@ export function RoomEditorPanel({
   };
 
   return (
-    <div className="pms-panel p-5 flex flex-col justify-between gap-4">
+    <div className="flex flex-col gap-4">
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3.5">
-        <div
-          className="flex items-center justify-between pb-3 border-b"
-          style={{ borderColor: "var(--border-1)" }}
-        >
-          <div>
-            <h3
-              className="text-[14.5px] font-bold"
-              style={{ color: "var(--text-0)" }}
-            >
-              {mode === "create"
-                ? "Yangi Xona Qo'shish"
-                : `${room?.room_number}-xona Tahriri`}
-            </h3>
-            <p className="text-[11px]" style={{ color: "var(--text-3)" }}>
-              {isAdmin
-                ? "Toifa, sutkalik tarif va operatsion holatni boshqarish"
-                : "Faqat ko'rish rejimi (O'zgartirish faqat Administrator uchun)"}
-            </p>
-          </div>
-          {!isAdmin && (
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded border"
-              style={{
-                background: "var(--bg-control)",
-                borderColor: "var(--border-1)",
-                color: "var(--text-2)",
-              }}
-            >
-              <Lock size={11} />
-              <span>Cheklangan</span>
-            </span>
-          )}
-        </div>
+        {!isAdmin && (
+          <span
+            className="self-start inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded border"
+            style={{
+              background: "var(--bg-control)",
+              borderColor: "var(--border-1)",
+              color: "var(--text-2)",
+            }}
+          >
+            <Lock size={11} />
+            <span>Cheklangan (o&apos;zgartirish faqat Administrator uchun)</span>
+          </span>
+        )}
 
         {activeBooking && mode === "edit" && (
           <div
@@ -589,7 +542,7 @@ export function RoomEditorPanel({
             <button
               type="submit"
               disabled={saving}
-              className="btn-primary-gradient flex-1 py-2.5 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer disabled:opacity-60"
+              className="btn-primary-gradient active:scale-[0.985] flex-1 py-2.5 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer disabled:opacity-60"
             >
               {saving
                 ? "Saqlanmoqda..."

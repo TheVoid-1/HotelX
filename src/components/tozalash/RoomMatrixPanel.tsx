@@ -87,7 +87,7 @@ export function RoomMatrixPanel({
               : "Xonalar Tozalash Holati (Qavatlar Kesimida)"}
           </h2>
           <p className="text-[10.5px] mt-0.5" style={{ color: "var(--text-3)" }}>
-            Xonani tanlang va o&apos;ng panelda inventar hamda zarar nazoratini bajaring
+            Inventar va zarar nazorati uchun xonani bosing
           </p>
         </div>
 
@@ -178,7 +178,7 @@ export function RoomMatrixPanel({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
                   {floorRooms.map((room) => {
                     const isSelected = room.id === selectedRoomId;
                     const meta = CLEANING_STATUS_META[room.cleaning_status];
@@ -189,20 +189,20 @@ export function RoomMatrixPanel({
                         key={room.id}
                         type="button"
                         onClick={() => onSelectRoom(room.id)}
-                        className="pms-tile text-left px-2.5 py-1.5 border cursor-pointer flex flex-col gap-0.5 min-w-0"
+                        className="rounded-[10px] text-left px-3 py-2 border cursor-pointer flex flex-col gap-0.5 min-w-0 !transition-all !duration-200 hover:-translate-y-0.5 active:!scale-[0.985] hover:!border-[var(--hover-line)]"
                         style={{
                           background: isSelected
                             ? "var(--bg-control)"
                             : "var(--bg-card-inner)",
                           borderColor: isSelected
-                            ? "var(--border-2)"
+                            ? "var(--text-0)"
                             : "var(--border-1)",
                           boxShadow: isSelected
                             ? "inset 0 1px 0 var(--inset-highlight)"
                             : "none",
                         }}
                       >
-                        <div className="flex items-center justify-between gap-1 w-full">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 w-full">
                           <span
                             className="text-[12.5px] font-bold leading-tight"
                             style={{ color: "var(--text-0)" }}

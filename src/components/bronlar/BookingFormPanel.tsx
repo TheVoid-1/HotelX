@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { formatSom } from "@/lib/format";
 import {
   formatUzPhoneInput,
@@ -470,27 +471,8 @@ export function BookingFormPanel({
   const freeCount = activeRooms.filter((r) => !busyRoomIds.has(r.id)).length;
 
   return (
-    <div className="pms-panel p-4 sm:p-5 flex flex-col justify-between xl:h-full xl:overflow-y-auto">
+    <div>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-        {/* Header */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
-          style={{ borderColor: "var(--border-1)" }}
-        >
-          <div className="flex items-center gap-2">
-            <UserPlus size={16} style={{ color: "var(--primary)" }} />
-            <h2
-              className="text-[14px] font-bold"
-              style={{ color: "var(--text-0)" }}
-            >
-              Yangi Bron Yaratish
-            </h2>
-          </div>
-          <span className="text-[10.5px]" style={{ color: "var(--text-3)" }}>
-            Tezkor kiritish
-          </span>
-        </div>
-
         {/* Mavjud mehmon tanlash */}
         <div className="flex flex-col gap-1">
           <label
@@ -567,18 +549,17 @@ export function BookingFormPanel({
             >
               Kirish Sanasi
             </label>
-            <input
-              type="date"
+            <DatePicker
               value={checkIn}
-              onChange={(e) => {
-                const nextIn = e.target.value;
+              onChange={(nextIn) => {
+                if (!nextIn) return;
                 setCheckIn(nextIn);
                 if (nextIn >= checkOut) {
                   setCheckOut(addDaysISO(nextIn, 1));
                 }
               }}
-              className="pms-input w-full"
-              required
+              ariaLabel="Kirish sanasi"
+              clearable={false}
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -588,13 +569,15 @@ export function BookingFormPanel({
             >
               Chiqish Sanasi {nights > 0 ? `(${nights} kecha)` : ""}
             </label>
-            <input
-              type="date"
+            <DatePicker
               value={checkOut}
-              min={addDaysISO(checkIn, 1)}
-              onChange={(e) => setCheckOut(e.target.value)}
-              className="pms-input w-full"
-              required
+              minDate={addDaysISO(checkIn, 1)}
+              onChange={(v) => {
+                if (v) setCheckOut(v);
+              }}
+              ariaLabel="Chiqish sanasi"
+              clearable={false}
+              className="[&>[role=dialog]]:!left-auto [&>[role=dialog]]:!right-0"
             />
           </div>
         </div>
@@ -729,11 +712,10 @@ export function BookingFormPanel({
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="date"
+                  <DatePicker
                     value={er.checkIn}
-                    onChange={(e) => {
-                      const v = e.target.value;
+                    onChange={(v) => {
+                      if (!v) return;
                       setExtraRooms((prev) =>
                         prev.map((item) =>
                           item.key === er.key
@@ -750,14 +732,14 @@ export function BookingFormPanel({
                       );
                       setManualPriceEdited(false);
                     }}
-                    className="pms-input text-[11px]"
+                    ariaLabel="Qo'shimcha xona kirish sanasi"
+                    clearable={false}
                   />
-                  <input
-                    type="date"
+                  <DatePicker
                     value={er.checkOut}
-                    min={addDaysISO(er.checkIn, 1)}
-                    onChange={(e) => {
-                      const v = e.target.value;
+                    minDate={addDaysISO(er.checkIn, 1)}
+                    onChange={(v) => {
+                      if (!v) return;
                       setExtraRooms((prev) =>
                         prev.map((item) =>
                           item.key === er.key ? { ...item, checkOut: v } : item
@@ -765,7 +747,9 @@ export function BookingFormPanel({
                       );
                       setManualPriceEdited(false);
                     }}
-                    className="pms-input text-[11px]"
+                    ariaLabel="Qo'shimcha xona chiqish sanasi"
+                    clearable={false}
+                    className="[&>[role=dialog]]:!left-auto [&>[role=dialog]]:!right-0"
                   />
                 </div>
               </div>
@@ -983,7 +967,7 @@ export function BookingFormPanel({
           <button
             type="submit"
             disabled={submitting}
-            className="btn-primary-gradient w-full py-2.5 px-4 rounded-[6px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="btn-primary-gradient active:scale-[0.985] w-full py-2.5 px-4 rounded-[6px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <Check size={15} strokeWidth={2.5} />
             <span>

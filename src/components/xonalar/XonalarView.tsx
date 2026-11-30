@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { useSound } from "@/components/shell/SoundProvider";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { formatCompactSom, formatSom } from "@/lib/format";
 import { supabase } from "@/lib/supabase/client";
@@ -51,7 +52,10 @@ export function XonalarView() {
   const [opFilter, setOpFilter] = useState<RoomOperationalStatus | "all">("all");
   const [vipOnly, setVipOnly] = useState(false);
 
-  const [editorMode, setEditorMode] = useState<"edit" | "create">("edit");
+  const [editorMode, setEditorMode] = useState<"closed" | "edit" | "create">(
+    "closed"
+  );
+  const appliedRoomParam = useRef("");
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
 
   const loadData = useCallback(
@@ -61,20 +65,20 @@ export function XonalarView() {
         setBundle(data);
         setError(null);
 
-        const targetNumber = selectRoomNumber ?? initialRoomParam;
+        // ?xona= bir marta qo'llanadi: jonli yangilanish drawerni qayta ochmasin
+        const targetNumber =
+          selectRoomNumber ??
+          (appliedRoomParam.current === initialRoomParam
+            ? ""
+            : initialRoomParam);
+        appliedRoomParam.current = initialRoomParam;
         if (targetNumber) {
           const match = data.rooms.find((r) => r.room_number === targetNumber);
           if (match) {
             setSelectedRoomId(match.id);
             setEditorMode("edit");
-            return;
           }
         }
-
-        setSelectedRoomId((prev) => {
-          if (prev && data.rooms.some((r) => r.id === prev)) return prev;
-          return data.rooms[0]?.id ?? null;
-        });
       } catch (err) {
         setError(
           err instanceof Error
@@ -372,8 +376,8 @@ export function XonalarView() {
           )}
         </div>
 
-        {/* Split Layout: Rooms Table + Editor Panel */}
-        <section className="grid grid-cols-1 xl:grid-cols-[1.65fr_1fr] gap-3.5 flex-1 min-h-0">
+        {/* Rooms Table */}
+        <section className="flex flex-col flex-1 min-h-0">
           {/* Table */}
           <div className="pms-panel flex flex-col max-h-[480px] xl:max-h-none min-h-0 overflow-hidden">
             <div className="overflow-auto flex-1">
@@ -429,15 +433,20 @@ export function XonalarView() {
                         <tr
                           key={r.id}
                           onClick={() => {
+                            playTap();
                             setEditorMode("edit");
                             setSelectedRoomId(r.id);
                           }}
-                          className="border-b transition-colors cursor-pointer hover:bg-[var(--bg-row-hover)]"
+                          className={`border-b transition-colors cursor-pointer ${
+                            isSelected
+                              ? "[&>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
+                              : "hover:bg-[var(--bg-hover)]"
+                          }`}
                           style={{
                             borderColor: "var(--border-1)",
                             background: isSelected
                               ? "var(--primary-subtle)"
-                              : "transparent",
+                              : undefined,
                           }}
                         >
                           <td className="py-2.5 px-4">
@@ -467,13 +476,13 @@ export function XonalarView() {
                             {r.category}
                           </td>
                           <td
-                            className="py-2.5 px-3"
+                            className="py-2.5 px-3 whitespace-nowrap"
                             style={{ color: "var(--text-2)" }}
                           >
                             {r.capacity} kishi
                           </td>
                           <td
-                            className="py-2.5 px-3 font-semibold"
+                            className="py-2.5 px-3 font-semibold whitespace-nowrap"
                             style={{ color: "var(--text-0)" }}
                           >
                             {formatSom(r.base_price)}
@@ -519,21 +528,40 @@ export function XonalarView() {
             </div>
           </div>
 
-          {/* Right Editor Panel */}
-          <RoomEditorPanel
-            mode={editorMode}
-            room={selectedRoom}
-            existingRoomNumbers={rooms.map((r) => r.room_number)}
-            activeBooking={activeBookingForSelected}
-            housekeepers={housekeepers}
-            userRole={user.role}
-            actorName={user.fullName}
-            onSaved={(savedNum) => {
-              setEditorMode("edit");
-              void loadData(savedNum);
-            }}
-            onCancelCreate={() => setEditorMode("edit")}
-          />
+          <SlideOverDrawer
+            open={
+              editorMode === "create" ||
+              (editorMode === "edit" && !!selectedRoom)
+            }
+            onClose={() => setEditorMode("closed")}
+            title={
+              editorMode === "create"
+                ? "Yangi Xona Qo'shish"
+                : `${selectedRoom?.room_number}-xona Tahriri`
+            }
+            subtitle={
+              user.role === "administrator"
+                ? "Toifa, sutkalik tarif va operatsion holat"
+                : "Faqat ko'rish rejimi"
+            }
+          >
+            <RoomEditorPanel
+              mode={editorMode === "create" ? "create" : "edit"}
+              room={selectedRoom}
+              existingRoomNumbers={rooms.map((r) => r.room_number)}
+              activeBooking={
+                editorMode === "create" ? null : activeBookingForSelected
+              }
+              housekeepers={housekeepers}
+              userRole={user.role}
+              actorName={user.fullName}
+              onSaved={(savedNum) => {
+                setEditorMode("edit");
+                void loadData(savedNum);
+              }}
+              onCancelCreate={() => setEditorMode("closed")}
+            />
+          </SlideOverDrawer>
         </section>
       </div>
     </AppShell>

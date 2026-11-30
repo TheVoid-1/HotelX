@@ -3,14 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarPlus,
   Check,
   Edit3,
   Eye,
   EyeOff,
-  Plus,
   ShieldCheck,
-  UserPlus,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useActiveRole } from "@/components/shell/RoleContext";
@@ -40,7 +37,6 @@ interface GuestDetailPanelProps {
   mode: "detail" | "create";
   guest: GuestItem | null;
   guestBookings: GuestBookingSummary[];
-  onSwitchToCreate: () => void;
   onSaved: (selectedId: string) => Promise<void>;
 }
 
@@ -56,7 +52,6 @@ export function GuestDetailPanel({
   mode,
   guest,
   guestBookings,
-  onSwitchToCreate,
   onSaved,
 }: GuestDetailPanelProps) {
   const { user } = useActiveRole();
@@ -232,25 +227,7 @@ export function GuestDetailPanel({
 
   if (mode === "create" || !guest) {
     return (
-      <div className="pms-panel p-5 flex flex-col gap-4 h-full overflow-y-auto">
-        <div
-          className="flex items-center justify-between pb-3 border-b"
-          style={{ borderColor: "var(--border-1)" }}
-        >
-          <div className="flex items-center gap-2">
-            <UserPlus size={16} style={{ color: "var(--primary)" }} />
-            <h2
-              className="text-[14px] font-bold"
-              style={{ color: "var(--text-0)" }}
-            >
-              Yangi Mehmon Qo&apos;shish
-            </h2>
-          </div>
-          <span className="text-[10.5px]" style={{ color: "var(--text-3)" }}>
-            Bazaga kiritish
-          </span>
-        </div>
-
+      <div className="flex flex-col gap-4">
         <form onSubmit={handleSave} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <label
@@ -366,7 +343,7 @@ export function GuestDetailPanel({
           <button
             type="submit"
             disabled={saving}
-            className="btn-primary-gradient py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer mt-2"
+            className="btn-primary-gradient active:scale-[0.985] py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             <Check size={14} />
             <span>{saving ? "Saqlanmoqda..." : "Mehmonni Saqlash"}</span>
@@ -383,7 +360,7 @@ export function GuestDetailPanel({
   );
 
   return (
-    <div className="pms-panel p-4 sm:p-5 flex flex-col gap-4 xl:h-full xl:overflow-y-auto">
+    <div className="flex flex-col gap-4">
       {/* Header */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
@@ -413,7 +390,7 @@ export function GuestDetailPanel({
               {guest.is_vip && <StatusPill label="VIP" tone="vip" compact />}
             </div>
             <div
-              className="text-[11.5px] font-mono mt-0.5"
+              className="text-[11.5px] font-mono mt-0.5 whitespace-nowrap"
               style={{ color: "var(--text-2)" }}
             >
               {guest.phone}
@@ -434,19 +411,6 @@ export function GuestDetailPanel({
           >
             <Edit3 size={12} />
             <span>{editing ? "Bekor" : "Tahrirlash"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onSwitchToCreate}
-            className="px-2.5 py-1.5 rounded-[5px] border text-[11px] font-medium flex items-center gap-1 cursor-pointer"
-            style={{
-              background: "var(--bg-control)",
-              borderColor: "var(--border-1)",
-              color: "var(--text-1)",
-            }}
-          >
-            <Plus size={12} />
-            <span>Yangi</span>
           </button>
         </div>
       </div>
@@ -679,7 +643,7 @@ export function GuestDetailPanel({
           <button
             type="submit"
             disabled={saving}
-            className="btn-primary-gradient py-2 px-3 rounded-[6px] text-[11.5px] font-semibold cursor-pointer"
+            className="btn-primary-gradient active:scale-[0.985] py-2 px-3 rounded-[6px] text-[11.5px] font-semibold cursor-pointer"
           >
             {saving ? "Saqlanmoqda..." : "O'zgarishlarni Saqlash"}
           </button>
@@ -724,7 +688,7 @@ export function GuestDetailPanel({
               <Link
                 key={b.id}
                 href={`/bronlar?kod=${b.booking_code}`}
-                className="p-2.5 rounded-[7px] border flex items-center justify-between gap-2 transition-colors hover:opacity-90"
+                className="p-2.5 rounded-[7px] border flex items-center justify-between gap-2 cursor-pointer transition-all hover:!border-[var(--hover-line)] active:scale-[0.985]"
                 style={{
                   background: "var(--bg-card-inner)",
                   borderColor: "var(--border-1)",
@@ -767,14 +731,6 @@ export function GuestDetailPanel({
         </div>
       </div>
 
-      {/* Shu mehmonga bron ochish */}
-      <Link
-        href={`/bronlar?yangi=1&guestId=${guest.id}`}
-        className="btn-primary-gradient py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2 shrink-0"
-      >
-        <CalendarPlus size={14} />
-        <span>Shu mehmonga yangi bron ochish</span>
-      </Link>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Check,
-  ClipboardCheck,
   Image as ImageIcon,
   Lock,
   Upload,
@@ -181,13 +180,7 @@ export function InspectionDrawer({
     }
   }, [room?.id, room?.cleaning_status, recentInspections, damageCatalog]);
 
-  if (!room) {
-    return (
-      <div className="pms-panel p-5 flex items-center justify-center text-[12px]" style={{ color: "var(--text-3)" }}>
-        Nazorat qilish uchun chap tarafdan xonani tanlang.
-      </div>
-    );
-  }
+  if (!room) return null;
 
   const selectedDamage =
     damageCatalog.find((d) => d.id === selectedDamageId) ?? null;
@@ -271,29 +264,10 @@ export function InspectionDrawer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="pms-panel p-4 flex flex-col justify-between gap-2.5"
+      className="flex flex-col gap-2.5"
     >
       <div className="flex flex-col gap-2.5">
-        {/* Header */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b"
-          style={{ borderColor: "var(--border-1)" }}
-        >
-          <div className="flex items-center gap-2">
-            <ClipboardCheck size={16} style={{ color: "var(--text-2)" }} />
-            <div>
-              <h2
-                className="text-[14px] font-medium leading-tight"
-                style={{ color: "var(--text-0)" }}
-              >
-                {room.room_number}-Xona Nazorat Tekshiruvi
-              </h2>
-              <p className="text-[11px]" style={{ color: "var(--text-3)" }}>
-                {room.category} ·{" "}
-                {room.housekeeper?.shift_label ?? "Umumiy tozalash"}
-              </p>
-            </div>
-          </div>
+        <div className="flex justify-end">
           <StatusPill label={meta.label} tone={meta.tone} />
         </div>
 
@@ -305,14 +279,22 @@ export function InspectionDrawer({
             borderColor: "var(--border-1)",
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-1.5">
             <span
               className="text-[11.5px] font-normal"
               style={{ color: "var(--text-2)" }}
             >
               Tezkor holat
             </span>
-            <div className="flex flex-wrap items-center gap-1">
+            <div
+              role="group"
+              aria-label="Tezkor holat"
+              className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[8px] border"
+              style={{
+                background: "var(--bg-control)",
+                borderColor: "var(--border-1)",
+              }}
+            >
               {(["tozalanmoqda", "tekshiruv", "toza"] as RoomCleaningStatus[]).map(
                 (st) => {
                   const active = room.cleaning_status === st;
@@ -326,16 +308,18 @@ export function InspectionDrawer({
                       key={st}
                       type="button"
                       disabled={disabled}
+                      aria-pressed={active}
                       onClick={() => handleStatusClick(st)}
-                      className="px-2.5 py-1 rounded-[6px] text-[11px] font-normal border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      className="px-2 py-1.5 rounded-[6px] text-[11.5px] border transition-all duration-150 cursor-pointer active:scale-[0.985] disabled:opacity-45 disabled:cursor-not-allowed"
                       style={{
                         background: active
-                          ? "var(--bg-control)"
+                          ? "var(--bg-surface)"
                           : "transparent",
                         borderColor: active
                           ? "var(--border-2)"
-                          : "var(--border-1)",
+                          : "transparent",
                         color: active ? "var(--text-0)" : "var(--text-2)",
+                        fontWeight: active ? 600 : 500,
                       }}
                     >
                       {CLEANING_STATUS_META[st].shortLabel}
@@ -727,7 +711,7 @@ export function InspectionDrawer({
         <button
           type="submit"
           disabled={submitting}
-          className="btn-primary-gradient w-full py-2.5 px-4 rounded-[6px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="btn-primary-gradient active:scale-[0.985] w-full py-2.5 px-4 rounded-[6px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           <Check size={15} strokeWidth={2.5} />
           <span>

@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { UserPlus } from "lucide-react";
+import Link from "next/link";
+import { CalendarPlus, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
 import { maskPassport } from "@/lib/format";
@@ -28,7 +30,9 @@ export function MehmonlarWorkspace() {
   const [filter, setFilter] = useState<GuestFilter>("barchasi");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
-  const [panelMode, setPanelMode] = useState<"detail" | "create">("detail");
+  const [panelMode, setPanelMode] = useState<"closed" | "detail" | "create">(
+    "closed"
+  );
 
   const hasAccess =
     user.role === "administrator" || user.role === "resepsionist";
@@ -58,8 +62,6 @@ export function MehmonlarWorkspace() {
     if (selectId) {
       setSelectedGuestId(selectId);
       setPanelMode("detail");
-    } else if (gList.length > 0) {
-      setSelectedGuestId((prev) => prev ?? gList[0].id);
     }
     setLoading(false);
   }, []);
@@ -203,10 +205,9 @@ export function MehmonlarWorkspace() {
             />
           </div>
 
-          {/* Asosiy Split Panel */}
-          <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-4 flex-1 min-h-0 xl:min-h-[500px]">
-            {/* Chap Jadval */}
-            <div className="pms-panel p-4 sm:p-5 flex flex-col gap-3 max-h-[480px] xl:max-h-none overflow-hidden">
+          {/* Mehmonlar jadvali */}
+          <div className="flex flex-col flex-1 min-h-0 xl:min-h-[500px]">
+            <div className="pms-panel p-4 sm:p-5 flex flex-col flex-1 min-h-0 gap-3 max-h-[480px] xl:max-h-none overflow-hidden">
               <div
                 className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b shrink-0"
                 style={{ borderColor: "var(--border-1)" }}
@@ -255,7 +256,7 @@ export function MehmonlarWorkspace() {
                   <button
                     type="button"
                     onClick={() => setPanelMode("create")}
-                    className="btn-primary-gradient px-3 py-1.5 rounded-[6px] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
+                    className="btn-primary-gradient active:scale-[0.985] px-3 py-1.5 rounded-[6px] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer ml-1"
                   >
                     <UserPlus size={12} />
                     <span>Yangi mehmon</span>
@@ -349,16 +350,28 @@ export function MehmonlarWorkspace() {
                         return (
                           <tr
                             key={g.id}
+                            tabIndex={0}
                             onClick={() => {
                               setSelectedGuestId(g.id);
                               setPanelMode("detail");
                             }}
-                            className="cursor-pointer transition-colors"
-                            style={{
-                              background: isSelected
-                                ? "var(--primary-subtle)"
-                                : "transparent",
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedGuestId(g.id);
+                                setPanelMode("detail");
+                              }
                             }}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected
+                                ? "[&>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
+                                : "hover:bg-[var(--bg-hover)]"
+                            }`}
+                            style={
+                              isSelected
+                                ? { background: "var(--primary-subtle)" }
+                                : undefined
+                            }
                           >
                             <td
                               className="py-2.5 px-3 border-b"
@@ -393,7 +406,7 @@ export function MehmonlarWorkspace() {
                               </div>
                             </td>
                             <td
-                              className="py-2.5 px-3 border-b font-mono text-[11px]"
+                              className="py-2.5 px-3 border-b font-mono text-[11px] whitespace-nowrap"
                               style={{
                                 borderColor: "var(--border-1)",
                                 color: "var(--text-1)",
@@ -439,16 +452,41 @@ export function MehmonlarWorkspace() {
               </div>
             </div>
 
-            {/* O'ng Panel: Shaxsiy Karta yoki Yangi Mehmon */}
-            <GuestDetailPanel
-              mode={panelMode}
-              guest={selectedGuest}
-              guestBookings={selectedGuestBookings}
-              onSwitchToCreate={() => setPanelMode("create")}
-              onSaved={async (savedId) => {
-                await fetchData(savedId);
-              }}
-            />
+            <SlideOverDrawer
+              open={
+                panelMode === "create" ||
+                (panelMode === "detail" && !!selectedGuest)
+              }
+              onClose={() => setPanelMode("closed")}
+              title={
+                panelMode === "create"
+                  ? "Yangi Mehmon Qo'shish"
+                  : "Mehmon profili"
+              }
+              subtitle={
+                panelMode === "create" ? "Bazaga kiritish" : undefined
+              }
+              footer={
+                panelMode === "detail" && selectedGuest ? (
+                  <Link
+                    href={`/bronlar?yangi=1&guestId=${selectedGuest.id}`}
+                    className="btn-primary-gradient active:scale-[0.985] w-full py-2.5 px-4 rounded-[6px] text-[12px] font-semibold flex items-center justify-center gap-2"
+                  >
+                    <CalendarPlus size={14} />
+                    <span>Shu mehmonga yangi bron ochish</span>
+                  </Link>
+                ) : undefined
+              }
+            >
+              <GuestDetailPanel
+                mode={panelMode === "create" ? "create" : "detail"}
+                guest={selectedGuest}
+                guestBookings={selectedGuestBookings}
+                onSaved={async (savedId) => {
+                  await fetchData(savedId);
+                }}
+              />
+            </SlideOverDrawer>
           </div>
         </div>
       )}
