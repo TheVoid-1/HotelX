@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, CalendarDays, BedDouble, Sparkles, ArrowUpRight } from "lucide-react";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -382,15 +383,17 @@ export function RoomMatrix({
       </div>
 
       {/* Click Inspection Modal */}
-      {selectedItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${selectedItem.room.room_number}-xona tafsilotlari`}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
-          onClick={() => setSelectedRoomId(null)}
-        >
+      {selectedItem &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedItem.room.room_number}-xona tafsilotlari`}
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
+            onClick={() => setSelectedRoomId(null)}
+          >
           <div
             className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-2xl border p-4 sm:p-5 shadow-2xl"
             style={{
@@ -677,8 +680,9 @@ export function RoomMatrix({
               )}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
