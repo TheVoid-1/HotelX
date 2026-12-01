@@ -17,6 +17,7 @@ import {
 } from "@/lib/validation";
 import type {
   BoardType,
+  BookingRoomItem,
   GuestItem,
   PaymentMethod,
   RoomItem,
@@ -24,12 +25,12 @@ import type {
 import {
   addDaysISO,
   BOARD_BUTTON_LABELS,
-  datesOverlap,
+  computeBusyRoomIds,
   diffNights,
   EnrichedBooking,
-  generateBookingCode,
-  generatePaymentCodes,
   getTashkentTodayISO,
+  nextBookingCode,
+  nextPaymentCodes,
   isOverlapConflictError,
   resolveStaffUuidByLogin,
   writeAuditLog,
@@ -39,6 +40,8 @@ interface BookingFormPanelProps {
   rooms: RoomItem[];
   guests: GuestItem[];
   bookings: EnrichedBooking[];
+  /** Barcha bronlarning xonalari (ko'p xonali bandlikni hisobga olish uchun) */
+  bookingRooms?: BookingRoomItem[];
   initialGuestId?: string | null;
   initialRoomId?: string | null;
   initialCheckInDate?: string | null;
@@ -60,6 +63,7 @@ export function BookingFormPanel({
   rooms,
   guests,
   bookings,
+  bookingRooms = [],
   initialGuestId,
   initialRoomId,
   initialCheckInDate,
@@ -122,16 +126,9 @@ export function BookingFormPanel({
 
   // Tanlangan sanalarda band bo'lgan xonalar
   const busyRoomIds = useMemo(() => {
-    const busy = new Set<string>();
-    if (nights <= 0) return busy;
-    for (const b of bookings) {
-      if (b.status !== "kutilmoqda" && b.status !== "joylashgan") continue;
-      if (datesOverlap(checkIn, checkOut, b.check_in_date, b.check_out_date)) {
-        busy.add(b.room_id);
-      }
-    }
-    return busy;
-  }, [bookings, checkIn, checkOut, nights]);
+    if (nights <= 0) return new Set<string>();
+    return computeBusyRoomIds(bookings, bookingRooms, checkIn, checkOut);
+  }, [bookings, bookingRooms, checkIn, checkOut, nights]);
 
   // Bo'sh faol xonalar orasidan default xonani tanlash
   useEffect(() => {
@@ -290,8 +287,8 @@ export function BookingFormPanel({
         }
       }
 
-      const staffUuid = await resolveStaffUuidByLogin(user.login);
-      const bookingCode = generateBookingCode("BR");
+      const staffUuid = user.id !== "loading" ? user.id : await resolveStaffUuidByLogin(user.login);
+      const bookingCode = await nextBookingCode("BR");
       const cleanNotes = notes.trim() ? limitNoteLength(notes.trim(), 300) : null;
 
       // Barcha xonalarni yig'ish
@@ -303,19 +300,28 @@ export function BookingFormPanel({
           checkIn,
           checkOut,
         },
-        ...extraRooms
-          .map((er) => ({
-            room: activeRooms.find((r) => r.id === er.roomId) ?? selectedRoom,
-            guestName: er.guestName.trim() || cleanName,
-            guestPhone: er.guestPhone.trim() || phone,
-            checkIn: er.checkIn || checkIn,
-            checkOut: er.checkOut || checkOut,
-          })),
+        ...extraRooms.map((er) => ({
+          room: activeRooms.find((r) => r.id === er.roomId) ?? null,
+          guestName: sanitizeGuestName(er.guestName).trim() || cleanName,
+          guestPhone: isValidUzPhone(er.guestPhone) ? er.guestPhone : phone,
+          checkIn: er.checkIn || checkIn,
+          checkOut: er.checkOut || checkOut,
+        })),
       ];
+
+      if (allDraftRooms.some((item) => item.room === null)) {
+        setErrorMsg(
+          "Qo'shimcha xonalardan biri faol emas yoki topilmadi. Qatorni qayta tanlang."
+        );
+        return;
+      }
+      const draftRooms = allDraftRooms as Array<
+        Omit<(typeof allDraftRooms)[number], "room"> & { room: RoomItem }
+      >;
 
       // Takroriy xona tekshiruvi
       const seenRoomIds = new Set<string>();
-      for (const item of allDraftRooms) {
+      for (const item of draftRooms) {
         if (seenRoomIds.has(item.room.id)) {
           setErrorMsg(
             `${item.room.room_number}-xona bir necha marta tanlangan. Har bir qator uchun alohida xona tanlang.`
@@ -329,13 +335,25 @@ export function BookingFormPanel({
           );
           return;
         }
+        const rowBusy = computeBusyRoomIds(
+          bookings,
+          bookingRooms,
+          item.checkIn,
+          item.checkOut
+        );
+        if (rowBusy.has(item.room.id)) {
+          setErrorMsg(
+            `${item.room.room_number}-xona ${item.checkIn} — ${item.checkOut} oralig'ida band.`
+          );
+          return;
+        }
       }
 
-      const overallCheckIn = allDraftRooms.reduce(
+      const overallCheckIn = draftRooms.reduce(
         (min, r) => (r.checkIn < min ? r.checkIn : min),
         checkIn
       );
-      const overallCheckOut = allDraftRooms.reduce(
+      const overallCheckOut = draftRooms.reduce(
         (max, r) => (r.checkOut > max ? r.checkOut : max),
         checkOut
       );
@@ -372,7 +390,7 @@ export function BookingFormPanel({
       }
 
       // 2b. booking_rooms yozuvlarini kiritish
-      const roomRowsPayload = allDraftRooms.map((item, idx) => ({
+      const roomRowsPayload = draftRooms.map((item, idx) => ({
         booking_id: createdBooking.id,
         room_id: item.room.id,
         guest_name: item.guestName,
@@ -385,14 +403,25 @@ export function BookingFormPanel({
         consumed_amount: 0,
       }));
 
-      const { data: insertedBookingRooms } = await supabase
+      const { data: insertedBookingRooms, error: roomsInsertErr } = await supabase
         .from("booking_rooms")
         .insert(roomRowsPayload)
         .select("id");
 
+      if (roomsInsertErr || !insertedBookingRooms) {
+        // Atomiklik: xonalar yozilmasa yarim bron qolmasligi uchun bron o'chiriladi
+        await supabase.from("bookings").delete().eq("id", createdBooking.id);
+        setErrorMsg(
+          isOverlapConflictError(roomsInsertErr)
+            ? "Qo'shimcha xonalardan biri shu sanalarda boshqa bron bilan band. Bron saqlanmadi."
+            : "Bron xonalarini saqlashda xatolik. Bron saqlanmadi, qayta urinib ko'ring."
+        );
+        return;
+      }
+
       // 3. Boshlang'ich to'lov kiritilgan bo'lsa payments va payment_allocations jadvaliga yozish
       if (initialPaid > 0) {
-        const { txCode, receiptCode } = generatePaymentCodes();
+        const { txCode, receiptCode } = await nextPaymentCodes();
         const finalCash =
           paymentMethod === "naqd"
             ? initialPaid
@@ -443,7 +472,7 @@ export function BookingFormPanel({
         actorRole: user.role,
         category: "Bron",
         action: "Yangi bron yaratildi",
-        details: `${createdBooking.booking_code} · ${cleanName} · ${allDraftRooms
+        details: `${createdBooking.booking_code} · ${cleanName} · ${draftRooms
           .map((r) => `${r.room.room_number}-xona`)
           .join(", ")} (${overallCheckIn} -> ${overallCheckOut})`,
       });

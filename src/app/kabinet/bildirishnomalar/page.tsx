@@ -33,6 +33,9 @@ export default function KabinetNotificationsPage() {
       .then((data: { notifications?: NotificationRow[] }) => {
         if (active) setItems(data.notifications ?? []);
       })
+      .catch(() => {
+        if (active) setItems([]);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

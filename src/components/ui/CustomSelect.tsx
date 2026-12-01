@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface SelectOption {
@@ -36,24 +37,64 @@ export function CustomSelect({
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+  const [mounted, setMounted] = useState(false);
+  const [menuPos, setMenuPos] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    dropUp: boolean;
+  } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const updatePos = useCallback(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropUp = spaceBelow < 250 && rect.top > spaceBelow;
+    const width = Math.min(rect.width, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    setMenuPos({
+      top: dropUp ? rect.top - 6 : rect.bottom + 6,
+      left,
+      width,
+      dropUp,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePos();
     const handleClickOutside = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    const handleReposition = () => updatePos();
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
     };
-  }, []);
+  }, [open, updatePos]);
 
   useEffect(() => {
     if (open) {
@@ -146,24 +187,38 @@ export function CustomSelect({
         />
       </button>
 
-      {open && !disabled && (
-        <div
-          role="listbox"
-          className="absolute left-0 right-0 mt-1.5 rounded-[10px] border p-1 z-50 max-h-[240px] overflow-y-auto"
-          style={
-            isResort
-              ? {
-                  background: "#FFFFFF",
-                  borderColor: "#E2D9CE",
-                  boxShadow: "0 12px 32px rgba(13, 27, 42, 0.14)",
-                }
-              : {
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-2)",
-                  boxShadow: "var(--shadow-popover)",
-                }
-          }
-        >
+      {open &&
+        !disabled &&
+        mounted &&
+        menuPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            className="fixed rounded-[10px] border p-1 z-[90] max-h-[240px] overflow-y-auto"
+            style={
+              isResort
+                ? {
+                    top: menuPos.top,
+                    left: menuPos.left,
+                    width: menuPos.width,
+                    transform: menuPos.dropUp ? "translateY(-100%)" : undefined,
+                    background: "#FFFFFF",
+                    borderColor: "#E2D9CE",
+                    boxShadow: "0 12px 32px rgba(13, 27, 42, 0.14)",
+                  }
+                : {
+                    top: menuPos.top,
+                    left: menuPos.left,
+                    width: menuPos.width,
+                    transform: menuPos.dropUp ? "translateY(-100%)" : undefined,
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-2)",
+                    boxShadow: "var(--shadow-popover)",
+                  }
+            }
+          >
           {options.length === 0 ? (
             <div
               className="px-2.5 py-2 text-[12.5px]"
@@ -226,8 +281,11 @@ export function CustomSelect({
               );
             })
           )}
-        </div>
-      )}
+        </div>,
+          isResort
+            ? document.body
+            : document.querySelector(".pms-app") ?? document.body
+        )}
     </div>
   );
 }

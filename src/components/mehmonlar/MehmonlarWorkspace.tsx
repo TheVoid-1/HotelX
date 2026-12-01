@@ -20,7 +20,7 @@ import {
 type GuestFilter = "barchasi" | "vip" | "xonada" | "pasportsiz";
 
 export function MehmonlarWorkspace() {
-  const { user } = useActiveRole();
+  const { user, ready } = useActiveRole();
   const [guests, setGuests] = useState<GuestItem[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [rooms, setRooms] = useState<RoomItem[]>([]);
@@ -67,8 +67,9 @@ export function MehmonlarWorkspace() {
   }, []);
 
   useEffect(() => {
+    if (!ready || !hasAccess) return;
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, ready, hasAccess]);
 
   const roomMap = useMemo(
     () => new Map(rooms.map((r) => [r.id, r])),
@@ -163,7 +164,14 @@ export function MehmonlarWorkspace() {
       searchPlaceholder="Mehmon ismi, telefon..."
       onSearchChange={setSearchQuery}
     >
-      {!hasAccess ? (
+      {!ready ? (
+        <div
+          className="pms-panel p-6 text-[12.5px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          Sessiya tekshirilmoqda...
+        </div>
+      ) : !hasAccess ? (
         <div className="pms-panel p-6 max-w-xl">
           <h2
             className="text-[15px] font-bold"
@@ -277,7 +285,58 @@ export function MehmonlarWorkspace() {
                 </div>
               )}
 
-              <div className="flex-1 overflow-auto">
+              {/* Mobile Cards */}
+              <div className="md:hidden flex-1 overflow-y-auto flex flex-col gap-2">
+                {loading ? (
+                  <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                    Mehmonlar yuklanmoqda...
+                  </div>
+                ) : filteredGuests.length === 0 ? (
+                  <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                    Mehmonlar topilmadi.
+                  </div>
+                ) : (
+                  filteredGuests.map((g) => {
+                    const isSelected = panelMode === "detail" && g.id === selectedGuestId;
+                    const guestList = bookingsByGuest.get(g.id) ?? [];
+                    const presence = getGuestPresence(g.id);
+                    return (
+                      <button
+                        key={`mob-${g.id}`}
+                        type="button"
+                        onClick={() => {
+                          setSelectedGuestId(g.id);
+                          setPanelMode("detail");
+                        }}
+                        className="w-full text-left p-3 rounded-[10px] border transition-colors"
+                        style={{
+                          background: isSelected ? "var(--primary-subtle)" : "var(--bg-card-inner)",
+                          borderColor: isSelected ? "var(--accent)" : "var(--border-1)",
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-semibold text-[13px] truncate" style={{ color: "var(--text-0)" }}>
+                              {g.full_name}
+                            </span>
+                            {g.is_vip && <StatusPill label="VIP" tone="vip" compact />}
+                          </div>
+                          <StatusPill label={presence.label} tone={presence.tone} compact />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-mono mt-1.5" style={{ color: "var(--text-2)" }}>
+                          <span>{g.phone}</span>
+                          <span>{maskPassport(g.passport_serial)}</span>
+                        </div>
+                        <div className="text-[10.5px] mt-1" style={{ color: "var(--text-3)" }}>
+                          Tashriflar: {guestList.length} ta bron
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block flex-1 overflow-auto">
                 <table className="w-full border-collapse text-[11.5px]">
                   <thead>
                     <tr

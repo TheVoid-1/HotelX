@@ -21,14 +21,25 @@ export type Database = {
           entity_code: string
           entity_type: string
           id: string
+          restored_at: string | null
+          restored_by: string | null
+          snapshot: Json | null
+          source_id: string | null
+          source_table: string | null
           summary: string
         }
+        ComputedFields: never
         Insert: {
           archived_by: string
           created_at?: string
           entity_code: string
           entity_type: string
           id?: string
+          restored_at?: string | null
+          restored_by?: string | null
+          snapshot?: Json | null
+          source_id?: string | null
+          source_table?: string | null
           summary: string
         }
         Update: {
@@ -37,6 +48,11 @@ export type Database = {
           entity_code?: string
           entity_type?: string
           id?: string
+          restored_at?: string | null
+          restored_by?: string | null
+          snapshot?: Json | null
+          source_id?: string | null
+          source_table?: string | null
           summary?: string
         }
         Relationships: []
@@ -51,6 +67,7 @@ export type Database = {
           details: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_name: string
@@ -87,6 +104,7 @@ export type Database = {
           staff_reply: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           booking_room_id?: string | null
@@ -167,6 +185,7 @@ export type Database = {
           settled_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           agreed_rate?: number | null
           allocated_advance?: number
@@ -253,6 +272,7 @@ export type Database = {
           status: string
           total_amount: number
         }
+        ComputedFields: never
         Insert: {
           agreed_price?: number | null
           agreed_price_by?: string | null
@@ -357,6 +377,7 @@ export type Database = {
           status: string
           towels_ok: boolean
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           coffee_set_ok?: boolean
@@ -432,6 +453,7 @@ export type Database = {
           phone: string
           session_version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -472,14 +494,17 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
+          expires_at: string
           id: string
           is_revoked: boolean
           revoked_at: string | null
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
+          expires_at?: string
           id?: string
           is_revoked?: boolean
           revoked_at?: string | null
@@ -488,6 +513,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string
+          expires_at?: string
           id?: string
           is_revoked?: boolean
           revoked_at?: string | null
@@ -511,6 +537,7 @@ export type Database = {
           is_active: boolean
           item_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fixed_price: number
@@ -542,6 +569,7 @@ export type Database = {
           reviewed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           agreed_repayment_date?: string | null
           approved_by?: string | null
@@ -611,6 +639,7 @@ export type Database = {
           passport_serial: string | null
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -635,19 +664,20 @@ export type Database = {
         Row: {
           id: string
           setting_key: string
-          setting_value: Json
+          setting_value: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           setting_key: string
-          setting_value?: Json
+          setting_value?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           id?: string
           setting_key?: string
-          setting_value?: Json
+          setting_value?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -667,6 +697,7 @@ export type Database = {
           target_role: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           action_url?: string | null
           category?: string
@@ -707,6 +738,7 @@ export type Database = {
           phone: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -752,6 +784,7 @@ export type Database = {
           id: string
           payment_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id: string
@@ -817,6 +850,7 @@ export type Database = {
           status: string
           tx_code: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id?: string | null
@@ -874,8 +908,11 @@ export type Database = {
           notify_staff: boolean
           period_month: string
           reason: string
+          requested_by: string | null
           staff_id: string
+          status: string
         }
+        ComputedFields: never
         Insert: {
           adjustment_type: string
           amount: number
@@ -885,7 +922,9 @@ export type Database = {
           notify_staff?: boolean
           period_month?: string
           reason: string
+          requested_by?: string | null
           staff_id: string
+          status?: string
         }
         Update: {
           adjustment_type?: string
@@ -896,7 +935,9 @@ export type Database = {
           notify_staff?: boolean
           period_month?: string
           reason?: string
+          requested_by?: string | null
           staff_id?: string
+          status?: string
         }
         Relationships: [
           {
@@ -907,7 +948,73 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "payroll_adjustments_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "payroll_adjustments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          paid_by: string | null
+          payment_id: string | null
+          payout_type: string
+          period_month: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_by?: string | null
+          payment_id?: string | null
+          payout_type: string
+          period_month: string
+          staff_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_by?: string | null
+          payment_id?: string | null
+          payout_type?: string
+          period_month?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_payouts_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_payouts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_payouts_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff"
@@ -934,6 +1041,7 @@ export type Database = {
           reviewed_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           approved_amount?: number | null
           booking_id: string
@@ -1030,6 +1138,7 @@ export type Database = {
           operational_status: string
           room_number: string
         }
+        ComputedFields: never
         Insert: {
           assigned_housekeeper_id?: string | null
           base_price: number
@@ -1092,6 +1201,7 @@ export type Database = {
           unit_price_snapshot: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           booking_room_id?: string | null
@@ -1183,6 +1293,94 @@ export type Database = {
           },
         ]
       }
+      service_tasks: {
+        Row: {
+          assigned_to: string | null
+          booking_id: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          priority: string
+          room_id: string | null
+          service_request_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          priority?: string
+          room_id?: string | null
+          service_request_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          priority?: string
+          room_id?: string | null
+          service_request_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tasks_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tasks_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_tasks_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: string
@@ -1193,6 +1391,7 @@ export type Database = {
           price: number
           show_on_public_site: boolean
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1215,8 +1414,8 @@ export type Database = {
       }
       site_content: {
         Row: {
-          content_ru: Json
-          content_uz: Json
+          content_ru: NonNullable<Json>
+          content_uz: NonNullable<Json>
           id: string
           is_published: boolean
           section_key: string
@@ -1225,9 +1424,10 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          content_ru?: Json
-          content_uz?: Json
+          content_ru?: NonNullable<Json>
+          content_uz?: NonNullable<Json>
           id?: string
           is_published?: boolean
           section_key: string
@@ -1237,8 +1437,8 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          content_ru?: Json
-          content_uz?: Json
+          content_ru?: NonNullable<Json>
+          content_uz?: NonNullable<Json>
           id?: string
           is_published?: boolean
           section_key?: string
@@ -1265,16 +1465,20 @@ export type Database = {
           email: string | null
           email_verified: boolean
           full_name: string
+          hired_at: string | null
           id: string
           is_active: boolean
           login: string
           must_change_password: boolean
           password_hash: string | null
+          phone: string | null
           role: string
           session_version: number
-          shift_label: string
+          shift_label: string | null
+          telegram_username: string | null
           work_days: number
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           base_salary?: number
@@ -1282,14 +1486,17 @@ export type Database = {
           email?: string | null
           email_verified?: boolean
           full_name: string
+          hired_at?: string | null
           id?: string
           is_active?: boolean
           login: string
           must_change_password?: boolean
           password_hash?: string | null
+          phone?: string | null
           role: string
           session_version?: number
-          shift_label?: string
+          shift_label?: string | null
+          telegram_username?: string | null
           work_days?: number
         }
         Update: {
@@ -1299,45 +1506,171 @@ export type Database = {
           email?: string | null
           email_verified?: boolean
           full_name?: string
+          hired_at?: string | null
           id?: string
           is_active?: boolean
           login?: string
           must_change_password?: boolean
           password_hash?: string | null
+          phone?: string | null
           role?: string
           session_version?: number
-          shift_label?: string
+          shift_label?: string | null
+          telegram_username?: string | null
           work_days?: number
         }
         Relationships: []
       }
+      staff_attendance: {
+        Row: {
+          check_in_at: string | null
+          check_out_at: string | null
+          created_at: string
+          id: string
+          late_minutes: number
+          marked_by: string | null
+          note: string | null
+          staff_id: string
+          status: string
+          updated_at: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_in_at?: string | null
+          check_out_at?: string | null
+          created_at?: string
+          id?: string
+          late_minutes?: number
+          marked_by?: string | null
+          note?: string | null
+          staff_id: string
+          status: string
+          updated_at?: string
+          work_date: string
+        }
+        Update: {
+          check_in_at?: string | null
+          check_out_at?: string | null
+          created_at?: string
+          id?: string
+          late_minutes?: number
+          marked_by?: string | null
+          note?: string | null
+          staff_id?: string
+          status?: string
+          updated_at?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_leave_requests: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          leave_type: string
+          reason: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_id: string
+          start_date: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_date: string
+          id?: string
+          leave_type: string
+          reason: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_id: string
+          start_date: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          id?: string
+          leave_type?: string
+          reason?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_id?: string
+          start_date?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leave_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leave_requests_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_sessions: {
         Row: {
           created_at: string
+          expires_at: string
           id: string
           is_revoked: boolean
           last_seen_at: string
           revoked_at: string | null
           staff_id: string
           token_hash: string
+          user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
+          expires_at?: string
           id?: string
           is_revoked?: boolean
           last_seen_at?: string
           revoked_at?: string | null
           staff_id: string
           token_hash: string
+          user_agent?: string | null
         }
         Update: {
           created_at?: string
+          expires_at?: string
           id?: string
           is_revoked?: boolean
           last_seen_at?: string
           revoked_at?: string | null
           staff_id?: string
           token_hash?: string
+          user_agent?: string | null
         }
         Relationships: [
           {
@@ -1354,6 +1687,141 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assert_room_free: {
+        Args: {
+          p_booking_id: string
+          p_in: string
+          p_out: string
+          p_room_id: string
+        }
+        Returns: undefined
+      }
+      complete_service_request: {
+        Args: { p_by?: string; p_request_id: string }
+        Returns: {
+          booking_id: string
+          booking_room_id: string | null
+          charge_recorded: boolean
+          completed_by: string | null
+          created_at: string
+          customer_id: string | null
+          guest_note: string | null
+          id: string
+          price_consent_status: string
+          proposed_price: number | null
+          quantity: number
+          rejection_reason: string | null
+          requested_date: string | null
+          requested_time: string | null
+          reviewed_by: string | null
+          service_id: string
+          service_name_snapshot: string
+          staff_reply: string | null
+          status: string
+          unit_price_snapshot: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "service_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      execute_refund_payout: {
+        Args: { p_by?: string; p_method: string; p_refund_id: string }
+        Returns: {
+          amount: number
+          booking_id: string | null
+          card_part: number
+          cash_part: number
+          created_at: string
+          created_by: string | null
+          description: string
+          direction: string
+          id: string
+          payment_method: string
+          receipt_code: string
+          status: string
+          tx_code: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      next_booking_code: { Args: { p_prefix?: string }; Returns: string }
+      next_payment_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          receipt_code: string
+          tx_code: string
+        }[]
+      }
+      record_booking_payment: {
+        Args: {
+          p_amount: number
+          p_booking_id: string
+          p_card: number
+          p_cash: number
+          p_created_by?: string
+          p_description: string
+          p_extra_total?: number
+          p_method: string
+        }
+        Returns: {
+          amount: number
+          booking_id: string | null
+          card_part: number
+          cash_part: number
+          created_at: string
+          created_by: string | null
+          description: string
+          direction: string
+          id: string
+          payment_method: string
+          receipt_code: string
+          status: string
+          tx_code: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_payroll_payout: {
+        Args: {
+          p_adjustment_id?: string
+          p_amount: number
+          p_by: string
+          p_method: string
+          p_note?: string
+          p_period: string
+          p_staff_id: string
+          p_type: string
+        }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          paid_by: string | null
+          payment_id: string | null
+          payout_type: string
+          period_month: string
+          staff_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payroll_payouts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       register_customer_account: {
         Args: {
           p_email?: string

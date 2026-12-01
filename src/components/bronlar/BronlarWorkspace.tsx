@@ -739,6 +739,7 @@ export function BronlarWorkspace() {
                 bookingRooms={bookingRooms.filter(
                   (br) => br.booking_id === selectedBooking.id
                 )}
+                allBookingRooms={bookingRooms}
                 changeRequests={changeRequests.filter(
                   (cr) => cr.booking_id === selectedBooking.id
                 )}
@@ -750,6 +751,7 @@ export function BronlarWorkspace() {
                 rooms={rooms}
                 guests={guests}
                 bookings={bookings}
+                bookingRooms={bookingRooms}
                 initialGuestId={paramGuestId}
                 initialRoomId={paramRoomId}
                 initialCheckInDate={paramDate}

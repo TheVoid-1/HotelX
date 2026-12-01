@@ -11,13 +11,22 @@ import React, {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { StaffRole } from "@/types/pms";
+import {
+  canAccessPmsPath,
+  getHomePathForRole,
+  isPmsPath,
+} from "@/lib/pmsAccess";
 
 export interface ActiveStaffUser {
   id: string;
   login: string;
   fullName: string;
   role: StaffRole;
-  shiftLabel: string;
+  /**
+   * @deprecated Smenasiz tizim: endi ishlatilmaydi. Topbar/Sidebar `@login`
+   * ga o'tgandan keyin butunlay olib tashlanadi.
+   */
+  shiftLabel?: string;
   initials: string;
   mustChangePassword?: boolean;
 }
@@ -27,7 +36,6 @@ const FALLBACK_USER: ActiveStaffUser = {
   login: "yuklanmoqda",
   fullName: "Yuklanmoqda...",
   role: "resepsionist",
-  shiftLabel: "Sessiya tekshirilmoqda",
   initials: "HX",
 };
 
@@ -36,30 +44,6 @@ function computeInitials(fullName: string): string {
   if (parts.length === 0) return "HX";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-const PMS_PATH_PREFIXES = [
-  "/pms",
-  "/bildirishnomalar",
-  "/taqvim",
-  "/bronlar",
-  "/xonalar",
-  "/mehmonlar",
-  "/tozalash",
-  "/kassa",
-  "/xizmatlar",
-  "/maoshlar",
-  "/tarix",
-  "/hisobotlar",
-  "/arxiv",
-  "/sozlamalar",
-];
-
-function isPmsPath(pathname: string | null): boolean {
-  if (!pathname) return false;
-  return PMS_PATH_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
 }
 
 interface RoleContextValue {
@@ -78,6 +62,30 @@ const RoleContext = createContext<RoleContextValue>({
   logout: async () => {},
   refreshUser: async () => {},
 });
+
+function SessionGateScreen() {
+  return (
+    <div
+      className="flex min-h-screen w-full items-center justify-center"
+      style={{ background: "var(--bg-base)" }}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <span
+          className="h-8 w-8 animate-spin rounded-full border-2"
+          style={{
+            borderColor: "var(--border-1)",
+            borderTopColor: "var(--accent, #3b82f6)",
+          }}
+        />
+        <span className="text-[12px]" style={{ color: "var(--text-2)" }}>
+          Sessiya tekshirilmoqda...
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function RoleProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -98,24 +106,19 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         userIdRef.current = "loading";
         lastVerifiedAtRef.current = 0;
         setUser(FALLBACK_USER);
-        setLoading(false);
         if (isPmsPath(pathname)) {
           router.replace("/login");
         }
         return;
       }
 
-      if (!res.ok) {
-        setLoading(false);
-        return;
-      }
+      if (!res.ok) return;
 
       const data = await res.json();
       if (data.staff) {
         const s = data.staff;
         if (s.must_change_password && isPmsPath(pathname)) {
           router.replace("/login");
-          setLoading(false);
           return;
         }
         userIdRef.current = s.id;
@@ -125,13 +128,12 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           login: s.login,
           fullName: s.full_name,
           role: s.role as StaffRole,
-          shiftLabel: s.shift_label ?? "",
           initials: computeInitials(s.full_name ?? s.login ?? "HX"),
           mustChangePassword: Boolean(s.must_change_password),
         });
       }
     } catch {
-      // Network error: keep current state
+      // Tarmoq xatosi: joriy holat saqlanadi
     } finally {
       setLoading(false);
     }
@@ -156,6 +158,15 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     void refreshUser();
   }, [pathname, refreshUser]);
 
+  const ready = user.id !== FALLBACK_USER.id;
+
+  // Rolga ruxsat etilmagan sahifadan uy sahifasiga qaytarish (middleware ning client nusxasi)
+  const forbidden =
+    ready && isPmsPath(pathname) && !canAccessPmsPath(user.role, pathname ?? "");
+  useEffect(() => {
+    if (forbidden) router.replace(getHomePathForRole(user.role));
+  }, [forbidden, router, user.role]);
+
   const logout = useCallback(async () => {
     userIdRef.current = "loading";
     lastVerifiedAtRef.current = 0;
@@ -170,15 +181,24 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       user,
-      ready: user.id !== FALLBACK_USER.id,
+      ready,
       loading,
       logout,
       refreshUser,
     }),
-    [user, loading, logout, refreshUser]
+    [user, ready, loading, logout, refreshUser]
   );
 
-  return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;
+  // Haqiqiy foydalanuvchi aniqlanmaguncha PMS sahifalari (va ularning ma'lumot
+  // yuklashlari) umuman mount qilinmaydi: FALLBACK_USER flashi va taqiqlangan
+  // ma'lumotlarning brauzerga yuklanishi shu bilan yopiladi.
+  const gated = isPmsPath(pathname) && (!ready || forbidden);
+
+  return (
+    <RoleContext.Provider value={value}>
+      {gated ? <SessionGateScreen /> : children}
+    </RoleContext.Provider>
+  );
 }
 
 export function useActiveRole() {

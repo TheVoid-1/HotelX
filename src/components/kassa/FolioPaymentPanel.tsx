@@ -114,13 +114,12 @@ export function FolioPaymentPanel({
     [addedServices]
   );
 
+  // Zararlar faqat shu bronga bog'langan bo'lsa ko'rsatiladi. Ular Tozalash
+  // bo'limida allaqachon `total_amount` ga qo'shilgan: bu yerda faqat ma'lumot.
   const roomDamages = useMemo(() => {
     if (!activeBooking) return [];
     return damages.filter(
-      (d) =>
-        d.damage_amount > 0 &&
-        (d.booking_id === activeBooking.id ||
-          (d.booking_id === null && d.room_id === activeBooking.room_id))
+      (d) => d.damage_amount > 0 && d.booking_id === activeBooking.id
     );
   }, [activeBooking, damages]);
 
@@ -129,8 +128,9 @@ export function FolioPaymentPanel({
     [roomDamages]
   );
 
+  // total_amount zararlarni o'z ichiga oladi (ikki marta qo'shilmaydi)
   const totalBill = activeBooking
-    ? activeBooking.total_amount + extraServicesSum + damageTotal
+    ? activeBooking.total_amount + extraServicesSum
     : 0;
   const paidAmount = activeBooking ? activeBooking.paid_amount : 0;
   const remainingDue = Math.max(0, totalBill - paidAmount);
@@ -191,7 +191,15 @@ export function FolioPaymentPanel({
       );
       return;
     }
-    if (remainingDue > 0 && enteredAmount > remainingDue) {
+    if (activeBooking.status === "bekor_qilingan") {
+      setError("Bekor qilingan bronga to'lov qabul qilinmaydi. Qaytarim bo'limidan foydalaning.");
+      return;
+    }
+    if (remainingDue <= 0) {
+      setError("Bu bron bo'yicha to'lanadigan qoldiq yo'q. Ortiqcha to'lov qabul qilinmaydi.");
+      return;
+    }
+    if (enteredAmount > remainingDue) {
       setError(
         `Kiritilgan summa to'lanishi kerak bo'lgan qoldiqdan (${formatSom(remainingDue)}) oshmasligi kerak.`
       );
@@ -398,7 +406,7 @@ export function FolioPaymentPanel({
               style={{ borderColor: "var(--border-1)" }}
             >
               <span style={{ color: "var(--danger-text)" }}>
-                Zarar / mini-bar qaydnomasi
+                Zarar / mini-bar (jami summaga kiritilgan)
                 {dmg.minibar_note ? ` (${dmg.minibar_note})` : ""}
               </span>
               <strong style={{ color: "var(--danger-text)" }}>

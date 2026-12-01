@@ -10,9 +10,12 @@ import {
   limitNoteLength,
   sanitizeGuestName,
 } from "@/lib/validation";
-import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
-import { getCategoryMeta } from "./publicData";
+import {
+  formatPublicSom,
+  getCategoryMeta,
+  translateServiceName,
+} from "./publicData";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import type { PublicRoomSummary, PublicServiceSummary } from "./serverPublicData";
 
@@ -141,7 +144,7 @@ export function BookingRequestClient({
     nights > 0 && selectedSampleRoom
       ? nights * selectedSampleRoom.base_price * Math.max(1, Number(roomCount) || 1)
       : 0;
-  const estimatedTotal = baseStayTotal + (selectedServiceObj?.price ?? 0);
+  const estimatedTotal = baseStayTotal;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,6 +166,17 @@ export function BookingRequestClient({
         t(
           "Telefon raqami +998 (XX) XXX-XX-XX formatida to'liq kiritilishi shart.",
           "Номер телефона должен быть указан в формате +998 (XX) XXX-XX-XX."
+        )
+      );
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMsg(
+        t(
+          "Iltimos, to'g'ri email manzilini kiriting.",
+          "Пожалуйста, введите корректный адрес email."
         )
       );
       return;
@@ -262,6 +276,7 @@ export function BookingRequestClient({
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           <form
+            noValidate
             onSubmit={handleSubmit}
             className="space-y-6 rounded-2xl border border-[#E6DFD3] bg-white p-6 shadow-sm sm:p-8 lg:col-span-8"
           >
@@ -467,7 +482,7 @@ export function BookingRequestClient({
                     { value: "", label: t("Tanlanmagan", "Не выбрано") },
                     ...services.map((srv) => ({
                       value: srv.name,
-                      label: `${srv.name} (${formatSom(srv.price)})`,
+                      label: `${translateServiceName(srv.name, lang)} (${formatPublicSom(srv.price, lang)})`,
                     })),
                   ]}
                 />
@@ -570,7 +585,7 @@ export function BookingRequestClient({
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#5C5346]">{t("Qo'shimcha xizmat", "Доп. услуга")}</dt>
                     <dd className="font-medium text-[#0D1B2A] text-right">
-                      {selectedServiceObj.name} ({formatSom(selectedServiceObj.price)})
+                      {translateServiceName(selectedServiceObj.name, lang)} ({formatPublicSom(selectedServiceObj.price, lang)})
                     </dd>
                   </div>
                 )}
@@ -582,13 +597,13 @@ export function BookingRequestClient({
                     {t("Taxminiy bazaviy hisob", "Ориентировочная стоимость")}
                   </span>
                   <span className="mt-1 block text-2xl font-semibold text-[#0D1B2A]">
-                    {formatSom(estimatedTotal)}
+                    {formatPublicSom(estimatedTotal, lang)}
                   </span>
-                  {boardType !== "RO" && (
+                  {(boardType !== "RO" || selectedServiceObj) && (
                     <span className="mt-1 block text-[11px] text-[#5C5346]">
                       {t(
-                        "Ovqatlanish narxi resepsionist tomonidan alohida tasdiqlanadi.",
-                        "Стоимость питания уточняется администратором при подтверждении."
+                        "Tanlangan ovqatlanish va qo'shimcha xizmat narxi resepsionist tasdiqlashida alohida hisoblanadi.",
+                        "Стоимость выбранного питания и доп. услуги рассчитывается администратором при подтверждении."
                       )}
                     </span>
                   )}

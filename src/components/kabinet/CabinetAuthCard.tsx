@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useCabinet } from "./CabinetContext";
 import { CABINET_TEXT } from "./cabinetI18n";
 
@@ -20,7 +21,7 @@ export function CabinetAuthCard({
     <div className="min-h-screen bg-[#FAF8F5] text-[#0D1B2A] flex flex-col justify-center px-4 py-10">
       <div className="max-w-md w-full mx-auto">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 hover:opacity-85 transition-opacity">
             <div className="w-10 h-10 rounded-full bg-[#0D1B2A] border border-[#C5A880]/60 flex items-center justify-center">
               <span
                 className="text-base font-semibold text-[#C5A880]"
@@ -40,7 +41,7 @@ export function CabinetAuthCard({
                 {t.brandSub}
               </div>
             </div>
-          </div>
+          </Link>
 
           <div className="flex items-center rounded-lg bg-white border border-[#E8E1D6] p-0.5 text-xs font-medium shadow-xs">
             <button

@@ -302,7 +302,8 @@ body {
   border: 1px solid var(--border-1);
   box-shadow: var(--shadow-card);
   border-radius: 12px;
-  transition: all 150ms ease-out;
+  transition: translate 150ms ease-out, border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
 }
 
 .pms-kpi:hover {
@@ -450,14 +451,16 @@ body {
   transform: scale(0.98);
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 
-p {
-  text-wrap: pretty;
+  p {
+    text-wrap: pretty;
+  }
 }
 
 :focus-visible {
@@ -856,8 +859,15 @@ p {
    PMS umumiy dinamikligi. Faqat .pms-app ichida ((pms)/layout.tsx),
    ommaviy sayt va kabinetga ta'sir qilmaydi.
    ====================================================================== */
+html.pms-theme-switching *,
+html.pms-theme-switching *::before,
+html.pms-theme-switching *::after {
+  transition: none !important;
+}
+
 .pms-app :where(button, a[href], select, summary, [role="button"], tbody tr, .pms-tile) {
-  transition: all 150ms ease-out;
+  transition: transform 150ms ease-out, border-color 150ms ease-out,
+    opacity 150ms ease-out, box-shadow 150ms ease-out, scale 150ms ease-out;
 }
 
 .pms-app :where(button, a[href], select, summary, [role="button"]):not(:disabled) {

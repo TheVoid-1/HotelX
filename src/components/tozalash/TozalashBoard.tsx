@@ -88,7 +88,8 @@ export function TozalashBoard() {
           .order("room_number", { ascending: true }),
         supabase
           .from("staff")
-          .select("*")
+          // Parol xeshi va boshqa maxfiy ustunlarsiz
+          .select("id, login, full_name, role, is_active, base_salary, work_days, must_change_password, created_at")
           .eq("is_active", true)
           .order("full_name", { ascending: true }),
         supabase
@@ -192,13 +193,29 @@ export function TozalashBoard() {
     [roleScopedRooms, selectedRoomId]
   );
 
+  // Zarar faqat xonada YASHAGAN mehmonga yoziladi: hozir joylashgan yoki
+  // oxirgi 2 kun ichida chiqib ketgan. Kelajakdagi (kutilmoqda) bronga hech qachon.
   const linkedBooking = useMemo(() => {
     if (!selectedRoom) return null;
     const roomBookings = bookings.filter((b) => b.room_id === selectedRoom.id);
+    const occupying = roomBookings.find((b) => b.status === "joylashgan");
+    if (occupying) return occupying;
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tashkent",
+    }).format(new Date());
+    const [y, m, d] = today.split("-").map(Number);
+    const twoDaysAgo = new Date(Date.UTC(y, m - 1, d - 2))
+      .toISOString()
+      .slice(0, 10);
     return (
-      roomBookings.find((b) => b.status === "joylashgan") ??
-      roomBookings.find((b) => b.status === "kutilmoqda") ??
-      roomBookings[0] ??
+      roomBookings
+        .filter(
+          (b) =>
+            b.status === "chiqgan" &&
+            b.check_out_date >= twoDaysAgo &&
+            b.check_out_date <= today
+        )
+        .sort((a, b) => b.check_out_date.localeCompare(a.check_out_date))[0] ??
       null
     );
   }, [selectedRoom, bookings]);
@@ -242,6 +259,14 @@ export function TozalashBoard() {
     nextStatus: RoomCleaningStatus
   ) => {
     const targetRoom = rooms.find((r) => r.id === roomId);
+    // Zarar holatini faqat administrator/resepsionist yopa oladi
+    if (
+      targetRoom?.cleaning_status === "zarar" &&
+      nextStatus !== "zarar" &&
+      user.role === "xona_xizmatchisi"
+    ) {
+      return;
+    }
     const { error } = await supabase
       .from("rooms")
       .update({ cleaning_status: nextStatus })
@@ -309,17 +334,27 @@ export function TozalashBoard() {
     const damageAmount = payload.damageItem
       ? payload.damageItem.fixed_price
       : 0;
+    const canClearDamage =
+      user.role === "administrator" || user.role === "resepsionist";
     const nextCleaningStatus: RoomCleaningStatus = payload.damageItem
       ? "zarar"
+      : targetRoom.cleaning_status === "zarar" && !canClearDamage
+      ? "zarar" // xona xizmatchisi zararni nazorat formasi orqali ham yopa olmaydi
       : payload.towelsOk && payload.robesOk && payload.coffeeSetOk
       ? "toza"
       : "tekshiruv";
+
+    // Bron faqat shu xonaga tegishli va joylashgan/yaqinda chiqgan bo'lsa bog'lanadi
+    const chargeableBooking =
+      payload.bookingId && linkedBooking && linkedBooking.id === payload.bookingId
+        ? linkedBooking
+        : null;
 
     const { data: inspData, error: inspErr } = await supabase
       .from("cleaning_inspections")
       .insert({
         room_id: payload.roomId,
-        booking_id: payload.bookingId,
+        booking_id: chargeableBooking?.id ?? null,
         inspector_id: activeStaffRecord?.id ?? null,
         towels_ok: payload.towelsOk,
         robes_ok: payload.robesOk,
@@ -340,19 +375,29 @@ export function TozalashBoard() {
       .update({ cleaning_status: nextCleaningStatus })
       .eq("id", payload.roomId);
 
-    if (payload.damageItem && damageAmount > 0 && payload.bookingId) {
-      const booking = bookings.find((b) => b.id === payload.bookingId);
-      if (booking) {
-        const updatedTotal = booking.total_amount + damageAmount;
-        await supabase
+    if (payload.damageItem && damageAmount > 0) {
+      if (chargeableBooking) {
+        // Eskirgan state emas, bazadagi joriy summaga qo'shiladi (yagona joy: Kassa uni qayta qo'shmaydi)
+        const { data: fresh } = await supabase
           .from("bookings")
-          .update({ total_amount: updatedTotal })
-          .eq("id", booking.id);
-        setBookings((prev) =>
-          prev.map((b) =>
-            b.id === booking.id ? { ...b, total_amount: updatedTotal } : b
-          )
-        );
+          .select("total_amount, status")
+          .eq("id", chargeableBooking.id)
+          .maybeSingle();
+        if (fresh && (fresh.status === "joylashgan" || fresh.status === "chiqgan")) {
+          const updatedTotal = fresh.total_amount + damageAmount;
+          await supabase
+            .from("bookings")
+            .update({ total_amount: updatedTotal })
+            .eq("id", chargeableBooking.id)
+            .eq("total_amount", fresh.total_amount);
+          setBookings((prev) =>
+            prev.map((b) =>
+              b.id === chargeableBooking.id
+                ? { ...b, total_amount: updatedTotal }
+                : b
+            )
+          );
+        }
       }
 
       await supabase.from("notifications").insert({
@@ -489,7 +534,7 @@ export function TozalashBoard() {
               subtitle={
                 selectedRoom
                   ? `${selectedRoom.category} · ${
-                      selectedRoom.housekeeper?.shift_label ??
+                      selectedRoom.housekeeper?.full_name ??
                       "Umumiy tozalash"
                     }`
                   : undefined

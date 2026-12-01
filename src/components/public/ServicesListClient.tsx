@@ -3,8 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
+import {
+  formatPublicSom,
+  translateServiceCategory,
+  translateServiceName,
+} from "./publicData";
 import type { PublicServiceSummary } from "./serverPublicData";
 
 interface ServicesListClientProps {
@@ -12,7 +16,7 @@ interface ServicesListClientProps {
 }
 
 export function ServicesListClient({ services }: ServicesListClientProps) {
-  const { t } = usePublicLang();
+  const { lang, t } = usePublicLang();
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const categories = Array.from(new Set(services.map((s) => s.category)));
@@ -66,7 +70,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
                     : "border border-[#DFD6C7] bg-white text-[#5C5346] hover:border-[#C5A880]"
                 }`}
               >
-                {cat}
+                {translateServiceCategory(cat, lang)}
               </button>
             ))}
           </div>
@@ -89,7 +93,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#664D29]">
-                      {srv.category}
+                      {translateServiceCategory(srv.category, lang)}
                     </span>
                     <Sparkles className="h-4 w-4 text-[#7A5E35]" />
                   </div>
@@ -97,7 +101,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
                     className="mt-4 text-2xl font-semibold text-[#0D1B2A]"
                     style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
                   >
-                    {srv.name}
+                    {translateServiceName(srv.name, lang)}
                   </h2>
                 </div>
 
@@ -107,7 +111,7 @@ export function ServicesListClient({ services }: ServicesListClientProps) {
                       {t("Narx", "Стоимость")}
                     </span>
                     <span className="text-lg font-semibold text-[#0D1B2A]">
-                      {formatSom(srv.price)}
+                      {formatPublicSom(srv.price, lang)}
                     </span>
                   </div>
                   <Link

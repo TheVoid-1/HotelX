@@ -37,7 +37,8 @@ import {
   datesOverlap,
   diffNights,
   EnrichedBooking,
-  generatePaymentCodes,
+  computeBusyRoomIds,
+  nextPaymentCodes,
   getTashkentTodayISO,
   isOverlapConflictError,
   resolveStaffUuidByLogin,
@@ -60,6 +61,8 @@ interface BookingDetailPanelProps {
   rooms: RoomItem[];
   allBookings: EnrichedBooking[];
   bookingRooms?: BookingRoomItem[];
+  /** Barcha bronlarning xonalari: ko'chirish/uzaytirishda ko'p xonali bandlikni hisobga olish */
+  allBookingRooms?: BookingRoomItem[];
   changeRequests?: BookingChangeRequestItem[];
   onSwitchToCreate: () => void;
   onUpdated: () => Promise<void>;
@@ -78,6 +81,7 @@ export function BookingDetailPanel({
   rooms,
   allBookings,
   bookingRooms = [],
+  allBookingRooms = [],
   changeRequests = [],
   onSwitchToCreate,
   onUpdated,
@@ -162,7 +166,7 @@ export function BookingDetailPanel({
 
   // Joriy sanalarda xona bilan to'qnashadigan tasdiqlangan/joylashgan bron bor-yo'qligini tekshirish
   const conflictingBooking = useMemo(() => {
-    return allBookings.find(
+    const direct = allBookings.find(
       (b) =>
         b.id !== booking.id &&
         b.room_id === booking.room_id &&
@@ -174,20 +178,36 @@ export function BookingDetailPanel({
           b.check_out_date
         )
     );
-  }, [allBookings, booking]);
+    if (direct) return direct;
+    const viaRooms = allBookingRooms.find(
+      (br) =>
+        br.booking_id !== booking.id &&
+        br.room_id === booking.room_id &&
+        (br.status === "kutilmoqda" || br.status === "joylashgan") &&
+        datesOverlap(
+          booking.check_in_date,
+          booking.check_out_date,
+          br.check_in_date,
+          br.check_out_date
+        )
+    );
+    return viaRooms
+      ? allBookings.find((b) => b.id === viaRooms.booking_id)
+      : undefined;
+  }, [allBookings, allBookingRooms, booking]);
 
   // Ko'chirish uchun band xonalar ro'yxati
-  const moveBusyRoomIds = useMemo(() => {
-    const busySet = new Set<string>();
-    for (const b of allBookings) {
-      if (b.id === booking.id) continue;
-      if (b.status !== "kutilmoqda" && b.status !== "joylashgan") continue;
-      if (datesOverlap(moveCheckIn, moveCheckOut, b.check_in_date, b.check_out_date)) {
-        busySet.add(b.room_id);
-      }
-    }
-    return busySet;
-  }, [allBookings, booking.id, moveCheckIn, moveCheckOut]);
+  const moveBusyRoomIds = useMemo(
+    () =>
+      computeBusyRoomIds(
+        allBookings,
+        allBookingRooms,
+        moveCheckIn,
+        moveCheckOut,
+        booking.id
+      ),
+    [allBookings, allBookingRooms, booking.id, moveCheckIn, moveCheckOut]
+  );
 
   // 1. Veb-bronni tasdiqlash (DB conflict tekshiruvi bilan)
   const handleConfirmBooking = async () => {
@@ -342,6 +362,29 @@ export function BookingDetailPanel({
   // 3. Chiqarish
   const handleCheckOut = async (settleRemaining: boolean) => {
     setFeedback(null);
+
+    // Qarz bilan chiqarish: administrator yoki tasdiqlangan qarz ruxsatnomasi shart
+    if (!settleRemaining && remainingDebt > 0 && user.role !== "administrator") {
+      const { data: permits } = await supabase
+        .from("debt_permissions")
+        .select("id, debt_amount")
+        .eq("booking_id", booking.id)
+        .eq("status", "tasdiqlangan");
+      const approvedDebt = (permits ?? []).reduce(
+        (sum, p) => sum + (p.debt_amount ?? 0),
+        0
+      );
+      if (approvedDebt < remainingDebt) {
+        setFeedback({
+          type: "error",
+          text: `Qarz bilan chiqarish uchun administrator tasdiqlagan qarz ruxsatnomasi kerak (qarz: ${formatSom(
+            remainingDebt
+          )}). Kassa bo'limida ruxsat so'rang yoki to'lab chiqaring.`,
+        });
+        return;
+      }
+    }
+
     setBusy(true);
     try {
       const nextPaid = settleRemaining
@@ -350,7 +393,7 @@ export function BookingDetailPanel({
 
       if (settleRemaining && remainingDebt > 0) {
         const staffUuid = await resolveStaffUuidByLogin(user.login);
-        const { txCode, receiptCode } = generatePaymentCodes();
+        const { txCode, receiptCode } = await nextPaymentCodes();
         const method: PaymentMethod =
           checkoutPayMethod === "naqd" ? "naqd" : "karta";
         const { error: payErr } = await supabase.from("payments").insert({
@@ -779,17 +822,17 @@ export function BookingDetailPanel({
       return;
     }
 
-    const conflict = allBookings.find(
-      (b) =>
-        b.id !== booking.id &&
-        b.room_id === booking.room_id &&
-        (b.status === "kutilmoqda" || b.status === "joylashgan") &&
-        datesOverlap(booking.check_out_date, extendDate, b.check_in_date, b.check_out_date)
+    const extendBusy = computeBusyRoomIds(
+      allBookings,
+      allBookingRooms,
+      booking.check_out_date,
+      extendDate,
+      booking.id
     );
-    if (conflict) {
+    if (extendBusy.has(booking.room_id)) {
       setFeedback({
         type: "error",
-        text: `${booking.room.room_number}-xona uzaytirish sanalarida ${conflict.booking_code} bilan band.`,
+        text: `${booking.room.room_number}-xona uzaytirish sanalarida boshqa bron bilan band.`,
       });
       return;
     }
@@ -979,13 +1022,38 @@ export function BookingDetailPanel({
     setBusy(true);
     try {
       const staffUuid = await resolveStaffUuidByLogin(user.login);
+      const [srvSumRes, dmgSumRes] = await Promise.all([
+        supabase
+          .from("service_requests")
+          .select("quantity, unit_price_snapshot, proposed_price")
+          .eq("booking_id", booking.id)
+          .eq("charge_recorded", true),
+        supabase
+          .from("cleaning_inspections")
+          .select("damage_amount")
+          .eq("booking_id", booking.id)
+          .gt("damage_amount", 0),
+      ]);
+      const recordedServicesSum = (srvSumRes.data ?? []).reduce(
+        (sum, r) => sum + Number(r.proposed_price ?? r.unit_price_snapshot ?? 0) * Math.max(1, Number(r.quantity ?? 1)),
+        0
+      );
+      const recordedDamagesSum = (dmgSumRes.data ?? []).reduce(
+        (sum, d) => sum + Number(d.damage_amount ?? 0),
+        0
+      );
+
       const { error } = await supabase
         .from("bookings")
         .update({
           agreed_price: agreedPriceInput,
           agreed_price_reason: limitNoteLength(agreedReasonInput.trim(), 200),
           agreed_price_by: staffUuid,
-          total_amount: agreedPriceInput + (booking.early_late_fee ?? 0),
+          total_amount:
+            agreedPriceInput +
+            (booking.early_late_fee ?? 0) +
+            recordedServicesSum +
+            recordedDamagesSum,
         })
         .eq("id", booking.id);
 

@@ -11,9 +11,8 @@ import {
   Users,
   BedDouble,
 } from "lucide-react";
-import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
-import { getCategoryMeta } from "./publicData";
+import { formatPublicSom, getCategoryMeta } from "./publicData";
 import type { PublicRoomSummary } from "./serverPublicData";
 
 interface RoomCategoryClientProps {
@@ -137,7 +136,7 @@ export function RoomCategoryClient({ category, rooms }: RoomCategoryClientProps)
                           {rm.floor}-{t("qavat", "этаж")}
                         </span>
                         <span className="text-xs text-[#6E6254]">
-                          {formatSom(rm.base_price)}
+                          {formatPublicSom(rm.base_price, lang)}
                         </span>
                       </div>
                     ))}
@@ -153,7 +152,7 @@ export function RoomCategoryClient({ category, rooms }: RoomCategoryClientProps)
                 </span>
                 <div className="mt-2 text-3xl font-semibold text-[#0D1B2A]">
                   {minPrice > 0
-                    ? formatSom(minPrice)
+                    ? formatPublicSom(minPrice, lang)
                     : t("So'rov asosida", "По запросу")}
                 </div>
                 <p className="mt-1 text-xs text-[#6E6254]">
@@ -188,7 +187,7 @@ export function RoomCategoryClient({ category, rooms }: RoomCategoryClientProps)
               {t("Bazaviy tarif", "Базовый тариф")}
             </span>
             <span className="text-sm font-semibold text-[#0D1B2A]">
-              {minPrice > 0 ? formatSom(minPrice) : t("So'rov asosida", "По запросу")}
+              {minPrice > 0 ? formatPublicSom(minPrice, lang) : t("So'rov asosida", "По запросу")}
             </span>
           </div>
           <Link

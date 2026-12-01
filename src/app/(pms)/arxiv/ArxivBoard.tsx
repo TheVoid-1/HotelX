@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, ShieldAlert, Trash2 } from "lucide-react";
+import { Archive, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
@@ -20,7 +20,42 @@ interface ArchivedRecordItem {
   summary: string;
   archived_by: string;
   created_at: string;
+  source_table: string | null;
+  source_id: string | null;
+  snapshot: Record<string, unknown> | null;
+  restored_at: string | null;
+  restored_by: string | null;
 }
+
+type ConfirmAction =
+  | { kind: "restore"; record: ArchivedRecordItem }
+  | { kind: "delete"; record: ArchivedRecordItem };
+
+/** bookings jadvaliga qayta yoziladigan ustunlar (snapshotdan) */
+const BOOKING_RESTORE_COLUMNS = [
+  "id",
+  "booking_code",
+  "guest_id",
+  "room_id",
+  "check_in_date",
+  "check_out_date",
+  "board_type",
+  "source",
+  "status",
+  "total_amount",
+  "paid_amount",
+  "notes",
+  "created_by",
+  "created_at",
+  "agreed_price",
+  "agreed_price_reason",
+  "agreed_price_by",
+  "is_no_show",
+  "early_late_fee",
+  "early_late_reason",
+  "cancellation_reason",
+  "owner_customer_id",
+] as const;
 
 interface CandidateBooking {
   id: string;
@@ -60,6 +95,11 @@ export function ArxivBoard() {
   const [purgeConfirmText, setPurgeConfirmText] = useState("");
   const [purging, setPurging] = useState(false);
 
+  // Qayta tiklash / o'chirish tasdiqlash modali
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [showRestored, setShowRestored] = useState(false);
+
   const [feedback, setFeedback] = useState<{
     type: "error" | "success";
     text: string;
@@ -92,11 +132,13 @@ export function ArxivBoard() {
   }, []);
 
   useEffect(() => {
+    if (!ready || user.role !== "administrator") return;
     loadData();
-  }, [loadData]);
+  }, [loadData, ready, user.role]);
 
+  // Faqat faol (tiklanmagan) arxiv yozuvlari nomzodlarni yashiradi
   const archivedCodes = useMemo(
-    () => new Set(records.map((r) => r.entity_code)),
+    () => new Set(records.filter((r) => !r.restored_at).map((r) => r.entity_code)),
     [records]
   );
 
@@ -106,10 +148,11 @@ export function ArxivBoard() {
   );
 
   const visibleRecords = useMemo(() => {
+    const scoped = showRestored ? records : records.filter((r) => !r.restored_at);
     const byType =
       typeFilter === "barchasi"
-        ? records
-        : records.filter((r) => r.entity_type === typeFilter);
+        ? scoped
+        : scoped.filter((r) => r.entity_type === typeFilter);
     const q = searchQuery.trim().toLowerCase();
     if (!q) return byType;
     return byType.filter(
@@ -118,7 +161,7 @@ export function ArxivBoard() {
         r.summary.toLowerCase().includes(q) ||
         r.archived_by.toLowerCase().includes(q)
     );
-  }, [records, typeFilter, searchQuery]);
+  }, [records, typeFilter, searchQuery, showRestored]);
 
   const handleArchiveBooking = async (b: CandidateBooking) => {
     setFeedback(null);
@@ -128,6 +171,29 @@ export function ArxivBoard() {
       b.status === "chiqgan" ? "Chiqib ketgan" : "Bekor qilingan"
     })`;
 
+    // To'liq snapshot: bron qatori + xonalari + to'lovlari (asl jadvaldan)
+    const [bookingRes, roomsRes, paymentsRes] = await Promise.all([
+      supabase.from("bookings").select("*").eq("id", b.id).maybeSingle(),
+      supabase.from("booking_rooms").select("*").eq("booking_id", b.id),
+      supabase
+        .from("payments")
+        .select("id, tx_code, receipt_code, direction, payment_method, amount, status, created_at")
+        .eq("booking_id", b.id),
+    ]);
+    if (bookingRes.error || !bookingRes.data) {
+      setFeedback({ type: "error", text: "Bron ma'lumotini o'qib bo'lmadi." });
+      return;
+    }
+
+    const snapshot = {
+      booking: bookingRes.data,
+      booking_rooms: roomsRes.data ?? [],
+      payments: paymentsRes.data ?? [],
+      guest_name: b.guests?.full_name ?? null,
+      room_number: b.rooms?.room_number ?? null,
+      archived_at: new Date().toISOString(),
+    };
+
     const { data, error } = await supabase
       .from("archived_records")
       .insert({
@@ -135,23 +201,113 @@ export function ArxivBoard() {
         entity_code: b.booking_code,
         summary: limitNoteLength(summary, 300),
         archived_by: user.fullName,
+        source_table: "bookings",
+        source_id: b.id,
+        snapshot: snapshot as never,
       })
       .select("*")
       .single();
 
-    if (!error && data) {
-      setRecords((prev) => [data as ArchivedRecordItem, ...prev]);
-      await supabase.from("audit_logs").insert({
-        actor_name: user.fullName,
-        actor_role: ROLE_LABELS[user.role],
-        category: "Arxiv",
-        action: `${b.booking_code} arxivga olindi`,
-        details: summary,
-      });
-      setFeedback({
-        type: "success",
-        text: `${b.booking_code} arxivga muvaffaqiyatli o'tkazildi.`,
-      });
+    if (error || !data) {
+      setFeedback({ type: "error", text: "Arxivga o'tkazishda xatolik yuz berdi." });
+      return;
+    }
+    setRecords((prev) => [data as unknown as ArchivedRecordItem, ...prev]);
+    await supabase.from("audit_logs").insert({
+      actor_name: user.fullName,
+      actor_role: ROLE_LABELS[user.role],
+      category: "Arxiv",
+      action: `${b.booking_code} arxivga olindi (snapshot bilan)`,
+      details: summary,
+    });
+    setFeedback({
+      type: "success",
+      text: `${b.booking_code} arxivga muvaffaqiyatli o'tkazildi.`,
+    });
+  };
+
+  /**
+   * Qayta tiklash: asl yozuv bazada bo'lsa arxiv belgisi olinadi (bron yana
+   * faol ro'yxatlarda ko'rinadi); asl yozuv o'chirilgan bo'lsa snapshotdan qayta yoziladi.
+   */
+  const handleRestoreRecord = async (record: ArchivedRecordItem) => {
+    setFeedback(null);
+    if (record.source_table === "bookings" && record.source_id) {
+      const { data: existing } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("id", record.source_id)
+        .maybeSingle();
+
+      if (!existing) {
+        const snap = (record.snapshot ?? {}) as { booking?: Record<string, unknown> };
+        if (!snap.booking) {
+          setFeedback({
+            type: "error",
+            text: "Asl bron topilmadi va arxivda snapshot yo'q: tiklab bo'lmaydi.",
+          });
+          return false;
+        }
+        const row: Record<string, unknown> = {};
+        for (const col of BOOKING_RESTORE_COLUMNS) {
+          if (col in snap.booking) row[col] = snap.booking[col];
+        }
+        const { error: insErr } = await supabase
+          .from("bookings")
+          .insert(row as never);
+        if (insErr) {
+          setFeedback({
+            type: "error",
+            text: "Bronni snapshotdan tiklashda xatolik (xona bandligi yoki bog'liq yozuvlar yo'qligi).",
+          });
+          return false;
+        }
+      }
+    }
+
+    const restoredAt = new Date().toISOString();
+    const { error } = await supabase
+      .from("archived_records")
+      .update({ restored_at: restoredAt, restored_by: user.fullName })
+      .eq("id", record.id);
+    if (error) {
+      setFeedback({ type: "error", text: "Arxiv yozuvini yangilab bo'lmadi." });
+      return false;
+    }
+    setRecords((prev) =>
+      prev.map((r) =>
+        r.id === record.id
+          ? { ...r, restored_at: restoredAt, restored_by: user.fullName }
+          : r
+      )
+    );
+    await supabase.from("audit_logs").insert({
+      actor_name: user.fullName,
+      actor_role: ROLE_LABELS[user.role],
+      category: "Arxiv",
+      action: `Arxivdan qayta tiklandi: ${record.entity_code}`,
+      details: record.summary,
+    });
+    setFeedback({
+      type: "success",
+      text: `${record.entity_code} arxivdan qayta tiklandi.`,
+    });
+    return true;
+  };
+
+  const runConfirmedAction = async () => {
+    if (!confirmAction) return;
+    setConfirmBusy(true);
+    try {
+      if (confirmAction.kind === "restore") {
+        await handleRestoreRecord(confirmAction.record);
+      } else {
+        await handleDeleteRecord(confirmAction.record);
+      }
+      setConfirmAction(null);
+      await loadData();
+    } finally {
+      setConfirmBusy(false);
     }
   };
 
@@ -425,6 +581,23 @@ export function ArxivBoard() {
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={() => setShowRestored((v) => !v)}
+                    aria-pressed={showRestored}
+                    className="px-2.5 py-1 rounded-[6px] text-[10.5px] border cursor-pointer"
+                    style={{
+                      background: showRestored
+                        ? "var(--primary-subtle)"
+                        : "var(--bg-control)",
+                      borderColor: showRestored
+                        ? "var(--primary-border)"
+                        : "var(--border-1)",
+                      color: showRestored ? "var(--text-0)" : "var(--text-2)",
+                    }}
+                  >
+                    Tiklanganlar ham
+                  </button>
                 </div>
               </div>
 
@@ -510,18 +683,41 @@ export function ArxivBoard() {
                               {formatUzDate(rec.created_at)}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteRecord(rec)}
-                                className="px-2 py-1 rounded-[5px] border text-[10.5px] cursor-pointer"
-                                style={{
-                                  background: "var(--bg-control)",
-                                  borderColor: "var(--border-1)",
-                                  color: "var(--danger-text)",
-                                }}
-                              >
-                                O&apos;chirish
-                              </button>
+                              {rec.restored_at ? (
+                                <StatusPill label="Tiklangan" tone="success" compact />
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmAction({ kind: "restore", record: rec })
+                                    }
+                                    className="px-2 py-1 rounded-[5px] border text-[10.5px] cursor-pointer flex items-center gap-1"
+                                    style={{
+                                      background: "var(--bg-control)",
+                                      borderColor: "var(--border-1)",
+                                      color: "var(--text-1)",
+                                    }}
+                                  >
+                                    <RotateCcw size={11} />
+                                    <span>Tiklash</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmAction({ kind: "delete", record: rec })
+                                    }
+                                    className="px-2 py-1 rounded-[5px] border text-[10.5px] cursor-pointer"
+                                    style={{
+                                      background: "var(--bg-control)",
+                                      borderColor: "var(--border-1)",
+                                      color: "var(--danger-text)",
+                                    }}
+                                  >
+                                    O&apos;chirish
+                                  </button>
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );
@@ -735,6 +931,80 @@ export function ArxivBoard() {
           </div>
         )}
       </div>
+
+      {/* Restore / Delete confirmation modal */}
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "var(--bg-scrim)" }}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="pms-panel w-full max-w-[440px] max-h-[90vh] overflow-y-auto p-4 sm:p-5 flex flex-col gap-3"
+            style={{
+              borderColor:
+                confirmAction.kind === "delete" ? "var(--danger)" : "var(--primary-border)",
+            }}
+          >
+            <h3
+              className="text-[15px] font-bold"
+              style={{
+                color:
+                  confirmAction.kind === "delete" ? "var(--danger-text)" : "var(--text-0)",
+              }}
+            >
+              {confirmAction.kind === "restore"
+                ? "Arxivdan qayta tiklashni tasdiqlang"
+                : "Arxiv yozuvini o'chirishni tasdiqlang"}
+            </h3>
+            <p className="text-[12px]" style={{ color: "var(--text-2)" }}>
+              <strong>{confirmAction.record.entity_code}</strong> ·{" "}
+              {confirmAction.record.summary}
+            </p>
+            <p className="text-[11.5px]" style={{ color: "var(--text-3)" }}>
+              {confirmAction.kind === "restore"
+                ? confirmAction.record.snapshot
+                  ? "Yozuv faol ro'yxatlarga qaytadi. Asl bron o'chirilgan bo'lsa, u saqlangan snapshotdan qayta yaratiladi."
+                  : "Yozuv faol ro'yxatlarga qaytadi (bu eski yozuvda snapshot yo'q)."
+                : "Arxiv yozuvi va undagi snapshot qaytarib bo'lmaydigan tarzda o'chiriladi."}
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="px-3 py-1.5 rounded-[6px] border text-[11.5px] cursor-pointer"
+                style={{
+                  background: "var(--bg-control)",
+                  borderColor: "var(--border-1)",
+                  color: "var(--text-2)",
+                }}
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={runConfirmedAction}
+                className="px-3.5 py-1.5 rounded-[6px] border text-[11.5px] font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                style={{
+                  background:
+                    confirmAction.kind === "delete" ? "var(--danger)" : "var(--primary)",
+                  borderColor:
+                    confirmAction.kind === "delete" ? "var(--danger)" : "var(--primary)",
+                  color: "var(--btn-primary-text)",
+                }}
+              >
+                {confirmBusy
+                  ? "Bajarilmoqda..."
+                  : confirmAction.kind === "restore"
+                  ? "Qayta tiklash"
+                  : "O'chirish"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       {purgeOpen && (

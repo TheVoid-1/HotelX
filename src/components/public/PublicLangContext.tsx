@@ -11,7 +11,8 @@ import React, {
 
 export type PublicLang = "uz" | "ru";
 
-const STORAGE_KEY = "hotelx_public_lang";
+const STORAGE_KEY = "hotelx_lang";
+const LEGACY_STORAGE_KEY = "hotelx_public_lang";
 
 interface PublicLangContextValue {
   lang: PublicLang;
@@ -31,7 +32,9 @@ export function PublicLangProvider({
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved =
+        window.localStorage.getItem(STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (saved === "uz" || saved === "ru") {
         setLangState(saved);
         document.documentElement.lang = saved;

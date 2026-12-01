@@ -12,12 +12,13 @@ import type { StaffPayrollRow } from "./PayrollTablePanel";
 export interface PayrollAdjustmentRecord {
   id: string;
   staff_id: string;
-  adjustment_type: "bonus" | "jarima";
+  adjustment_type: "bonus" | "jarima" | "avans";
   amount: number;
   reason: string;
-  notify_staff: boolean;
-  approved_by: string | null;
+  notify_staff?: boolean;
+  approved_by?: string | null;
   period_month: string;
+  status?: "kutilmoqda" | "tasdiqlangan" | "rad_etildi" | string;
   created_at: string;
 }
 
@@ -154,6 +155,14 @@ export function AdjustmentDrawer({
                   </span>
                 </div>
                 <div className="flex justify-between">
+                  <span style={{ color: "var(--text-2)" }}>
+                    Hisoblangan ({selectedRow.calc.workedDays}/{selectedRow.calc.plannedDays} kun):
+                  </span>
+                  <span style={{ color: "var(--text-1)" }}>
+                    {formatSom(selectedRow.calc.earnedBase)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
                   <span style={{ color: "var(--text-2)" }}>Bonuslar:</span>
                   <span style={{ color: "var(--success-text)" }}>
                     +{formatSom(selectedRow.bonusTotal)}
@@ -163,6 +172,12 @@ export function AdjustmentDrawer({
                   <span style={{ color: "var(--text-2)" }}>Jarimalar:</span>
                   <span style={{ color: "var(--danger-text)" }}>
                     -{formatSom(selectedRow.fineTotal)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ color: "var(--text-2)" }}>Avanslar:</span>
+                  <span style={{ color: "var(--warning-text)" }}>
+                    -{formatSom(selectedRow.calc.advanceTotal)}
                   </span>
                 </div>
                 <div

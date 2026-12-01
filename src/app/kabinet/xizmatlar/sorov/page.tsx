@@ -62,10 +62,26 @@ function ServiceRequestFormInner() {
           const stayList = data.eligible_stays ?? [];
           setServices(srvList);
           setStays(stayList);
-          setBookingId((prev) => prev || stayList[0]?.booking_id || "");
-          setServiceId((prev) => prev || srvList[0]?.id || "");
+          setBookingId((prev) =>
+            prev && stayList.some((s) => s.booking_id === prev)
+              ? prev
+              : stayList[0]?.booking_id || ""
+          );
+          setServiceId((prev) =>
+            prev && srvList.some((s) => s.id === prev)
+              ? prev
+              : srvList[0]?.id || ""
+          );
         }
       )
+      .catch(() => {
+        if (!active) return;
+        setError(
+          isRu
+            ? "Не удалось загрузить список услуг."
+            : "Xizmatlar ro'yxatini yuklashda xatolik yuz berdi."
+        );
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

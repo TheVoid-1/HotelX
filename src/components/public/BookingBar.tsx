@@ -58,7 +58,7 @@ export function BookingBar({ categories }: BookingBarProps) {
       onSubmit={handleSubmit}
       className="mx-auto -mt-12 relative z-20 max-w-6xl rounded-2xl border border-[#E5DDD0] bg-white p-4 shadow-[0_20px_50px_rgba(13,27,42,0.12)] sm:p-6"
     >
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5 lg:items-end">
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-[1fr_1fr_0.85fr_1.15fr_auto] lg:items-end">
         <div>
           <label
             htmlFor={`${baseId}-checkin`}
@@ -146,7 +146,7 @@ export function BookingBar({ categories }: BookingBarProps) {
 
         <button
           type="submit"
-          className="col-span-2 lg:col-span-1 inline-flex h-[42px] items-center justify-center gap-2 rounded-lg bg-[#0D1B2A] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#16293E] cursor-pointer"
+          className="col-span-2 lg:col-span-1 inline-flex h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#0D1B2A] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#16293E] cursor-pointer"
         >
           {t("So'rov yuborish", "Оставить заявку")}
           <ArrowRight className="h-4 w-4 text-[#C5A880]" />

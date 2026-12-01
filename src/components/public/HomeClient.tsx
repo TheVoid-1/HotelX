@@ -19,14 +19,17 @@ import {
   Compass,
   Quote,
 } from "lucide-react";
-import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
 import { BookingBar } from "./BookingBar";
 import {
   DEFAULT_CONTACTS_RU,
   DEFAULT_CONTACTS_UZ,
   GALLERY_IMAGES,
+  formatPublicSom,
   getCategoryMeta,
+  ruPlural,
+  translateServiceCategory,
+  translateServiceName,
   type SiteContactsContent,
 } from "./publicData";
 import type { PublicRoomSummary, PublicServiceSummary } from "./serverPublicData";
@@ -305,7 +308,15 @@ export function HomeClient({
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute left-4 top-4 rounded-full bg-[#0D1B2A]/85 px-3.5 py-1 text-xs font-medium text-[#FAF8F5] backdrop-blur-sm">
-                      {cat.count} {t("ta faol xona", "активных комнат")}
+                      {cat.count}{" "}
+                      {lang === "ru"
+                        ? ruPlural(
+                            cat.count,
+                            "активный номер",
+                            "активных номера",
+                            "активных номеров"
+                          )
+                        : "ta faol xona"}
                     </div>
                   </div>
 
@@ -342,7 +353,7 @@ export function HomeClient({
                           {t(`Kechalik narx (${selectedBoard})`, `Цена за ночь (${selectedBoard})`)}
                         </span>
                         <span className="text-lg font-semibold text-[#0D1B2A]">
-                          {formatSom(cat.minPrice + activeBoardAdd)}
+                          {formatPublicSom(cat.minPrice + activeBoardAdd, lang)}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -583,18 +594,18 @@ export function HomeClient({
                 >
                   <div>
                     <span className="inline-block rounded-full bg-[#EFEAE0] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#664D29]">
-                      {srv.category}
+                      {translateServiceCategory(srv.category, lang)}
                     </span>
                     <h3
                       className="mt-4 text-xl font-semibold text-[#0D1B2A]"
                       style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
                     >
-                      {srv.name}
+                      {translateServiceName(srv.name, lang)}
                     </h3>
                   </div>
                   <div className="mt-6 flex items-center justify-between border-t border-[#E6DFD3] pt-4">
                     <span className="text-base font-semibold text-[#0D1B2A]">
-                      {formatSom(srv.price)}
+                      {formatPublicSom(srv.price, lang)}
                     </span>
                     <Link
                       href={`/bron-sorovi?service=${encodeURIComponent(srv.name)}`}

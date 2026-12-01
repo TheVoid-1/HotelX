@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, X } from "lucide-react";
+import Link from "next/link";
+import { Check, Printer, X } from "lucide-react";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { formatSom, formatUzDate } from "@/lib/format";
 import { sanitizePositiveAmount } from "@/lib/validation";
+import { periodMonthLabel } from "@/lib/payroll";
 import { ROLE_LABELS, type PaymentMethod } from "@/types/pms";
+import { ATTENDANCE_META } from "./attendanceMeta";
 import type { PayrollAdjustmentRecord } from "./AdjustmentDrawer";
 import type { StaffPayrollRow } from "./PayrollTablePanel";
 
@@ -15,9 +18,13 @@ interface PayslipModalProps {
   periodMonth: string;
   isAdmin: boolean;
   onClose: () => void;
-  onUpdateWorkDays: (staffId: string, workDays: number) => Promise<void>;
   onMarkPaid: (
     row: StaffPayrollRow,
+    method: Exclude<PaymentMethod, "aralash">
+  ) => Promise<void>;
+  onPayAdvance?: (
+    row: StaffPayrollRow,
+    amount: number,
     method: Exclude<PaymentMethod, "aralash">
   ) => Promise<void>;
 }
@@ -28,22 +35,27 @@ export function PayslipModal({
   periodMonth,
   isAdmin,
   onClose,
-  onUpdateWorkDays,
   onMarkPaid,
+  onPayAdvance,
 }: PayslipModalProps) {
-  const [workDays, setWorkDays] = useState<number>(row.staff.work_days);
   const [payMethod, setPayMethod] =
     useState<Exclude<PaymentMethod, "aralash">>("karta");
-  const [savingDays, setSavingDays] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [advanceAmount, setAdvanceAmount] = useState<number>(0);
+  const calc = row.calc;
+  const advanceCeiling = Math.max(
+    0,
+    calc.earnedBase + calc.bonusTotal - calc.fineTotal - calc.advanceTotal
+  );
 
-  const handleSaveDays = async () => {
-    const clamped = Math.max(0, Math.min(31, workDays));
-    setSavingDays(true);
+  const handlePayAdvance = async () => {
+    if (!onPayAdvance || advanceAmount <= 0) return;
+    setPaying(true);
     try {
-      await onUpdateWorkDays(row.staff.id, clamped);
+      await onPayAdvance(row, advanceAmount, payMethod);
+      setAdvanceAmount(0);
     } finally {
-      setSavingDays(false);
+      setPaying(false);
     }
   };
 
@@ -77,7 +89,7 @@ export function PayslipModal({
               Hisob-varaqa · {row.staff.full_name}
             </h3>
             <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
-              {ROLE_LABELS[row.staff.role]} · Davr: {periodMonth}
+              {ROLE_LABELS[row.staff.role]} · Davr: {periodMonthLabel(periodMonth)}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -85,6 +97,20 @@ export function PayslipModal({
               label={row.isPaid ? "To'langan" : "Kutilmoqda"}
               tone={row.isPaid ? "success" : "warning"}
             />
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="w-7 h-7 rounded-[6px] border flex items-center justify-center cursor-pointer"
+              style={{
+                background: "var(--bg-control)",
+                borderColor: "var(--border-1)",
+                color: "var(--text-2)",
+              }}
+              aria-label="Chop etish"
+              title="Hisob-varaqani chop etish"
+            >
+              <Printer size={14} />
+            </button>
             <button
               type="button"
               onClick={onClose}
@@ -116,39 +142,42 @@ export function PayslipModal({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <span style={{ color: "var(--text-2)" }}>Ishlagan kunlar:</span>
-            {isAdmin ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={workDays}
-                  onChange={(e) => {
-                    const n = sanitizePositiveAmount(e.target.value, 2);
-                    setWorkDays(Math.min(31, n));
-                  }}
-                  className="pms-input w-16 py-1 px-2 text-center text-[11px]"
-                />
-                <button
-                  type="button"
-                  disabled={savingDays}
-                  onClick={handleSaveDays}
-                  className="px-2 py-1 rounded-[5px] border text-[10.5px] cursor-pointer"
-                  style={{
-                    background: "var(--bg-control)",
-                    borderColor: "var(--border-2)",
-                    color: "var(--text-1)",
-                  }}
+          <div className="flex justify-between">
+            <span style={{ color: "var(--text-2)" }}>Reja / ishlagan kunlar:</span>
+            <span style={{ color: "var(--text-1)" }}>
+              {calc.workedDays} / {calc.plannedDays} kun
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+            {(Object.keys(calc.counts) as (keyof typeof calc.counts)[])
+              .filter((k) => calc.counts[k] > 0)
+              .map((k) => (
+                <span
+                  key={k}
+                  className="px-1.5 py-0.5 rounded border"
+                  style={{ borderColor: "var(--border-1)", color: "var(--text-2)" }}
                 >
-                  {savingDays ? "..." : "Saqlash"}
-                </button>
-              </div>
-            ) : (
-              <span style={{ color: "var(--text-1)" }}>
-                {row.staff.work_days} kun
+                  {ATTENDANCE_META[k].label}: {calc.counts[k]}
+                </span>
+              ))}
+            {calc.lateMinutesTotal > 0 && (
+              <span
+                className="px-1.5 py-0.5 rounded border"
+                style={{ borderColor: "var(--warning-line)", color: "var(--warning-text)" }}
+              >
+                Kechikish: {calc.lateMinutesTotal} daq
               </span>
             )}
+          </div>
+          <div className="flex justify-between">
+            <span style={{ color: "var(--text-2)" }}>Kunlik stavka:</span>
+            <span style={{ color: "var(--text-1)" }}>{formatSom(calc.dailyRate)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span style={{ color: "var(--text-2)" }}>Hisoblangan asosiy summa:</span>
+            <span className="font-semibold" style={{ color: "var(--text-0)" }}>
+              {formatSom(calc.earnedBase)}
+            </span>
           </div>
 
           <div className="flex justify-between">
@@ -161,6 +190,12 @@ export function PayslipModal({
             <span style={{ color: "var(--text-2)" }}>Jami jarimalar:</span>
             <span style={{ color: "var(--danger-text)" }}>
               -{formatSom(row.fineTotal)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span style={{ color: "var(--text-2)" }}>Olingan avanslar:</span>
+            <span style={{ color: "var(--warning-text)" }}>
+              -{formatSom(calc.advanceTotal)}
             </span>
           </div>
 
@@ -179,7 +214,7 @@ export function PayslipModal({
             className="text-[10px] font-semibold uppercase tracking-[0.06em]"
             style={{ color: "var(--text-3)" }}
           >
-            Bonus va Jarima Qaydlari ({adjustments.length})
+            Bonus, Jarima va Avans Qaydlari ({adjustments.length})
           </span>
           {adjustments.length === 0 ? (
             <div
@@ -210,13 +245,20 @@ export function PayslipModal({
                         color:
                           adj.adjustment_type === "bonus"
                             ? "var(--success-text)"
+                            : adj.adjustment_type === "avans"
+                            ? "var(--warning-text)"
                             : "var(--danger-text)",
                       }}
                     >
                       {adj.adjustment_type === "bonus"
                         ? "Bonus (+)"
+                        : adj.adjustment_type === "avans"
+                        ? "Avans (-)"
                         : "Jarima (-)"}{" "}
                       {formatSom(adj.amount)}
+                      {adj.status && adj.status !== "tasdiqlangan"
+                        ? ` · ${adj.status === "kutilmoqda" ? "kutilmoqda" : "rad etilgan"}`
+                        : ""}
                     </span>
                     <span
                       className="text-[10px]"
@@ -232,6 +274,52 @@ export function PayslipModal({
               ))}
             </div>
           )}
+        </div>
+
+        {/* Admin: Avans berish */}
+        {isAdmin && !row.isPaid && onPayAdvance && advanceCeiling > 0 && (
+          <div
+            className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+            style={{ borderColor: "var(--border-1)" }}
+          >
+            <span className="text-[11px]" style={{ color: "var(--text-2)" }}>
+              Avans (ko&apos;pi bilan {formatSom(advanceCeiling)}):
+            </span>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={advanceAmount > 0 ? formatSom(advanceAmount, false) : ""}
+                onChange={(e) =>
+                  setAdvanceAmount(
+                    Math.min(advanceCeiling, sanitizePositiveAmount(e.target.value, 12))
+                  )
+                }
+                placeholder="Summa"
+                className="pms-input w-32 py-1.5 px-2 text-[11px]"
+                aria-label="Avans summasi"
+              />
+              <button
+                type="button"
+                disabled={paying || advanceAmount <= 0}
+                onClick={handlePayAdvance}
+                className="px-3 py-1.5 rounded-[6px] border text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                style={{
+                  background: "var(--warning-tint)",
+                  borderColor: "var(--warning-line)",
+                  color: "var(--warning-text)",
+                }}
+              >
+                Avans berish
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="text-[11px]" style={{ color: "var(--text-3)" }}>
+          <Link href={isAdmin ? `/profil/${row.staff.id}` : "/profil"} className="hover:underline" style={{ color: "var(--primary)" }}>
+            Xodim profili va oylik davomat kalendarini ochish
+          </Link>
         </div>
 
         {/* Admin Pay Action */}

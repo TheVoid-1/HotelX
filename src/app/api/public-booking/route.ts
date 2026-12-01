@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/supabase";
 import type { BoardType } from "@/types/pms";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { getAuthenticatedCustomer } from "@/app/api/kabinet/_lib/auth";
 import {
   formatUzPhoneInput,
@@ -17,12 +16,17 @@ const CORS_HEADERS = {
 };
 
 function getSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    "";
-  return createClient<Database>(url, key);
+  return getSupabaseServer();
+}
+
+/** Haqiqiy kalendar sanasi (2026-02-31 kabi sanalar rad etiladi) */
+function isRealIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+  );
 }
 
 function diffNightsUtc(checkIn: string, checkOut: string): number {
@@ -129,19 +133,19 @@ export async function POST(request: Request) {
 
   const checkIn = String(body.check_in_date ?? body.checkIn ?? "").trim();
   const checkOut = String(body.check_out_date ?? body.checkOut ?? "").trim();
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
-  if (!isoDateRegex.test(checkIn) || !isoDateRegex.test(checkOut)) {
+  if (!isRealIsoDate(checkIn) || !isRealIsoDate(checkOut)) {
     return NextResponse.json(
       {
         ok: false,
-        error: "Kirish va chiqish sanalari YYYY-MM-DD formatida bo'lishi kerak.",
+        error: "Kirish va chiqish sanalari haqiqiy sana (YYYY-MM-DD) bo'lishi kerak.",
       },
       { status: 400, headers: CORS_HEADERS }
     );
   }
 
-  const todayYmd = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+  const todayYmd = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+  }).format(new Date());
   if (checkIn < todayYmd) {
     return NextResponse.json(
       {
@@ -239,14 +243,44 @@ export async function POST(request: Request) {
     targetRoom = activeRooms[0];
   }
 
-  // Mehmonni telefon raqami bo'yicha topish yoki yaratish
-  const { data: existingGuest } = await supabase
-    .from("guests")
-    .select("id")
-    .eq("phone", formattedPhone)
-    .maybeSingle();
+  // Avtorizatsiyadan o'tgan mijozni aniqlash
+  let authCustomer: Awaited<ReturnType<typeof getAuthenticatedCustomer>> = null;
+  try {
+    authCustomer = await getAuthenticatedCustomer();
+  } catch {
+    authCustomer = null;
+  }
+  const customer = authCustomer?.customer ?? null;
+  const ownerCustomerId: string | null = customer?.id ?? null;
 
-  let guestId = existingGuest?.id ?? null;
+  // Mehmon profilini aniqlash (IDOR himoyasi):
+  // - akkaunti mehmonga bog'langan mijoz -> faqat o'z guest_id si
+  // - akkaunt telefoni yuborilgan telefon bilan bir xil -> shu telefon bo'yicha mehmon
+  // - boshqa holatda begona mehmon profiliga HECH QACHON bog'lanmaydi
+  let guestId: string | null = null;
+  let linkGuestToAccount = false;
+
+  if (customer?.guest_id) {
+    guestId = customer.guest_id;
+  } else {
+    const { data: existingGuest } = await supabase
+      .from("guests")
+      .select("id")
+      .eq("phone", formattedPhone)
+      .maybeSingle();
+    guestId = existingGuest?.id ?? null;
+
+    const phoneBelongsToCustomer =
+      customer !== null &&
+      formatUzPhoneInput(customer.phone) === formattedPhone;
+
+    if (customer && !phoneBelongsToCustomer && guestId) {
+      // Begona telefon: mavjud mehmonga biriktirmaymiz, yangi profil ochamiz
+      guestId = null;
+    }
+    linkGuestToAccount = Boolean(customer && phoneBelongsToCustomer);
+  }
+
   if (!guestId) {
     const guestNote = body.email
       ? limitNoteLength(`Veb-sayt pochtasi: ${String(body.email).trim()}`, 300)
@@ -273,6 +307,15 @@ export async function POST(request: Request) {
     guestId = createdGuest.id;
   }
 
+  if (customer && !customer.guest_id && linkGuestToAccount && guestId) {
+    // Faqat guest_id hali bo'sh bo'lsa (poyga holatida ustidan yozmaslik uchun)
+    await supabase
+      .from("customer_accounts")
+      .update({ guest_id: guestId })
+      .eq("id", customer.id)
+      .is("guest_id", null);
+  }
+
   const noteParts: string[] = [];
   if (requestedCategory) {
     noteParts.push(`Sayt tanlovi: ${body.room_category ?? body.roomName}`);
@@ -287,26 +330,17 @@ export async function POST(request: Request) {
     ? limitNoteLength(noteParts.join(" · "), 300)
     : null;
 
-  let ownerCustomerId: string | null = null;
-  try {
-    const auth = await getAuthenticatedCustomer();
-    if (auth?.customer) {
-      ownerCustomerId = auth.customer.id;
-      if (!auth.customer.guest_id && guestId) {
-        await supabase
-          .from("customer_accounts")
-          .update({ guest_id: guestId })
-          .eq("id", auth.customer.id);
-      }
-    }
-  } catch {
-    ownerCustomerId = null;
-  }
-
+  // Narx: faqat yashash (kecha x xona narxi x xonalar soni). Ovqatlanish turi va
+  // qiziqtirgan xizmat resepsion tasdiqlaganda alohida kelishiladi.
   const totalAmount = nights * targetRoom.base_price * roomCount;
-  const bookingCode = `WB-${Math.floor(1000 + Math.random() * 8999)}${Date.now()
-    .toString()
-    .slice(-2)}`.slice(0, 12);
+
+  const { data: codeData } = await supabase.rpc("next_booking_code", {
+    p_prefix: "WB",
+  });
+  const bookingCode =
+    typeof codeData === "string" && codeData
+      ? codeData
+      : `WB-${Date.now().toString().slice(-8)}`;
 
   // Qat'iy qoida: veb-onlayn bronlar "tasdiqlash_kutilmoqda" holatida tushadi va inventarni band qilmaydi
   const { data: insertedBooking, error: bookingErr } = await supabase
@@ -368,6 +402,15 @@ export async function POST(request: Request) {
       room_number: targetRoom.room_number,
       room_category: targetRoom.category,
       nights,
+      price_breakdown: {
+        nightly_rate: targetRoom.base_price,
+        nights,
+        room_count: roomCount,
+        stay_total: totalAmount,
+        board_type: boardType,
+        board_included: false,
+        services_included: false,
+      },
       message:
         "Bron so'rovingiz qabul qilindi. Resepsion tasdiqlaganidan so'ng xona rasman band qilinadi.",
     },

@@ -42,6 +42,25 @@ export async function POST(request: Request) {
     .eq("phone", formattedPhone)
     .maybeSingle();
 
+  // Spam himoyasi: oxirgi 1 soatda shu raqamdan kutilayotgan so'rov bo'lsa yangisi yozilmaydi
+  const { data: recentPending } = await supabase
+    .from("password_reset_requests")
+    .select("id")
+    .eq("phone", formattedPhone)
+    .eq("status", "kutilmoqda")
+    .gte("created_at", new Date(Date.now() - 3600_000).toISOString())
+    .limit(1);
+  if (recentPending && recentPending.length > 0) {
+    return NextResponse.json(
+      {
+        ok: true,
+        message:
+          "So'rovingiz allaqachon qabul qilingan. Resepsion xodimi tez orada bog'lanadi.",
+      },
+      { status: 200 }
+    );
+  }
+
   const { error: insertErr } = await supabase
     .from("password_reset_requests")
     .insert({

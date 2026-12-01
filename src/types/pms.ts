@@ -25,12 +25,17 @@ export interface StaffMember {
   login: string;
   full_name: string;
   role: StaffRole;
-  shift_label: string;
+  /** @deprecated Smenasiz tizim. Ustun faqat eski so'rovlar sinmasligi uchun qoldirilgan. */
+  shift_label?: string | null;
   base_salary: number;
+  /** Oylik reja ish kunlari normasi (planned_work_days), standart 26 */
   work_days: number;
   is_active: boolean;
   must_change_password: boolean;
   created_at: string;
+  phone?: string | null;
+  telegram_username?: string | null;
+  hired_at?: string | null;
 }
 
 export interface RoomItem {
@@ -285,6 +290,101 @@ export interface CustomerAccountItem {
   guest_id: string | null;
   created_at: string;
 }
+
+export type AttendanceStatus =
+  | "keldi"
+  | "kechikdi"
+  | "kelmadi"
+  | "sababli"
+  | "tatil"
+  | "dam_olish";
+
+export interface StaffAttendanceItem {
+  id: string;
+  staff_id: string;
+  work_date: string;
+  status: AttendanceStatus;
+  check_in_at: string | null;
+  check_out_at: string | null;
+  late_minutes: number;
+  note: string | null;
+  marked_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type LeaveType = "tatil" | "kasallik" | "shaxsiy";
+export type ReviewStatus = "kutilmoqda" | "tasdiqlangan" | "rad_etildi";
+
+export interface StaffLeaveRequestItem {
+  id: string;
+  staff_id: string;
+  start_date: string;
+  end_date: string;
+  leave_type: LeaveType;
+  reason: string;
+  status: ReviewStatus;
+  reviewed_by: string | null;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export type PayrollAdjustmentType = "bonus" | "jarima" | "avans";
+
+export interface PayrollAdjustmentItem {
+  id: string;
+  staff_id: string;
+  adjustment_type: PayrollAdjustmentType;
+  amount: number;
+  reason: string;
+  notify_staff: boolean;
+  approved_by: string | null;
+  requested_by: string | null;
+  period_month: string;
+  status: ReviewStatus;
+  created_at: string;
+}
+
+export interface PayrollPayoutItem {
+  id: string;
+  staff_id: string;
+  period_month: string;
+  payout_type: "avans" | "oylik";
+  amount: number;
+  payment_id: string | null;
+  paid_by: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export type ServiceTaskStatus = "yangi" | "jarayonda" | "bajarildi" | "bekor_qilingan";
+
+export interface ServiceTaskRecord {
+  id: string;
+  title: string;
+  description: string | null;
+  room_id: string | null;
+  booking_id: string | null;
+  service_request_id: string | null;
+  assigned_to: string | null;
+  created_by: string | null;
+  priority: NotificationPriority;
+  status: ServiceTaskStatus;
+  due_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
+  keldi: "Keldi",
+  kechikdi: "Kechikdi",
+  kelmadi: "Kelmadi",
+  sababli: "Sababli",
+  tatil: "Ta'til",
+  dam_olish: "Dam olish",
+};
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
   administrator: "Administrator",

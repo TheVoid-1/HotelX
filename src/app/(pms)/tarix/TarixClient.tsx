@@ -21,6 +21,18 @@ const CATEGORY_TONE: Record<string, DotTone> = {
   Maosh: "vip",
 };
 
+function toLocalYmd(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(d.getTime())) return "";
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  return fmt.format(d);
+}
+
 function formatTimeHm(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "--:--";
@@ -60,29 +72,38 @@ export function TarixClient() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    void loadLogs();
-  }, [loadLogs]);
-
   const hasAccess =
     user.role === "administrator" || user.role === "resepsionist";
 
+  useEffect(() => {
+    if (!ready || !hasAccess) return;
+    void loadLogs();
+  }, [loadLogs, ready, hasAccess]);
+
+  const visibleLogs = useMemo(() => {
+    if (user.role === "administrator") return logs;
+    // Resepsionist boshqa xodimlarning maosh/sozlamalar maxfiy loglarini ko'rmaydi
+    return logs.filter(
+      (l) => l.category !== "Maosh" && l.category !== "Sozlamalar"
+    );
+  }, [logs, user.role]);
+
   const categories = useMemo(() => {
-    const set = new Set<string>(logs.map((l) => l.category));
+    const set = new Set<string>(visibleLogs.map((l) => l.category));
     return ["Barchasi", ...Array.from(set)];
-  }, [logs]);
+  }, [visibleLogs]);
 
   const actorRoles = useMemo(() => {
-    const set = new Set<string>(logs.map((l) => l.actor_role));
+    const set = new Set<string>(visibleLogs.map((l) => l.actor_role));
     return ["Barchasi", ...Array.from(set)];
-  }, [logs]);
+  }, [visibleLogs]);
 
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const now = Date.now();
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = toLocalYmd(new Date());
 
-    return logs.filter((log) => {
+    return visibleLogs.filter((log) => {
       if (categoryFilter !== "Barchasi" && log.category !== categoryFilter) {
         return false;
       }
@@ -92,7 +113,7 @@ export function TarixClient() {
       if (dateWindow !== "all") {
         const logTime = new Date(log.created_at).getTime();
         if (dateWindow === "today") {
-          if (log.created_at.slice(0, 10) !== todayStr) return false;
+          if (toLocalYmd(log.created_at) !== todayStr) return false;
         } else if (dateWindow === "7d") {
           if (now - logTime > 7 * 24 * 60 * 60 * 1000) return false;
         } else if (dateWindow === "30d") {
@@ -108,22 +129,22 @@ export function TarixClient() {
         (log.details ?? "").toLowerCase().includes(q)
       );
     });
-  }, [logs, categoryFilter, roleFilter, dateWindow, searchQuery]);
+  }, [visibleLogs, categoryFilter, roleFilter, dateWindow, searchQuery]);
 
   const kpis = useMemo(() => {
-    const total = logs.length;
-    const payments = logs.filter((l) => l.category === "To'lov").length;
-    const bookings = logs.filter(
+    const total = visibleLogs.length;
+    const payments = visibleLogs.filter((l) => l.category === "To'lov").length;
+    const bookings = visibleLogs.filter(
       (l) => l.category === "Bron" || l.category === "Resepsion"
     ).length;
-    const ops = logs.filter(
+    const ops = visibleLogs.filter(
       (l) =>
         l.category === "Tozalash" ||
         l.category === "Xizmatlar" ||
         l.category === "Vazifa"
     ).length;
     return { total, payments, bookings, ops };
-  }, [logs]);
+  }, [visibleLogs]);
 
   const exportExcel = async () => {
     const { exportToXlsx } = await import("@/lib/excelExport");

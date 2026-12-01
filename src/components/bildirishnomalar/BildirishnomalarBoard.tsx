@@ -110,7 +110,7 @@ function formatDateTimeDot(iso: string): string {
 }
 
 export function BildirishnomalarBoard() {
-  const { user } = useActiveRole();
+  const { user, ready } = useActiveRole();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -140,6 +140,7 @@ export function BildirishnomalarBoard() {
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     void loadNotifications();
 
     const channel = supabase
@@ -156,7 +157,7 @@ export function BildirishnomalarBoard() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [loadNotifications]);
+  }, [loadNotifications, ready]);
 
   const roleAccessibleNotifications = useMemo(() => {
     return notifications.filter((n) => {
@@ -169,7 +170,12 @@ export function BildirishnomalarBoard() {
   }, [notifications, user.role, adminRoleFilter]);
 
   const kpis = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tashkent",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
     let unread = 0;
     let unresolvedImportant = 0;
     let todayCount = 0;

@@ -4,9 +4,10 @@ import { getAuthenticatedCustomer } from "@/app/api/kabinet/_lib/auth";
 export async function GET() {
   const auth = await getAuthenticatedCustomer();
   if (!auth) {
+    // Kirmagan foydalanuvchi oddiy holat: konsolda 401 chiqmasligi uchun 200 + null
     return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
+      { ok: true, customer: null },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   }
 

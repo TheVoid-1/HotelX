@@ -3,6 +3,7 @@ import { limitNoteLength } from "@/lib/validation";
 import type {
   BoardType,
   BookingItem,
+  BookingRoomItem,
   BookingStatus,
   GuestItem,
   RoomCleaningStatus,
@@ -43,6 +44,42 @@ export function datesOverlap(
   endB: string
 ): boolean {
   return startA < endB && endA > startB;
+}
+
+const ACTIVE_STAY_STATUSES: BookingStatus[] = ["kutilmoqda", "joylashgan"];
+
+/**
+ * Berilgan sanalarda band xonalar: `bookings.room_id` (asosiy xona) VA
+ * `booking_rooms` (ko'p xonali bronning qo'shimcha xonalari) birga hisoblanadi.
+ * Avval faqat `bookings.room_id` ga qaralgani uchun 2-/3-xonalar "bo'sh" ko'rinardi.
+ */
+export function computeBusyRoomIds(
+  bookings: Pick<BookingItem, "id" | "room_id" | "status" | "check_in_date" | "check_out_date">[],
+  bookingRooms: Pick<
+    BookingRoomItem,
+    "booking_id" | "room_id" | "status" | "check_in_date" | "check_out_date"
+  >[],
+  checkIn: string,
+  checkOut: string,
+  excludeBookingId?: string | null
+): Set<string> {
+  const busy = new Set<string>();
+  if (!checkIn || !checkOut || checkOut <= checkIn) return busy;
+  for (const b of bookings) {
+    if (excludeBookingId && b.id === excludeBookingId) continue;
+    if (!ACTIVE_STAY_STATUSES.includes(b.status)) continue;
+    if (datesOverlap(checkIn, checkOut, b.check_in_date, b.check_out_date)) {
+      busy.add(b.room_id);
+    }
+  }
+  for (const br of bookingRooms) {
+    if (excludeBookingId && br.booking_id === excludeBookingId) continue;
+    if (!ACTIVE_STAY_STATUSES.includes(br.status)) continue;
+    if (datesOverlap(checkIn, checkOut, br.check_in_date, br.check_out_date)) {
+      busy.add(br.room_id);
+    }
+  }
+  return busy;
 }
 
 export const BOARD_SHORT_LABELS: Record<BoardType, string> = {
@@ -87,6 +124,28 @@ export function generatePaymentCodes(): { txCode: string; receiptCode: string } 
     txCode: `TX-${stamp}${rnd}`,
     receiptCode: `CH-${stamp}${rnd}`,
   };
+}
+
+/** Atomik (DB sequence) bron kodi; RPC ishlamasa vaqtga asoslangan zaxira kod */
+export async function nextBookingCode(prefix = "BR"): Promise<string> {
+  const { data, error } = await supabase.rpc("next_booking_code", {
+    p_prefix: prefix,
+  });
+  if (!error && typeof data === "string" && data) return data;
+  return generateBookingCode(prefix);
+}
+
+/** Atomik (DB sequence) tranzaksiya va chek kodlari */
+export async function nextPaymentCodes(): Promise<{
+  txCode: string;
+  receiptCode: string;
+}> {
+  const { data, error } = await supabase.rpc("next_payment_codes");
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!error && row?.tx_code && row?.receipt_code) {
+    return { txCode: row.tx_code, receiptCode: row.receipt_code };
+  }
+  return generatePaymentCodes();
 }
 
 export function isOverlapConflictError(error: {

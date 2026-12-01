@@ -225,6 +225,44 @@ export function TaqvimView() {
     }
   };
 
+  const bookingsById = useMemo(
+    () => new Map((bundle?.bookings ?? []).map((b) => [b.id, b])),
+    [bundle]
+  );
+
+  // Barcha bron + ko'p xonali booking_rooms qatorlarini xona kesimida yig'ish
+  const expandedEntries = useMemo(() => {
+    if (!bundle) return [];
+    const list: BookingWithDetails[] = [];
+    const seenKeys = new Set<string>();
+
+    for (const br of bundle.bookingRooms ?? []) {
+      const parent = bookingsById.get(br.booking_id);
+      if (!parent || parent.status === "bekor_qilingan" || br.status === "bekor_qilingan") {
+        continue;
+      }
+      const key = `${br.booking_id}:${br.room_id}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      list.push({
+        ...parent,
+        room_id: br.room_id,
+        check_in_date: br.check_in_date || parent.check_in_date,
+        check_out_date: br.check_out_date || parent.check_out_date,
+        status: br.status || parent.status,
+      });
+    }
+
+    for (const b of bundle.bookings) {
+      if (b.status === "bekor_qilingan") continue;
+      const key = `${b.id}:${b.room_id}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      list.push(b);
+    }
+    return list;
+  }, [bundle, bookingsById]);
+
   const rooms = useMemo(() => {
     if (!bundle) return [];
     const q = searchQuery.trim().toLowerCase();
@@ -236,7 +274,7 @@ export function TaqvimView() {
     return sorted.filter((room) => {
       if (floorFilter !== "all" && room.floor !== floorFilter) return false;
       if (!q) return true;
-      const roomBookings = bundle.bookings.filter((b) => b.room_id === room.id);
+      const roomBookings = expandedEntries.filter((b) => b.room_id === room.id);
       const guestMatch = roomBookings.some(
         (b) =>
           (b.guest?.full_name ?? "").toLowerCase().includes(q) ||
@@ -248,7 +286,7 @@ export function TaqvimView() {
         guestMatch
       );
     });
-  }, [bundle, floorFilter, searchQuery]);
+  }, [bundle, expandedEntries, floorFilter, searchQuery]);
 
   const legendCounts = useMemo(() => {
     if (!bundle) {
@@ -280,7 +318,7 @@ export function TaqvimView() {
     if (!bundle) return map;
 
     for (const room of rooms) {
-      const roomBookings = bundle.bookings
+      const roomBookings = expandedEntries
         .filter(
           (b) => b.room_id === room.id && b.status !== "bekor_qilingan"
         )
@@ -326,10 +364,10 @@ export function TaqvimView() {
     }
 
     return map;
-  }, [bundle, rooms, effectiveStart, totalDays, todayIso]);
+  }, [bundle, expandedEntries, rooms, effectiveStart, totalDays, todayIso]);
 
   const minColWidth = totalDays > 16 ? 52 : totalDays > 10 ? 74 : 96;
-  const gridMinWidth = 132 + totalDays * minColWidth;
+  const gridMinWidth = 200 + totalDays * minColWidth;
   const todayColIdx = days.indexOf(todayIso);
 
   if (

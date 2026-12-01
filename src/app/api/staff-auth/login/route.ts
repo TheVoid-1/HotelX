@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import {
-  attachSessionCookie,
-  generateSessionToken,
-  hashSessionToken,
-} from "../_lib";
+import { attachSessionCookie, createStaffSession } from "../_lib";
 
 export async function POST(req: NextRequest) {
   try {
@@ -47,16 +43,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const token = generateSessionToken();
-    const tokenHash = hashSessionToken(token);
+    const token = await createStaffSession(
+      staff.id,
+      req.headers.get("user-agent")
+    );
 
-    const { error: sessErr } = await supabase.from("staff_sessions").insert({
-      staff_id: staff.id,
-      token_hash: tokenHash,
-      is_revoked: false,
-    });
-
-    if (sessErr) {
+    if (!token) {
       return NextResponse.json(
         { error: "Sessiya yaratishda xatolik yuz berdi." },
         { status: 500 }
@@ -69,7 +61,6 @@ export async function POST(req: NextRequest) {
         login: staff.login,
         full_name: staff.full_name,
         role: staff.role,
-        shift_label: staff.shift_label,
         must_change_password: staff.must_change_password,
       },
     });

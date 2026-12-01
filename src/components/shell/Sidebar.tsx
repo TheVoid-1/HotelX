@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useActiveRole } from "./RoleContext";
 import { useSound } from "./SoundProvider";
+import { canAccessPmsPath } from "@/lib/pmsAccess";
 import { ROLE_LABELS, type StaffRole } from "@/types/pms";
 
 interface NavItem {
@@ -102,7 +103,12 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/maoshlar",
         label: "Davomat va Maoshlar",
         icon: Clock,
-        roles: ["administrator", "xona_xizmatchisi", "xizmat_xodimi"],
+        roles: [
+          "administrator",
+          "resepsionist",
+          "xona_xizmatchisi",
+          "xizmat_xodimi",
+        ],
       },
     ],
   },
@@ -160,7 +166,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
   const renderSidebarBody = (isMobileDrawer: boolean) => (
     <aside
-      className="pms-scroll-host flex flex-col h-full px-4 py-5 shrink-0 w-[256px] max-w-[85vw] lg:w-[248px]"
+      className="pms-scroll-host flex flex-col h-full px-4 py-3.5 shrink-0 w-[256px] max-w-[85vw] lg:w-[248px]"
       style={{
         background: "var(--bg-sidebar)",
         borderRight: "1px solid var(--border-chrome)",
@@ -168,7 +174,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
     >
       {/* Brand Mark */}
       <div
-        className="flex items-center justify-between gap-2 px-2 pb-4 border-b"
+        className="flex items-center justify-between gap-2 px-2 pb-3 border-b"
         style={{ borderColor: "var(--border-1)" }}
       >
         <Link
@@ -225,13 +231,17 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       {/* Mobile Staff Profile Card */}
       {isMobileDrawer && (
         <div
-          className="mt-3 p-2.5 rounded-[8px] border flex items-center justify-between gap-2 lg:hidden"
+          className="mt-2.5 p-2.5 rounded-[8px] border flex items-center justify-between gap-2 lg:hidden"
           style={{
             background: "var(--bg-control)",
             borderColor: "var(--border-1)",
           }}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <Link
+            href="/profil"
+            onClick={() => onCloseMobile?.()}
+            className="flex items-center gap-2 min-w-0 flex-1"
+          >
             <div
               className="w-7 h-7 rounded-full flex items-center justify-center text-[10.5px] font-bold border shrink-0"
               style={{
@@ -256,7 +266,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                 {ROLE_LABELS[user.role]}
               </div>
             </div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={toggleSound}
@@ -270,20 +280,20 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       )}
 
       {/* Navigation */}
-      <nav className="pms-scroll-area pms-scroll-thin flex flex-col flex-1 pt-2">
+      <nav className="pms-scroll-area pms-scroll-thin flex flex-col flex-1 pt-1">
         {NAV_GROUPS.map((group, groupIndex) => {
           const visibleItems = group.items.filter((item) =>
-            item.roles.includes(user.role)
+            canAccessPmsPath(user.role, item.href)
           );
           if (visibleItems.length === 0) return null;
 
           return (
             <div
               key={group.title}
-              className={`flex flex-col gap-0.5 ${groupIndex > 0 ? "mt-5" : "mt-2"}`}
+              className={`flex flex-col gap-0.5 ${groupIndex > 0 ? "mt-3" : "mt-1.5"}`}
             >
               <span
-                className="text-[12px] font-normal px-2.5 mb-1.5"
+                className="text-[11.5px] font-normal px-2.5 mb-1"
                 style={{ color: "var(--text-3)" }}
               >
                 {group.title}
@@ -302,7 +312,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                     onClick={() => onCloseMobile?.()}
                     data-active={isActive ? "true" : "false"}
                     aria-current={isActive ? "page" : undefined}
-                    className="pms-nav-item group relative h-9 flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]"
+                    className="pms-nav-item group relative h-[34px] flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]"
                   >
                     {isActive && (
                       <span

@@ -1,206 +1,185 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, Inbox, ShieldAlert, Wallet } from "lucide-react";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { formatSom } from "@/lib/format";
+import { StatusPill } from "@/components/ui/StatusPill";
+import { formatSom, formatUzDate } from "@/lib/format";
 import { exportToXlsx } from "@/lib/excelExport";
-import { supabase } from "@/lib/supabase/client";
+import { pmsApi } from "@/lib/pmsApi";
+import { currentPeriodMonth, periodMonthLabel, type PayrollComputation } from "@/lib/payroll";
 import {
   ROLE_LABELS,
   type PaymentMethod,
+  type StaffAttendanceItem,
+  type StaffLeaveRequestItem,
   type StaffMember,
 } from "@/types/pms";
-import {
-  AdjustmentDrawer,
-  type PayrollAdjustmentRecord,
-} from "./AdjustmentDrawer";
+import { AdjustmentDrawer, type PayrollAdjustmentRecord } from "./AdjustmentDrawer";
 import {
   PayrollTablePanel,
   type RoleFilterValue,
   type StaffPayrollRow,
 } from "./PayrollTablePanel";
 import { PayslipModal } from "./PayslipModal";
+import { DailyAttendancePanel } from "./DailyAttendancePanel";
+import { MonthlyAttendanceCalendar } from "@/components/profil/MonthlyAttendanceCalendar";
 
-interface PayoutTagRecord {
+interface ApiPayrollRow {
+  staff: StaffMember;
+  calc: PayrollComputation;
+  adjustments: PayrollAdjustmentRecord[];
+  payouts: StaffPayrollRow["payouts"];
+  isPaid: boolean;
+}
+
+interface PendingAdvance {
   id: string;
-  description: string;
+  staff_id: string;
   amount: number;
+  reason: string;
+  period_month: string;
+  created_at: string;
+}
+
+interface PayrollResponse {
+  month: string;
+  isAdmin: boolean;
+  rows: ApiPayrollRow[];
+  pendingAdvanceRequests: PendingAdvance[];
+  pendingLeaveRequests: StaffLeaveRequestItem[];
+}
+
+type BoardTab = "hisob" | "davomat" | "sorovlar";
+
+const LEAVE_LABELS: Record<string, string> = {
+  tatil: "Ta'til",
+  kasallik: "Kasallik",
+  shaxsiy: "Shaxsiy sabab",
+};
+
+function toRow(r: ApiPayrollRow): StaffPayrollRow {
+  return {
+    staff: r.staff,
+    calc: r.calc,
+    adjustments: r.adjustments,
+    payouts: r.payouts,
+    isPaid: r.isPaid,
+    bonusTotal: r.calc.bonusTotal,
+    fineTotal: r.calc.fineTotal,
+    netSalary: r.calc.netSalary,
+    adjustmentsCount: r.adjustments.length,
+  };
 }
 
 export function MaoshlarBoard() {
-  const [adjustDrawer, setAdjustDrawer] = useState(false);
   const { user } = useActiveRole();
-  const [staffList, setStaffList] = useState<StaffMember[]>([]);
-  const [adjustments, setAdjustments] = useState<PayrollAdjustmentRecord[]>([]);
-  const [payouts, setPayouts] = useState<PayoutTagRecord[]>([]);
-  const [periodMonth, setPeriodMonth] = useState("2026-11");
+  const isAdmin = user.role === "administrator";
+
+  const [tab, setTab] = useState<BoardTab>("hisob");
+  const [adjustDrawer, setAdjustDrawer] = useState(false);
+  const [periodMonth, setPeriodMonth] = useState(() => currentPeriodMonth());
   const [roleFilter, setRoleFilter] = useState<RoleFilterValue>("barchasi");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [payslipStaffId, setPayslipStaffId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const isAdmin = user.role === "administrator";
-  const isAllowed =
-    user.role === "administrator" ||
-    user.role === "xona_xizmatchisi" ||
-    user.role === "xizmat_xodimi";
+  const [rows, setRows] = useState<StaffPayrollRow[]>([]);
+  const [pendingAdvances, setPendingAdvances] = useState<PendingAdvance[]>([]);
+  const [pendingLeaves, setPendingLeaves] = useState<StaffLeaveRequestItem[]>([]);
+  const [advanceMethods, setAdvanceMethods] = useState<Record<string, "naqd" | "karta">>({});
+  const [myAttendance, setMyAttendance] = useState<StaffAttendanceItem[]>([]);
+  const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const [staffRes, adjRes, payRes] = await Promise.all([
-      supabase
-        .from("staff")
-        .select("*")
-        .eq("is_active", true)
-        .order("role", { ascending: true })
-        .order("full_name", { ascending: true }),
-      supabase
-        .from("payroll_adjustments")
-        .select("*")
-        .eq("period_month", periodMonth)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("payments")
-        .select("id, description, amount")
-        .eq("direction", "chiqim")
-        .ilike("description", `%[MAOSH:%:${periodMonth}]%`),
-    ]);
-
-    if (staffRes.data) setStaffList(staffRes.data as StaffMember[]);
-    if (adjRes.data) setAdjustments(adjRes.data as PayrollAdjustmentRecord[]);
-    if (payRes.data) setPayouts(payRes.data as PayoutTagRecord[]);
+    const res = await pmsApi<PayrollResponse>(`/api/pms/payroll?month=${periodMonth}`);
+    if (res.ok) {
+      setRows(res.data.rows.map(toRow));
+      setPendingAdvances(res.data.pendingAdvanceRequests ?? []);
+      setPendingLeaves(res.data.pendingLeaveRequests ?? []);
+    } else {
+      setFeedback({ type: "error", text: res.error });
+    }
+    if (!isAdmin && user.id !== "loading") {
+      const att = await pmsApi<{ records: StaffAttendanceItem[] }>(
+        `/api/pms/attendance?staffId=${user.id}&month=${periodMonth}`
+      );
+      if (att.ok) setMyAttendance(att.data.records);
+    }
     setLoading(false);
-  }, [periodMonth]);
+  }, [periodMonth, isAdmin, user.id]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  const activeStaffRecord = useMemo(
-    () =>
-      staffList.find((s) => s.login === user.login) ??
-      staffList.find((s) => s.role === user.role) ??
-      null,
-    [staffList, user.login, user.role]
+  const staffNameById = useMemo(
+    () => new Map(rows.map((r) => [r.staff.id, r.staff.full_name])),
+    [rows]
   );
 
-  const scopedStaff = useMemo(() => {
-    if (isAdmin) return staffList;
-    if (!activeStaffRecord) return [];
-    return staffList.filter((s) => s.id === activeStaffRecord.id);
-  }, [isAdmin, staffList, activeStaffRecord]);
-
-  const allRows = useMemo<StaffPayrollRow[]>(() => {
-    return scopedStaff.map((s) => {
-      const staffAdj = adjustments.filter((a) => a.staff_id === s.id);
-      const bonusTotal = staffAdj
-        .filter((a) => a.adjustment_type === "bonus")
-        .reduce((acc, a) => acc + a.amount, 0);
-      const fineTotal = staffAdj
-        .filter((a) => a.adjustment_type === "jarima")
-        .reduce((acc, a) => acc + a.amount, 0);
-      const netSalary = Math.max(0, s.base_salary + bonusTotal - fineTotal);
-      const tag = `[MAOSH:${s.id}:${periodMonth}]`;
-      const isPaid = payouts.some((p) => p.description.includes(tag));
-
-      return {
-        staff: s,
-        bonusTotal,
-        fineTotal,
-        netSalary,
-        isPaid,
-        adjustmentsCount: staffAdj.length,
-      };
-    });
-  }, [scopedStaff, adjustments, payouts, periodMonth]);
-
-  const roleCounts = useMemo<Record<RoleFilterValue, number>>(() => {
-    return {
-      barchasi: allRows.length,
-      administrator: allRows.filter((r) => r.staff.role === "administrator")
-        .length,
-      resepsionist: allRows.filter((r) => r.staff.role === "resepsionist")
-        .length,
-      xona_xizmatchisi: allRows.filter(
-        (r) => r.staff.role === "xona_xizmatchisi"
-      ).length,
-      xizmat_xodimi: allRows.filter((r) => r.staff.role === "xizmat_xodimi")
-        .length,
-    };
-  }, [allRows]);
+  const roleCounts = useMemo<Record<RoleFilterValue, number>>(
+    () => ({
+      barchasi: rows.length,
+      administrator: rows.filter((r) => r.staff.role === "administrator").length,
+      resepsionist: rows.filter((r) => r.staff.role === "resepsionist").length,
+      xona_xizmatchisi: rows.filter((r) => r.staff.role === "xona_xizmatchisi").length,
+      xizmat_xodimi: rows.filter((r) => r.staff.role === "xizmat_xodimi").length,
+    }),
+    [rows]
+  );
 
   const visibleRows = useMemo(() => {
     const byRole =
       !isAdmin || roleFilter === "barchasi"
-        ? allRows
-        : allRows.filter((r) => r.staff.role === roleFilter);
+        ? rows
+        : rows.filter((r) => r.staff.role === roleFilter);
     const q = searchQuery.trim().toLowerCase();
     if (!q) return byRole;
     return byRole.filter(
       (r) =>
         r.staff.full_name.toLowerCase().includes(q) ||
-        ROLE_LABELS[r.staff.role].toLowerCase().includes(q) ||
-        r.staff.shift_label.toLowerCase().includes(q)
+        r.staff.login.toLowerCase().includes(q) ||
+        ROLE_LABELS[r.staff.role].toLowerCase().includes(q)
     );
-  }, [allRows, isAdmin, roleFilter, searchQuery]);
+  }, [rows, isAdmin, roleFilter, searchQuery]);
 
   useEffect(() => {
     if (visibleRows.length === 0) {
       setSelectedStaffId(null);
       return;
     }
-    if (
-      selectedStaffId &&
-      visibleRows.some((r) => r.staff.id === selectedStaffId)
-    ) {
-      return;
-    }
-    const preferred =
-      visibleRows.find((r) => r.staff.login === "sardor.tech") ??
-      visibleRows[0];
-    setSelectedStaffId(preferred.staff.id);
+    if (selectedStaffId && visibleRows.some((r) => r.staff.id === selectedStaffId)) return;
+    setSelectedStaffId(visibleRows[0].staff.id);
   }, [visibleRows, selectedStaffId]);
 
   const kpis = useMemo(() => {
-    const totalFund = allRows.reduce((acc, r) => acc + r.netSalary, 0);
-    const paidSum = allRows
-      .filter((r) => r.isPaid)
-      .reduce((acc, r) => acc + r.netSalary, 0);
-    const pendingSum = Math.max(0, totalFund - paidSum);
-    const totalBonus = allRows.reduce((acc, r) => acc + r.bonusTotal, 0);
-    const totalFines = allRows.reduce((acc, r) => acc + r.fineTotal, 0);
-    return { totalFund, paidSum, pendingSum, totalBonus, totalFines };
-  }, [allRows]);
+    const totalFund = rows.reduce((acc, r) => acc + r.calc.netSalary, 0);
+    const paidSum = rows
+      .flatMap((r) => r.payouts.filter((p) => p.payout_type === "oylik"))
+      .reduce((acc, p) => acc + p.amount, 0);
+    const pendingSum = rows
+      .filter((r) => !r.isPaid)
+      .reduce((acc, r) => acc + r.calc.netSalary, 0);
+    const totalAdvance = rows.reduce((acc, r) => acc + r.calc.advanceTotal, 0);
+    const worked = rows.reduce((acc, r) => acc + r.calc.workedDays, 0);
+    const planned = rows.reduce((acc, r) => acc + r.calc.plannedDays, 0);
+    return { totalFund, paidSum, pendingSum, totalAdvance, worked, planned };
+  }, [rows]);
 
   const selectedRow = useMemo(
-    () => allRows.find((r) => r.staff.id === selectedStaffId) ?? null,
-    [allRows, selectedStaffId]
+    () => rows.find((r) => r.staff.id === selectedStaffId) ?? null,
+    [rows, selectedStaffId]
   );
-
-  const selectedAdjustments = useMemo(
-    () =>
-      selectedStaffId
-        ? adjustments.filter((a) => a.staff_id === selectedStaffId)
-        : [],
-    [adjustments, selectedStaffId]
-  );
-
   const payslipRow = useMemo(
-    () => allRows.find((r) => r.staff.id === payslipStaffId) ?? null,
-    [allRows, payslipStaffId]
-  );
-
-  const payslipAdjustments = useMemo(
-    () =>
-      payslipStaffId
-        ? adjustments.filter((a) => a.staff_id === payslipStaffId)
-        : [],
-    [adjustments, payslipStaffId]
+    () => rows.find((r) => r.staff.id === payslipStaffId) ?? null,
+    [rows, payslipStaffId]
   );
 
   const handleSubmitAdjustment = async (payload: {
@@ -210,238 +189,366 @@ export function MaoshlarBoard() {
     reason: string;
     notifyStaff: boolean;
   }): Promise<boolean> => {
-    const target = staffList.find((s) => s.id === payload.staffId);
-    if (!target) return false;
-
-    const { data, error } = await supabase
-      .from("payroll_adjustments")
-      .insert({
-        staff_id: payload.staffId,
-        adjustment_type: payload.adjustmentType,
+    const res = await pmsApi("/api/pms/payroll/adjustments", {
+      method: "POST",
+      body: {
+        staffId: payload.staffId,
+        type: payload.adjustmentType,
         amount: payload.amount,
         reason: payload.reason,
-        notify_staff: payload.notifyStaff,
-        approved_by: activeStaffRecord?.id ?? null,
-        period_month: periodMonth,
-      })
-      .select("*")
-      .single();
-
-    if (error) return false;
-
-    if (payload.notifyStaff) {
-      await supabase.from("notifications").insert({
-        title:
-          payload.adjustmentType === "bonus"
-            ? `Bonus belgilandi: ${target.full_name}`
-            : `Jarima belgilandi: ${target.full_name}`,
-        message: `${formatSom(payload.amount)} — ${payload.reason}`,
-        category: "maosh",
-        target_role: "all",
-        priority: "oddiy",
-        action_url: "/maoshlar",
-      });
-    }
-
-    await supabase.from("audit_logs").insert({
-      actor_name: user.fullName,
-      actor_role: ROLE_LABELS[user.role],
-      category: "Maosh",
-      action:
-        payload.adjustmentType === "bonus"
-          ? `${target.full_name} ga bonus qo'shildi`
-          : `${target.full_name} ga jarima belgilandi`,
-      details: `${formatSom(payload.amount)} · ${payload.reason}`,
+        notifyStaff: payload.notifyStaff,
+        month: periodMonth,
+      },
     });
-
-    if (data) {
-      setAdjustments((prev) => [data as PayrollAdjustmentRecord, ...prev]);
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return false;
     }
+    await loadData();
     return true;
-  };
-
-  const handleUpdateWorkDays = async (staffId: string, workDays: number) => {
-    const target = staffList.find((s) => s.id === staffId);
-    const { error } = await supabase
-      .from("staff")
-      .update({ work_days: workDays })
-      .eq("id", staffId);
-    if (!error) {
-      setStaffList((prev) =>
-        prev.map((s) => (s.id === staffId ? { ...s, work_days: workDays } : s))
-      );
-      await supabase.from("audit_logs").insert({
-        actor_name: user.fullName,
-        actor_role: ROLE_LABELS[user.role],
-        category: "Maosh",
-        action: `${target?.full_name ?? ""} ish kunlari yangilandi`,
-        details: `${workDays} kun`,
-      });
-    }
   };
 
   const handleMarkPaid = async (
     row: StaffPayrollRow,
     method: Exclude<PaymentMethod, "aralash">
   ) => {
-    const suffix = `${Date.now().toString().slice(-5)}${Math.floor(
-      10 + Math.random() * 89
-    )}`;
-    const tag = `[MAOSH:${row.staff.id}:${periodMonth}]`;
-    const desc = `Maosh (${periodMonth}): ${row.staff.full_name} ${tag}`.slice(
-      0,
-      300
-    );
-
-    const { data, error } = await supabase
-      .from("payments")
-      .insert({
-        tx_code: `PAY-M${suffix}`,
-        receipt_code: `CHK-M${suffix}`,
-        booking_id: null,
-        direction: "chiqim",
-        payment_method: method,
-        cash_part: method === "naqd" ? row.netSalary : 0,
-        card_part: method === "karta" ? row.netSalary : 0,
-        amount: row.netSalary,
-        description: desc,
-        status: "tasdiqlangan",
-        created_by: activeStaffRecord?.id ?? null,
-      })
-      .select("id, description, amount")
-      .single();
-
-    if (!error && data) {
-      setPayouts((prev) => [...prev, data as PayoutTagRecord]);
-      await supabase.from("notifications").insert({
-        title: `Oylik maosh to'landi: ${row.staff.full_name}`,
-        message: `${periodMonth} davri uchun ${formatSom(row.netSalary)} (${method === "karta" ? "Karta" : "Naqd"}) to'landi.`,
-        category: "maosh",
-        target_role: "all",
-        priority: "oddiy",
-        action_url: "/maoshlar",
-      });
-      await supabase.from("audit_logs").insert({
-        actor_name: user.fullName,
-        actor_role: ROLE_LABELS[user.role],
-        category: "Maosh",
-        action: `${row.staff.full_name} oylik maoshi to'landi`,
-        details: `${formatSom(row.netSalary)} · ${method}`,
-      });
+    setFeedback(null);
+    const res = await pmsApi<{ amount: number }>("/api/pms/payroll/payout", {
+      method: "POST",
+      body: { staffId: row.staff.id, month: periodMonth, type: "oylik", method },
+    });
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
     }
+    setFeedback({
+      type: "success",
+      text: `${row.staff.full_name}: ${formatSom(res.data.amount)} oylik to'landi.`,
+    });
+    await loadData();
   };
 
-  const handleExportCsv = () => {
+  const handlePayAdvance = async (
+    row: StaffPayrollRow,
+    amount: number,
+    method: Exclude<PaymentMethod, "aralash">
+  ) => {
+    setFeedback(null);
+    const res = await pmsApi("/api/pms/payroll/payout", {
+      method: "POST",
+      body: { staffId: row.staff.id, month: periodMonth, type: "avans", method, amount },
+    });
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
+    }
+    setFeedback({ type: "success", text: `${row.staff.full_name}: ${formatSom(amount)} avans berildi.` });
+    await loadData();
+  };
+
+  const handleAdvanceDecision = async (req: PendingAdvance, action: "approve" | "reject") => {
+    setBusy(true);
+    setFeedback(null);
+    const res = await pmsApi("/api/pms/payroll/adjustments", {
+      method: "PATCH",
+      body: { id: req.id, action, method: advanceMethods[req.id] ?? "naqd" },
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
+    }
+    setFeedback({
+      type: "success",
+      text: action === "approve" ? "Avans tasdiqlandi va kassadan to'landi." : "Avans so'rovi rad etildi.",
+    });
+    await loadData();
+  };
+
+  const handleLeaveDecision = async (req: StaffLeaveRequestItem, action: "approve" | "reject") => {
+    setBusy(true);
+    setFeedback(null);
+    const res = await pmsApi<{ attendanceDays: number }>("/api/pms/leave-requests", {
+      method: "PATCH",
+      body: { id: req.id, action },
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
+    }
+    setFeedback({
+      type: "success",
+      text:
+        action === "approve"
+          ? `So'rov tasdiqlandi: ${res.data.attendanceDays} kun davomatga yozildi.`
+          : "So'rov rad etildi.",
+    });
+    await loadData();
+  };
+
+  const handleExport = () => {
     const headers = [
       "Xodim",
       "Rol",
-      "Smena",
-      "Asosiy Stavka (so'm)",
-      "Ish Kuni",
+      "Stavka (so'm)",
+      "Reja kunlar",
+      "Ishlagan kunlar",
+      "Hisoblangan (so'm)",
       "Bonuslar (so'm)",
       "Jarimalar (so'm)",
-      "Yakuniy Maosh (so'm)",
+      "Avanslar (so'm)",
+      "Sof maosh (so'm)",
       "Holat",
     ];
-    const rows = visibleRows.map((r) => [
+    const data = visibleRows.map((r) => [
       r.staff.full_name,
       ROLE_LABELS[r.staff.role],
-      r.staff.shift_label,
       r.staff.base_salary,
-      r.staff.work_days,
-      r.bonusTotal,
-      r.fineTotal,
-      r.netSalary,
+      r.calc.plannedDays,
+      r.calc.workedDays,
+      r.calc.earnedBase,
+      r.calc.bonusTotal,
+      r.calc.fineTotal,
+      r.calc.advanceTotal,
+      r.calc.netSalary,
       r.isPaid ? "To'langan" : "Kutilmoqda",
     ]);
     exportToXlsx(`hotelx-maoshlar-${periodMonth}.xlsx`, [
-      {
-        name: "Maoshlar",
-        headers,
-        rows,
-      },
+      { name: "Maoshlar", headers, rows: data },
     ]);
   };
 
-  if (!isAllowed) {
-    return (
-      <AppShell title="Davomat va Maoshlar">
-        <div className="pms-panel p-6 flex items-center gap-3">
-          <ShieldAlert size={20} style={{ color: "var(--warning)" }} />
-          <div>
-            <div
-              className="text-[14px] font-bold"
-              style={{ color: "var(--text-0)" }}
-            >
-              Kirish cheklangan
-            </div>
-            <div
-              className="text-[12px] mt-0.5"
-              style={{ color: "var(--text-2)" }}
-            >
-              Davomat va Maoshlar bo&apos;limi faqat Administrator hamda xodimlar
-              (Xona Xizmatchisi, Xizmat Xodimi) shaxsiy profili uchun ochiq.
-            </div>
-          </div>
-        </div>
-      </AppShell>
-    );
-  }
+  const pendingCount = pendingAdvances.length + pendingLeaves.length;
+  const myRow = !isAdmin ? rows[0] ?? null : null;
 
   return (
     <AppShell
       title="Davomat va Maoshlar"
-      searchPlaceholder="Xodim ismi, rol..."
+      searchPlaceholder="Xodim ismi, login, rol..."
       onSearchChange={setSearchQuery}
     >
       <div className="flex flex-col gap-4">
-        {/* 5 KPI Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 [&>*:last-child]:sm:col-span-2 lg:[&>*:last-child]:col-span-1 gap-3">
           <KpiCard
-            label={isAdmin ? "Jami Oylik Fondi" : "Yakuniy Maoshim"}
+            label={isAdmin ? "Jami Oylik Fondi" : "Mening Sof Maoshim"}
             value={formatSom(kpis.totalFund)}
+            sub={periodMonthLabel(periodMonth)}
           />
+          <KpiCard label="To'langan Oylik" value={formatSom(kpis.paidSum)} dot="success" />
+          <KpiCard label="To'lanishi Kutilmoqda" value={formatSom(kpis.pendingSum)} dot="warning" />
+          <KpiCard label="Berilgan Avanslar" value={formatSom(kpis.totalAdvance)} dot="info" />
           <KpiCard
-            label="To'langan Summa"
-            value={formatSom(kpis.paidSum)}
+            label="Ishlangan Kunlar"
+            value={`${kpis.worked} / ${kpis.planned}`}
             dot="success"
-          />
-          <KpiCard
-            label="Kutilayotgan Summa"
-            value={formatSom(kpis.pendingSum)}
-            dot="warning"
-          />
-          <KpiCard
-            label="Jami Bonuslar"
-            value={`+${formatSom(kpis.totalBonus)}`}
-            dot="success"
-          />
-          <KpiCard
-            label="Jami Jarimalar"
-            value={`-${formatSom(kpis.totalFines)}`}
-            dot="danger"
+            sub="Davomat bo'yicha"
           />
         </section>
 
-        {loading ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2" role="tablist">
+            {(
+              [
+                { key: "hisob", label: isAdmin ? "Oylik hisob" : "Mening hisobim", icon: Wallet, show: true },
+                { key: "davomat", label: "Kunlik davomat", icon: CalendarCheck, show: isAdmin },
+                {
+                  key: "sorovlar",
+                  label: `So'rovlar (${pendingCount})`,
+                  icon: Inbox,
+                  show: isAdmin,
+                },
+              ] as const
+            )
+              .filter((t) => t.show)
+              .map((t) => {
+                const active = tab === t.key;
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(t.key)}
+                    className="px-3.5 py-2 rounded-[7px] text-[12px] font-semibold border flex items-center gap-2 cursor-pointer"
+                    style={{
+                      background: active ? "var(--primary-subtle)" : "var(--bg-surface)",
+                      borderColor: active ? "var(--primary-border)" : "var(--border-1)",
+                      color: active ? "var(--text-0)" : "var(--text-2)",
+                    }}
+                  >
+                    <Icon size={14} />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+          {isAdmin && tab === "hisob" && (
+            <button
+              type="button"
+              onClick={() => setAdjustDrawer(true)}
+              className="btn-primary-gradient py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
+            >
+              Bonus yoki jarima
+            </button>
+          )}
+        </div>
+
+        {feedback && (
           <div
-            className="pms-panel p-8 text-center text-[12px]"
-            style={{ color: "var(--text-3)" }}
+            className="text-[11.5px] px-3.5 py-2 rounded-[7px] border"
+            role="status"
+            style={{
+              background: feedback.type === "error" ? "var(--danger-tint)" : "var(--success-tint)",
+              borderColor: feedback.type === "error" ? "var(--danger)" : "var(--success)",
+              color: feedback.type === "error" ? "var(--danger-text)" : "var(--success-text)",
+            }}
           >
+            {feedback.text}
+          </div>
+        )}
+
+        {tab === "davomat" && isAdmin ? (
+          <DailyAttendancePanel onSaved={loadData} />
+        ) : tab === "sorovlar" && isAdmin ? (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <div className="pms-panel p-4 flex flex-col gap-2.5">
+              <h2 className="text-[14px] font-bold" style={{ color: "var(--text-0)" }}>
+                Avans so&apos;rovlari ({pendingAdvances.length})
+              </h2>
+              {pendingAdvances.length === 0 ? (
+                <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                  Kutilayotgan avans so&apos;rovlari yo&apos;q.
+                </div>
+              ) : (
+                pendingAdvances.map((req) => (
+                  <div
+                    key={req.id}
+                    className="rounded-[8px] border p-3 flex flex-col gap-2 text-[12px]"
+                    style={{ background: "var(--bg-card-inner)", borderColor: "var(--border-1)" }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        href={`/profil/${req.staff_id}`}
+                        className="font-semibold hover:underline"
+                        style={{ color: "var(--text-0)" }}
+                      >
+                        {staffNameById.get(req.staff_id) ?? "Xodim"}
+                      </Link>
+                      <strong style={{ color: "var(--warning-text)" }}>{formatSom(req.amount)}</strong>
+                    </div>
+                    <div style={{ color: "var(--text-2)" }}>{req.reason}</div>
+                    <div className="text-[10.5px]" style={{ color: "var(--text-3)" }}>
+                      {periodMonthLabel(req.period_month)} · {formatUzDate(req.created_at)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(["naqd", "karta"] as const).map((m) => {
+                        const active = (advanceMethods[req.id] ?? "naqd") === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setAdvanceMethods((prev) => ({ ...prev, [req.id]: m }))}
+                            className="px-2.5 py-1 rounded-[5px] border text-[11px] cursor-pointer"
+                            style={{
+                              background: active ? "var(--primary-subtle)" : "var(--bg-control)",
+                              borderColor: active ? "var(--primary-border)" : "var(--border-1)",
+                              color: active ? "var(--text-0)" : "var(--text-2)",
+                            }}
+                          >
+                            {m === "naqd" ? "Naqd" : "Karta"}
+                          </button>
+                        );
+                      })}
+                      <span className="flex-1" />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleAdvanceDecision(req, "reject")}
+                        className="px-2.5 py-1 rounded-[5px] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        style={{ background: "var(--danger-tint)", color: "var(--danger-text)" }}
+                      >
+                        Rad etish
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleAdvanceDecision(req, "approve")}
+                        className="px-2.5 py-1 rounded-[5px] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        style={{ background: "var(--success-tint)", color: "var(--success-text)" }}
+                      >
+                        Tasdiqlash va to&apos;lash
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="pms-panel p-4 flex flex-col gap-2.5">
+              <h2 className="text-[14px] font-bold" style={{ color: "var(--text-0)" }}>
+                Ta&apos;til va ruxsat so&apos;rovlari ({pendingLeaves.length})
+              </h2>
+              {pendingLeaves.length === 0 ? (
+                <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                  Kutilayotgan so&apos;rovlar yo&apos;q.
+                </div>
+              ) : (
+                pendingLeaves.map((req) => (
+                  <div
+                    key={req.id}
+                    className="rounded-[8px] border p-3 flex flex-col gap-2 text-[12px]"
+                    style={{ background: "var(--bg-card-inner)", borderColor: "var(--border-1)" }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        href={`/profil/${req.staff_id}`}
+                        className="font-semibold hover:underline"
+                        style={{ color: "var(--text-0)" }}
+                      >
+                        {staffNameById.get(req.staff_id) ?? "Xodim"}
+                      </Link>
+                      <StatusPill label={LEAVE_LABELS[req.leave_type] ?? req.leave_type} tone="info" compact />
+                    </div>
+                    <div style={{ color: "var(--text-1)" }}>
+                      {req.start_date} — {req.end_date}
+                    </div>
+                    <div style={{ color: "var(--text-2)" }}>{req.reason}</div>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleLeaveDecision(req, "reject")}
+                        className="px-2.5 py-1 rounded-[5px] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        style={{ background: "var(--danger-tint)", color: "var(--danger-text)" }}
+                      >
+                        Rad etish
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleLeaveDecision(req, "approve")}
+                        className="px-2.5 py-1 rounded-[5px] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        style={{ background: "var(--success-tint)", color: "var(--success-text)" }}
+                      >
+                        Tasdiqlash
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : loading ? (
+          <div className="pms-panel p-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
             Maosh va davomat ma&apos;lumotlari yuklanmoqda...
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => setAdjustDrawer(true)}
-                className="btn-primary-gradient self-end py-2 px-4 rounded-[6px] text-[12px] font-semibold cursor-pointer transition-all active:scale-[0.98]"
-              >
-                Bonus yoki jarima
-              </button>
             <PayrollTablePanel
               rows={visibleRows}
-              allRowsCount={allRows.length}
+              allRowsCount={rows.length}
               roleCounts={roleCounts}
               roleFilter={roleFilter}
               onRoleFilterChange={setRoleFilter}
@@ -450,31 +557,64 @@ export function MaoshlarBoard() {
               selectedStaffId={selectedStaffId}
               onSelectStaff={(id) => {
                 setSelectedStaffId(id);
-                setAdjustDrawer(true);
+                if (isAdmin) setAdjustDrawer(true);
               }}
               onOpenPayslip={setPayslipStaffId}
-              onExportCsv={handleExportCsv}
+              onExportCsv={handleExport}
               isAdmin={isAdmin}
+              currentUserId={user.id}
             />
 
-            <SlideOverDrawer
+            {!isAdmin && myRow && (
+              <div className="pms-panel p-4 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[14px] font-bold" style={{ color: "var(--text-0)" }}>
+                      Mening davomatim
+                    </h2>
+                    <p className="text-[11px] mt-0.5" style={{ color: "var(--text-3)" }}>
+                      Davomatni administrator belgilaydi. Ta&apos;til yoki avans so&apos;rovini profilingizdan yuboring.
+                    </p>
+                  </div>
+                  <Link
+                    href="/profil"
+                    className="px-3 py-1.5 rounded-[6px] border text-[11.5px] font-semibold"
+                    style={{ background: "var(--bg-control)", borderColor: "var(--border-1)", color: "var(--text-1)" }}
+                  >
+                    Mening profilim
+                  </Link>
+                </div>
+                <div className="max-w-[460px]">
+                  <MonthlyAttendanceCalendar
+                    staffId={myRow.staff.id}
+                    month={periodMonth}
+                    records={myAttendance}
+                    canEdit={false}
+                    onMonthChange={setPeriodMonth}
+                    onChanged={loadData}
+                  />
+                </div>
+              </div>
+            )}
+
+            {isAdmin && (
+              <SlideOverDrawer
                 open={adjustDrawer}
                 onClose={() => setAdjustDrawer(false)}
-                title="Xodim maoshi"
+                title="Bonus va jarima"
                 width="md"
               >
-                
                 <AdjustmentDrawer
-              isAdmin={isAdmin}
-              staffList={scopedStaff}
-              selectedStaffId={selectedStaffId}
-              onSelectStaff={setSelectedStaffId}
-              selectedRow={selectedRow}
-              selectedAdjustments={selectedAdjustments}
-              onSubmitAdjustment={handleSubmitAdjustment}
-            />
+                  isAdmin={isAdmin}
+                  staffList={rows.map((r) => r.staff)}
+                  selectedStaffId={selectedStaffId}
+                  onSelectStaff={setSelectedStaffId}
+                  selectedRow={selectedRow}
+                  selectedAdjustments={selectedRow?.adjustments ?? []}
+                  onSubmitAdjustment={handleSubmitAdjustment}
+                />
               </SlideOverDrawer>
-
+            )}
           </div>
         )}
       </div>
@@ -482,13 +622,22 @@ export function MaoshlarBoard() {
       {payslipRow && (
         <PayslipModal
           row={payslipRow}
-          adjustments={payslipAdjustments}
+          adjustments={payslipRow.adjustments}
           periodMonth={periodMonth}
           isAdmin={isAdmin}
           onClose={() => setPayslipStaffId(null)}
-          onUpdateWorkDays={handleUpdateWorkDays}
           onMarkPaid={handleMarkPaid}
+          onPayAdvance={handlePayAdvance}
         />
+      )}
+
+      {!isAdmin && rows.length === 0 && !loading && (
+        <div className="pms-panel p-6 mt-4 flex items-center gap-3">
+          <ShieldAlert size={20} style={{ color: "var(--warning)" }} />
+          <div className="text-[12px]" style={{ color: "var(--text-2)" }}>
+            Sizning maosh ma&apos;lumotlaringiz topilmadi. Administratorga murojaat qiling.
+          </div>
+        </div>
       )}
     </AppShell>
   );

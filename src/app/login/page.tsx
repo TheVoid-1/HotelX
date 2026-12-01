@@ -3,13 +3,8 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, Lock, LogIn, User } from "lucide-react";
+import { getHomePathForRole } from "@/lib/pmsAccess";
 import type { StaffRole } from "@/types/pms";
-
-function getHomePathForRole(role: StaffRole): string {
-  if (role === "xona_xizmatchisi") return "/tozalash";
-  if (role === "xizmat_xodimi") return "/xizmatlar";
-  return "/pms";
-}
 
 export default function StaffLoginPage() {
   const router = useRouter();
@@ -65,11 +60,14 @@ export default function StaffLoginPage() {
     e.preventDefault();
     setError(null);
 
-    if (newPassword.trim().length < 6) {
-      setError("Yangi parol kamida 6 ta belgidan iborat bo'lishi kerak.");
+    const pwd = newPassword.trim();
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pwd)) {
+      setError(
+        "Yangi parol kamida 8 ta belgidan iborat bo'lishi hamda harf va raqam o'z ichiga olishi shart."
+      );
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (pwd !== confirmPassword.trim()) {
       setError("Parollar mos kelmadi.");
       return;
     }
@@ -176,7 +174,7 @@ export default function StaffLoginPage() {
                   type="text"
                   value={login}
                   onChange={(e) => setLogin(e.target.value)}
-                  placeholder="Masalan: javohir.admin"
+                  placeholder="Loginni kiriting"
                   required
                   autoFocus
                   className="bg-transparent border-none outline-none text-[12.5px] w-full"
@@ -249,13 +247,13 @@ export default function StaffLoginPage() {
                 className="block text-[11px] font-semibold mb-1.5"
                 style={{ color: "var(--text-2)" }}
               >
-                Yangi parol (kamida 6 belgi)
+                Yangi parol (kamida 8 belgi: harf va raqam)
               </label>
               <input
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Yangi parol"
+                placeholder="Kamida 8 belgi (harf + raqam)"
                 required
                 autoFocus
                 className="w-full px-3 py-2 rounded-[8px] border text-[12.5px] outline-none"

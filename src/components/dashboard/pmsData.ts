@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase/client";
 import type {
   AuditLogItem,
   BookingItem,
+  BookingRoomItem,
   GuestItem,
   PaymentItem,
   RoomItem,
@@ -238,6 +239,7 @@ export function computeRoomDisplayState(
 export interface DashboardBundle {
   rooms: RoomItem[];
   bookings: BookingWithDetails[];
+  bookingRooms?: BookingRoomItem[];
   payments: PaymentItem[];
   auditLogs: AuditLogItem[];
   staff: StaffMember[];
@@ -272,7 +274,7 @@ export async function fetchDashboardBundle(): Promise<DashboardBundle> {
       .limit(20),
     supabase
       .from("staff")
-      .select("id, login, full_name, role, shift_label, base_salary, work_days, is_active, must_change_password, created_at")
+      .select("id, login, full_name, role, is_active, must_change_password, created_at")
       .order("full_name", { ascending: true }),
   ]);
 
@@ -287,12 +289,14 @@ export async function fetchDashboardBundle(): Promise<DashboardBundle> {
     bookings: (bookingsRes.data ?? []) as unknown as BookingWithDetails[],
     payments: (paymentsRes.data ?? []) as PaymentItem[],
     auditLogs: (auditRes.data ?? []) as AuditLogItem[],
-    staff: (staffRes.data ?? []) as StaffMember[],
+    staff: ((staffRes.data ?? []) as Omit<StaffMember, "base_salary" | "work_days">[]).map(
+      (s) => ({ ...s, base_salary: 0, work_days: 0 })
+    ) as StaffMember[],
   };
 }
 
 export async function fetchTaqvimBundle(): Promise<DashboardBundle> {
-  const [roomsRes, bookingsRes] = await Promise.all([
+  const [roomsRes, bookingsRes, bookingRoomsRes] = await Promise.all([
     supabase
       .from("rooms")
       .select(ROOM_COLS)
@@ -302,6 +306,10 @@ export async function fetchTaqvimBundle(): Promise<DashboardBundle> {
       .select(BOOKING_WITH_RELATIONS_COLS)
       .neq("status", "bekor_qilingan")
       .order("check_in_date", { ascending: true }),
+    supabase
+      .from("booking_rooms")
+      .select("*")
+      .neq("status", "bekor_qilingan"),
   ]);
 
   if (roomsRes.error) throw new Error(roomsRes.error.message);
@@ -310,6 +318,7 @@ export async function fetchTaqvimBundle(): Promise<DashboardBundle> {
   return {
     rooms: (roomsRes.data ?? []) as RoomItem[],
     bookings: (bookingsRes.data ?? []) as unknown as BookingWithDetails[],
+    bookingRooms: (bookingRoomsRes.data ?? []) as BookingRoomItem[],
     payments: [],
     auditLogs: [],
     staff: [],
@@ -328,7 +337,7 @@ export async function fetchRoomsBundle(): Promise<DashboardBundle> {
       .eq("status", "joylashgan"),
     supabase
       .from("staff")
-      .select("id, login, full_name, role, shift_label, base_salary, work_days, is_active, must_change_password, created_at")
+      .select("id, login, full_name, role, is_active, must_change_password, created_at")
       .eq("role", "xona_xizmatchisi")
       .eq("is_active", true)
       .order("full_name", { ascending: true }),
@@ -343,7 +352,9 @@ export async function fetchRoomsBundle(): Promise<DashboardBundle> {
     bookings: (bookingsRes.data ?? []) as unknown as BookingWithDetails[],
     payments: [],
     auditLogs: [],
-    staff: (staffRes.data ?? []) as StaffMember[],
+    staff: ((staffRes.data ?? []) as Omit<StaffMember, "base_salary" | "work_days">[]).map(
+      (s) => ({ ...s, base_salary: 0, work_days: 0 })
+    ) as StaffMember[],
   };
 }
 

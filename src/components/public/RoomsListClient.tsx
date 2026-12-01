@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Users, Maximize2, ArrowRight, Info, Layers } from "lucide-react";
-import { formatSom } from "@/lib/format";
 import { usePublicLang } from "./PublicLangContext";
-import { getCategoryMeta } from "./publicData";
+import { formatPublicSom, getCategoryMeta, ruPlural } from "./publicData";
 import type { PublicRoomSummary } from "./serverPublicData";
 
 interface RoomsListClientProps {
@@ -144,7 +143,10 @@ export function RoomsListClient({ rooms }: RoomsListClientProps) {
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <Layers className="h-3.5 w-3.5 text-[#C5A880]" />
-                          {group.rooms.length} {t("ta xona", "номеров")}
+                          {group.rooms.length}{" "}
+                          {lang === "ru"
+                            ? ruPlural(group.rooms.length, "номер", "номера", "номеров")
+                            : "ta xona"}
                         </span>
                       </div>
 
@@ -178,7 +180,7 @@ export function RoomsListClient({ rooms }: RoomsListClientProps) {
                           {t("Bazaviy kechalik narx", "Базовая цена за ночь")}
                         </span>
                         <span className="text-xl font-semibold text-[#0D1B2A]">
-                          {formatSom(group.minPrice)}
+                          {formatPublicSom(group.minPrice, lang)}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-3">

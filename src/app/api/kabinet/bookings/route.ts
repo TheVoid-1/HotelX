@@ -1,18 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import {
-  getAuthenticatedCustomer,
-  isBookingOwner,
-} from "@/app/api/kabinet/_lib/auth";
+import { isBookingOwner, requireCustomer } from "@/app/api/kabinet/_lib/auth";
 
 export async function GET() {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   const { customer } = auth;
   const supabase = getSupabaseServer();
@@ -162,8 +154,9 @@ export async function GET() {
           )
       : 0;
 
-    const baseTotal = owner ? (b.agreed_price ?? b.total_amount) : 0;
-    const totalDue = owner ? baseTotal + serviceChargesTotal + (b.early_late_fee ?? 0) : null;
+    // PMS da `total_amount` allaqachon kelishilgan narx, erta/kech to'lov, kassaga
+    // yozilgan xizmatlar va zararlarni o'z ichiga oladi: qayta qo'shilmaydi.
+    const totalDue = owner ? b.total_amount : null;
     const paidAmount = owner ? b.paid_amount : null;
     const balance =
       owner && totalDue !== null && paidAmount !== null

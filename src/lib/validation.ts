@@ -3,8 +3,15 @@
  * Faqat 9 ta raqamni oladi, paste qilinsa ortiqchasini qirqadi.
  */
 export function formatUzPhoneInput(raw: string): string {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("998") && digits.length > 9) {
+  const trimmed = raw.trimStart();
+  let digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("+")) {
+    if (digits.startsWith("998")) {
+      digits = digits.slice(3);
+    } else if (digits.length <= 2) {
+      digits = "";
+    }
+  } else if (digits.startsWith("998") && digits.length > 9) {
     digits = digits.slice(3);
   }
   digits = digits.slice(0, 9);
@@ -26,9 +33,13 @@ export function isValidUzPhone(phone: string): boolean {
 
 /**
  * Faqat musbat natural raqamlarni qabul qiladi (maksimal 12 ta raqam).
+ * Manfiy sonlarni 0 ga qaytaradi va .xx kasr qismini yaxlitlamasdan ajratadi.
  */
 export function sanitizePositiveAmount(raw: string, maxDigits = 12): number {
-  const digits = raw.replace(/\D/g, "").slice(0, maxDigits);
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith("-")) return 0;
+  const withoutFraction = trimmed.replace(/[.,]\d{1,2}$/, "");
+  const digits = withoutFraction.replace(/\D/g, "").slice(0, maxDigits);
   return digits ? Number(digits) : 0;
 }
 
@@ -40,10 +51,12 @@ export function sanitizeRoomNumber(raw: string): string {
 }
 
 /**
- * Mehmon ismi: faqat harflar, bo'sh joy va defis; max 50 belgi.
+ * Mehmon ismi: faqat harflar, bo'sh joy, apostrof va defis; max 50 belgi.
  */
 export function sanitizeGuestName(raw: string): string {
-  return raw.replace(/[^a-zA-Zа-яА-ЯёЁўқғҳЎҚҒҲ'\-\s]/g, "").slice(0, 50);
+  return raw
+    .replace(/[^a-zA-Zа-яА-ЯёЁўқғҳЎҚҒҲ'\u2018\u2019\u02BB\u02BC`\-\s]/g, "")
+    .slice(0, 50);
 }
 
 /**

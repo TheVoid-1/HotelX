@@ -227,7 +227,7 @@ export interface SiteContactsContent {
 export const DEFAULT_CONTACTS_UZ: SiteContactsContent = {
   phone: "+998 (71) 200-45-00",
   email: "info@hotelx.uz",
-  address: "Toshkent viloyati, Bo'stonliq tumani, Chimyon yo'li 14-uy (Namuna manzil)",
+  address: "Toshkent viloyati, Bo'stonliq tumani, Chimyon yo'li 14-uy",
   hours: "Resepsion: 24/7 · Bron bo'limi: 08:00 — 22:00",
   telegram: "@hotelx_uz",
 };
@@ -235,10 +235,73 @@ export const DEFAULT_CONTACTS_UZ: SiteContactsContent = {
 export const DEFAULT_CONTACTS_RU: SiteContactsContent = {
   phone: "+998 (71) 200-45-00",
   email: "info@hotelx.uz",
-  address: "Ташкентская область, Бостанлыкский район, ул. Чимган 14 (Пример адреса)",
+  address: "Ташкентская область, Бостанлыкский район, ул. Чимган 14",
   hours: "Ресепшн: 24/7 · Отдел бронирования: 08:00 — 22:00",
   telegram: "@hotelx_uz",
 };
+
+export function formatPublicSom(amount: number, lang: "uz" | "ru"): string {
+  const num = Number.isFinite(amount) ? Math.round(amount) : 0;
+  const formatted = num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return lang === "ru" ? `${formatted} сум` : `${formatted} so'm`;
+}
+
+export function ruPlural(
+  count: number,
+  one: string,
+  few: string,
+  many: string
+): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+const SERVICE_CATEGORY_RU: Record<string, string> = {
+  transport: "Трансфер и транспорт",
+  "sog'lomlashtirish": "Спа и оздоровление",
+  soglomlashtirish: "Спа и оздоровление",
+  ovqatlanish: "Питание",
+  ekskursiya: "Экскурсии",
+  umumiy: "Общие услуги",
+  bolalar: "Для детей",
+  biznes: "Бизнес-услуги",
+};
+
+export function translateServiceCategory(
+  category: string,
+  lang: "uz" | "ru"
+): string {
+  if (lang !== "ru") return category;
+  const key = category.trim().toLowerCase();
+  return SERVICE_CATEGORY_RU[key] ?? category;
+}
+
+export function translateServiceName(name: string, lang: "uz" | "ru"): string {
+  if (lang !== "ru") return name;
+  const lower = name.toLowerCase();
+  if (lower.includes("aeroport") && lower.includes("transfer")) {
+    return "VIP-трансфер из аэропорта (Mercedes S-Class)";
+  }
+  if (lower.includes("spa") && lower.includes("hamam")) {
+    return "Спа и хаммам комплекс (2 часа)";
+  }
+  if (lower.includes("xonaga kechki ovqat")) {
+    return "Ужин в номер (Меню от шефа)";
+  }
+  if (lower.includes("nonushta")) {
+    return "Завтрак в номер";
+  }
+  if (lower.includes("ekskursiya") || lower.includes("tog'")) {
+    return "Горная экскурсия с гидом";
+  }
+  if (lower.includes("kir yuvish") || lower.includes("kimyoviy")) {
+    return "Прачечная и химчистка";
+  }
+  return name;
+}
 
 export interface FaqEntry {
   q: string;

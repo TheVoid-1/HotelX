@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { getAuthenticatedCustomer } from "@/app/api/kabinet/_lib/auth";
+import { requireCustomer } from "@/app/api/kabinet/_lib/auth";
 
 export interface CustomerNotificationItem {
   id: string;
@@ -14,13 +14,8 @@ export interface CustomerNotificationItem {
 }
 
 export async function GET() {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   const { customer } = auth;
   const supabase = getSupabaseServer();

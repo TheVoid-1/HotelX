@@ -24,7 +24,6 @@ export async function GET(req: NextRequest) {
       login: staff.login,
       full_name: staff.full_name,
       role: staff.role,
-      shift_label: staff.shift_label,
       must_change_password: staff.must_change_password,
     },
   });

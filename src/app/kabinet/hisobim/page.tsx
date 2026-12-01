@@ -40,6 +40,9 @@ export default function KabinetBillingPage() {
       .then((data: { bookings?: BillingBooking[] }) => {
         if (active) setBookings((data.bookings ?? []).filter((b) => b.is_owner));
       })
+      .catch(() => {
+        if (active) setBookings([]);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -121,7 +124,13 @@ export default function KabinetBillingPage() {
         ) : (
           <div className="space-y-4">
             {bookings.map((b) => {
-              const roomCharges = b.agreed_price ?? b.total_amount ?? 0;
+              const totalDueVal = b.total_due ?? b.total_amount ?? 0;
+              const servicesVal = b.service_charges_total ?? 0;
+              const earlyLateVal = b.early_late_fee ?? 0;
+              const roomCharges = Math.max(
+                0,
+                totalDueVal - servicesVal - earlyLateVal
+              );
               return (
                 <div
                   key={b.id}

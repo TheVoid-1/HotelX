@@ -73,6 +73,8 @@ export default function KabinetHomePage() {
           const nData = (await nRes.json()) as { notifications?: SummaryNotification[] };
           setNotifications(nData.notifications ?? []);
         }
+      } catch {
+        // Silently degrade to empty state on network failure
       } finally {
         if (active) setLoading(false);
       }

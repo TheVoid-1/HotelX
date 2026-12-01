@@ -401,7 +401,21 @@ export function GuestDetailPanel({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setEditing((prev) => !prev)}
+            onClick={() => {
+              const nextEditing = !editing;
+              setEditing(nextEditing);
+              if (nextEditing && guest.passport_serial) {
+                void writeAuditLog({
+                  actorName: user.fullName,
+                  actorRole: user.role,
+                  category: "Xavfsizlik",
+                  action: "Pasport ma'lumoti ko'rildi (tahrir rejimi)",
+                  details: `${guest.full_name} (${maskPassport(
+                    guest.passport_serial
+                  )}) tahrir rejimida ochildi`,
+                });
+              }
+            }}
             className="px-2.5 py-1.5 rounded-[5px] border text-[11px] font-medium flex items-center gap-1 cursor-pointer"
             style={{
               background: editing ? "var(--primary-subtle)" : "var(--bg-control)",

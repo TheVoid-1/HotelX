@@ -14,6 +14,7 @@ import {
   UserPlus,
   Wrench,
 } from "lucide-react";
+import Link from "next/link";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
@@ -50,13 +51,24 @@ const SECTION_LABELS: Record<string, string> = {
   faq: "Ko'p beriladigan savollar (FAQ)",
 };
 
-function generateTempPassword(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+async function apiCall<T>(
+  url: string,
+  init?: RequestInit
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: (data as { error?: string }).error ?? "Server xatosi." };
+    }
+    return { ok: true, data: data as T };
+  } catch {
+    return { ok: false, error: "Server bilan aloqa uzildi." };
   }
-  return `HX-${code}`;
 }
 
 function sanitizeLogin(raw: string): string {
@@ -110,17 +122,14 @@ export function SozlamalarBoard() {
   const [newFullName, setNewFullName] = useState("");
   const [newLogin, setNewLogin] = useState("");
   const [newRole, setNewRole] = useState<StaffRole>("xona_xizmatchisi");
-  const [newShift, setNewShift] = useState("Kunduzgi smena · 08:00-17:00");
   const [newSalary, setNewSalary] = useState<number>(4200000);
-  const [newTempPassword, setNewTempPassword] = useState<string>(() =>
-    generateTempPassword()
-  );
+  const [newWorkDays, setNewWorkDays] = useState<number>(26);
   const [creatingStaff, setCreatingStaff] = useState(false);
 
   // Staff edit state
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [editStaffSalary, setEditStaffSalary] = useState<number>(0);
-  const [editStaffShift, setEditStaffShift] = useState<string>("");
+  const [editStaffWorkDays, setEditStaffWorkDays] = useState<number>(26);
   const [editStaffRole, setEditStaffRole] = useState<StaffRole>("resepsionist");
 
   // Issued credential banner
@@ -147,50 +156,40 @@ export function SozlamalarBoard() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const [staffRes, catRes, sessRes, contentRes, resetRes] = await Promise.all([
-      supabase
-        .from("staff")
-        .select("*")
-        .order("is_active", { ascending: false })
-        .order("role", { ascending: true })
-        .order("full_name", { ascending: true }),
+    const [staffRes, catRes, contentRes, resetRes] = await Promise.all([
+      apiCall<{ staff: StaffMember[]; sessionCounts: Record<string, number> }>(
+        "/api/pms/staff"
+      ),
       supabase
         .from("damage_catalog")
         .select("*")
         .order("is_active", { ascending: false })
         .order("item_name", { ascending: true }),
       supabase
-        .from("staff_sessions")
-        .select("staff_id")
-        .eq("is_revoked", false),
-      supabase
         .from("site_content")
         .select("*")
         .order("section_key", { ascending: true }),
-      supabase
-        .from("password_reset_requests")
-        .select("*")
-        .order("created_at", { ascending: false }),
+      apiCall<{ requests: PasswordResetRequestRow[] }>(
+        "/api/pms/password-reset-requests"
+      ),
     ]);
 
-    if (staffRes.data) setStaffList(staffRes.data as StaffMember[]);
-    if (catRes.data) setCatalog(catRes.data as DamageCatalogItem[]);
-    if (sessRes.data) {
-      const counts: Record<string, number> = {};
-      for (const row of sessRes.data) {
-        counts[row.staff_id] = (counts[row.staff_id] ?? 0) + 1;
-      }
-      setActiveSessionCounts(counts);
+    if (staffRes.ok) {
+      setStaffList(staffRes.data.staff);
+      setActiveSessionCounts(staffRes.data.sessionCounts ?? {});
+    } else {
+      setFeedback({ type: "error", text: staffRes.error });
     }
+    if (catRes.data) setCatalog(catRes.data as DamageCatalogItem[]);
     if (contentRes.data) setSiteContents(contentRes.data as SiteContentItem[]);
-    if (resetRes.data)
-      setResetRequests(resetRes.data as PasswordResetRequestRow[]);
+    if (resetRes.ok) setResetRequests(resetRes.data.requests);
     setLoading(false);
   }, []);
 
   useEffect(() => {
+    if (!ready || user.role !== "administrator") return;
     loadData();
-  }, [loadData]);
+  }, [loadData, ready, user.role]);
 
   const filteredStaff = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -215,7 +214,6 @@ export function SozlamalarBoard() {
 
     const cleanName = sanitizeGuestName(newFullName).trim();
     const cleanLogin = sanitizeLogin(newLogin);
-    const cleanShift = newShift.trim().slice(0, 60);
 
     if (cleanName.length < 3) {
       setFeedback({
@@ -238,72 +236,38 @@ export function SozlamalarBoard() {
       });
       return;
     }
-    if (newTempPassword.trim().length < 6) {
-      setFeedback({
-        type: "error",
-        text: "Vaqtinchalik parol kamida 6 ta belgidan iborat bo'lishi shart.",
-      });
-      return;
-    }
 
     setCreatingStaff(true);
     try {
-      const { data, error } = await supabase
-        .from("staff")
-        .insert({
-          full_name: cleanName,
-          login: cleanLogin,
-          role: newRole,
-          shift_label: cleanShift || "Smena A",
-          base_salary: newSalary,
-          work_days: 0,
-          is_active: true,
-          must_change_password: true,
-        })
-        .select("*")
-        .single();
-
-      if (error || !data) {
-        setFeedback({
-          type: "error",
-          text: "Xodim akkauntini yaratishda xatolik yuz berdi.",
-        });
+      const res = await apiCall<{ staff: StaffMember; tempPassword: string }>(
+        "/api/pms/staff",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            fullName: cleanName,
+            login: cleanLogin,
+            role: newRole,
+            baseSalary: newSalary,
+            workDays: newWorkDays,
+          }),
+        }
+      );
+      if (!res.ok) {
+        setFeedback({ type: "error", text: res.error });
         return;
       }
 
-      const { error: pwdErr } = await supabase.rpc("set_staff_password", {
-        p_staff_id: data.id,
-        p_new_password: newTempPassword.trim(),
-        p_must_change: true,
-      });
-
-      if (pwdErr) {
-        setFeedback({
-          type: "error",
-          text: "Xodim yaratildi, lekin parol o'rnatishda xatolik yuz berdi.",
-        });
-        return;
-      }
-
-      await supabase.from("audit_logs").insert({
-        actor_name: user.fullName,
-        actor_role: ROLE_LABELS[user.role],
-        category: "Sozlamalar",
-        action: `Yangi xodim akkaunti yaratildi: ${cleanName}`,
-        details: `Login: ${cleanLogin} · Rol: ${ROLE_LABELS[newRole]}`,
-      });
-
-      setStaffList((prev) => [data as StaffMember, ...prev]);
+      setStaffList((prev) => [res.data.staff, ...prev]);
       setIssuedCredential({
         fullName: cleanName,
         login: cleanLogin,
-        tempPassword: newTempPassword.trim(),
+        tempPassword: res.data.tempPassword,
         mode: "yaratildi",
       });
       setCopiedCred(false);
       setNewFullName("");
       setNewLogin("");
-      setNewTempPassword(generateTempPassword());
+      setStaffDrawer(false);
       setFeedback({
         type: "success",
         text: `${cleanName} uchun yangi akkaunt yaratildi.`,
@@ -315,29 +279,28 @@ export function SozlamalarBoard() {
 
   const handleResetPassword = async (member: StaffMember) => {
     setFeedback(null);
-    const tempPassword = generateTempPassword();
-    const { error } = await supabase.rpc("set_staff_password", {
-      p_staff_id: member.id,
-      p_new_password: tempPassword,
-      p_must_change: true,
-    });
-
-    if (error) {
+    if (member.id === user.id) {
       setFeedback({
         type: "error",
-        text: "Parolni tiklashda xatolik yuz berdi.",
+        text: "O'z parolingizni Profil sahifasidan almashtiring.",
       });
       return;
     }
-
-    await supabase
-      .from("staff_sessions")
-      .update({
-        is_revoked: true,
-        revoked_at: new Date().toISOString(),
-      })
-      .eq("staff_id", member.id)
-      .eq("is_revoked", false);
+    if (
+      !window.confirm(
+        `${member.full_name} parolini tiklaysizmi? Uning barcha faol sessiyalari yopiladi.`
+      )
+    ) {
+      return;
+    }
+    const res = await apiCall<{ tempPassword: string }>(
+      `/api/pms/staff/${member.id}/password`,
+      { method: "POST" }
+    );
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
+    }
 
     setActiveSessionCounts((prev) => ({ ...prev, [member.id]: 0 }));
     setStaffList((prev) =>
@@ -348,91 +311,67 @@ export function SozlamalarBoard() {
     setIssuedCredential({
       fullName: member.full_name,
       login: member.login,
-      tempPassword,
+      tempPassword: res.data.tempPassword,
       mode: "tiklandi",
     });
     setCopiedCred(false);
-
-    await supabase.from("notifications").insert({
-      title: `Parol tiklandi: ${member.full_name}`,
-      message: `${member.login} akkaunti uchun vaqtinchalik parol berildi. Kirishda yangi parol o'rnatish talab etiladi.`,
-      category: "xavfsizlik",
-      target_role: "administrator",
-      priority: "muhim",
-      action_url: "/sozlamalar",
-    });
-
-    await supabase.from("audit_logs").insert({
-      actor_name: user.fullName,
-      actor_role: ROLE_LABELS[user.role],
-      category: "Sozlamalar",
-      action: `${member.full_name} paroli tiklandi`,
-      details: `Login: ${member.login}`,
-    });
   };
 
   const handleToggleStaffActive = async (member: StaffMember) => {
+    setFeedback(null);
     const next = !member.is_active;
-    const { error } = await supabase
-      .from("staff")
-      .update({ is_active: next })
-      .eq("id", member.id);
-
-    if (!error) {
-      if (!next) {
-        await supabase
-          .from("staff_sessions")
-          .update({
-            is_revoked: true,
-            revoked_at: new Date().toISOString(),
-          })
-          .eq("staff_id", member.id)
-          .eq("is_revoked", false);
-        setActiveSessionCounts((prev) => ({ ...prev, [member.id]: 0 }));
-      }
-      setStaffList((prev) =>
-        prev.map((s) => (s.id === member.id ? { ...s, is_active: next } : s))
-      );
-      await supabase.from("audit_logs").insert({
-        actor_name: user.fullName,
-        actor_role: ROLE_LABELS[user.role],
-        category: "Sozlamalar",
-        action: `${member.full_name} holati o'zgartirildi`,
-        details: next ? "Faollashtirildi" : "Faolsizlantirildi",
-      });
+    if (!next && member.id === user.id) {
+      setFeedback({ type: "error", text: "O'zingizni bloklay olmaysiz." });
+      return;
     }
+    if (
+      !next &&
+      !window.confirm(
+        `${member.full_name} akkauntini bloklaysizmi? Barcha faol sessiyalari yopiladi.`
+      )
+    ) {
+      return;
+    }
+    const res = await apiCall<{ staff: StaffMember }>(
+      `/api/pms/staff/${member.id}`,
+      { method: "PATCH", body: JSON.stringify({ isActive: next }) }
+    );
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
+    }
+    if (!next) {
+      setActiveSessionCounts((prev) => ({ ...prev, [member.id]: 0 }));
+    }
+    setStaffList((prev) =>
+      prev.map((s) => (s.id === member.id ? res.data.staff : s))
+    );
+    setFeedback({
+      type: "success",
+      text: `${member.full_name} ${next ? "faollashtirildi" : "bloklandi"}.`,
+    });
   };
 
   const handleRevokeStaffSessions = async (member: StaffMember) => {
     setFeedback(null);
-    const { error } = await supabase
-      .from("staff_sessions")
-      .update({
-        is_revoked: true,
-        revoked_at: new Date().toISOString(),
-      })
-      .eq("staff_id", member.id)
-      .eq("is_revoked", false);
-
-    if (error) {
-      setFeedback({
-        type: "error",
-        text: "Sessiyalarni tugatishda xatolik yuz berdi.",
-      });
+    const res = await apiCall<{ ok: boolean }>(
+      `/api/pms/staff/${member.id}/sessions`,
+      { method: "DELETE" }
+    );
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
       return;
     }
-
-    setActiveSessionCounts((prev) => ({ ...prev, [member.id]: 0 }));
-    await supabase.from("audit_logs").insert({
-      actor_name: user.fullName,
-      actor_role: ROLE_LABELS[user.role],
-      category: "Sozlamalar",
-      action: `${member.full_name} barcha faol sessiyalari tugatildi`,
-      details: `Login: ${member.login}`,
-    });
+    setActiveSessionCounts((prev) => ({
+      ...prev,
+      [member.id]: member.id === user.id ? 1 : 0,
+    }));
     setFeedback({
       type: "success",
-      text: `${member.full_name} uchun barcha faol sessiyalar tugatildi.`,
+      text:
+        member.id === user.id
+          ? "Boshqa qurilmalardagi sessiyalaringiz yopildi."
+          : `${member.full_name} uchun barcha faol sessiyalar tugatildi.`,
     });
   };
 
@@ -491,6 +430,11 @@ export function SozlamalarBoard() {
         )
       );
       setEditingContentKey(null);
+      void fetch("/api/pms/revalidate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tags: ["site-content"] }),
+      }).catch(() => undefined);
       setFeedback({
         type: "success",
         text: `${SECTION_LABELS[sectionKey] ?? sectionKey} kontenti saqlandi.`,
@@ -500,121 +444,93 @@ export function SozlamalarBoard() {
     }
   };
 
-  const handleApproveResetRequest = async (req: PasswordResetRequestRow) => {
+  const handleResolveResetRequest = async (
+    req: PasswordResetRequestRow,
+    action: "approve" | "reject"
+  ) => {
     setFeedback(null);
-    const tempPassword = generateTempPassword();
-
-    if (req.customer_id) {
-      const { error: pwdErr } = await supabase.rpc("set_customer_password", {
-        p_customer_id: req.customer_id,
-        p_new_password: tempPassword,
-        p_must_change: true,
-      });
-      if (pwdErr) {
-        setFeedback({
-          type: "error",
-          text: "Mijoz parolini yangilashda xatolik yuz berdi.",
-        });
-        return;
-      }
+    const res = await apiCall<{
+      status: string;
+      phone?: string;
+      tempPassword?: string;
+    }>("/api/pms/password-reset-requests", {
+      method: "PATCH",
+      body: JSON.stringify({ id: req.id, action }),
+    });
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
     }
-
-    const { error } = await supabase
-      .from("password_reset_requests")
-      .update({
-        status: "bajarildi",
-        handled_by: user.id !== "loading" ? user.id : null,
-        note: `Vaqtinchalik parol berildi (${tempPassword})`,
-      })
-      .eq("id", req.id);
-
-    if (!error) {
-      setResetRequests((prev) =>
-        prev.map((r) =>
-          r.id === req.id
-            ? {
-                ...r,
-                status: "bajarildi",
-                note: `Vaqtinchalik parol berildi (${tempPassword})`,
-              }
-            : r
-        )
-      );
-      setIssuedCustomerCred({ phone: req.phone, tempPassword });
+    setResetRequests((prev) =>
+      prev.map((r) =>
+        r.id === req.id
+          ? {
+              ...r,
+              status: res.data.status,
+              note:
+                action === "approve"
+                  ? "Vaqtinchalik parol berildi"
+                  : "Administrator tomonidan rad etildi",
+            }
+          : r
+      )
+    );
+    if (action === "approve" && res.data.tempPassword) {
+      setIssuedCustomerCred({
+        phone: req.phone,
+        tempPassword: res.data.tempPassword,
+      });
       setFeedback({
         type: "success",
-        text: `${req.phone} uchun vaqtinchalik parol yaratildi.`,
+        text: `${req.phone} uchun vaqtinchalik parol yaratildi. U faqat hozir ko'rsatiladi.`,
       });
+    } else {
+      setFeedback({ type: "success", text: "So'rov rad etildi." });
     }
   };
 
-  const handleRejectResetRequest = async (req: PasswordResetRequestRow) => {
-    setFeedback(null);
-    const { error } = await supabase
-      .from("password_reset_requests")
-      .update({
-        status: "rad_etilgan",
-        handled_by: user.id !== "loading" ? user.id : null,
-        note: "Administrator tomonidan rad etildi",
-      })
-      .eq("id", req.id);
-
-    if (!error) {
-      setResetRequests((prev) =>
-        prev.map((r) =>
-          r.id === req.id
-            ? {
-                ...r,
-                status: "rad_etilgan",
-                note: "Administrator tomonidan rad etildi",
-              }
-            : r
-        )
-      );
-      setFeedback({
-        type: "success",
-        text: "So'rov rad etildi.",
-      });
-    }
-  };
+  const handleApproveResetRequest = (req: PasswordResetRequestRow) =>
+    handleResolveResetRequest(req, "approve");
+  const handleRejectResetRequest = (req: PasswordResetRequestRow) =>
+    handleResolveResetRequest(req, "reject");
 
   const startEditStaff = (member: StaffMember) => {
     setEditingStaffId(member.id);
     setEditStaffSalary(member.base_salary);
-    setEditStaffShift(member.shift_label);
+    setEditStaffWorkDays(member.work_days || 26);
     setEditStaffRole(member.role);
   };
 
   const handleSaveStaffEdit = async (memberId: string) => {
     setFeedback(null);
-    const { error } = await supabase
-      .from("staff")
-      .update({
-        base_salary: editStaffSalary,
-        shift_label: editStaffShift.trim().slice(0, 60) || "Smena A",
-        role: editStaffRole,
-      })
-      .eq("id", memberId);
-
-    if (!error) {
-      setStaffList((prev) =>
-        prev.map((s) =>
-          s.id === memberId
-            ? {
-                ...s,
-                base_salary: editStaffSalary,
-                shift_label: editStaffShift.trim().slice(0, 60) || "Smena A",
-                role: editStaffRole,
-              }
-            : s
-        )
-      );
-      setEditingStaffId(null);
-      setFeedback({
-        type: "success",
-        text: "Xodim ma'lumotlari saqlandi.",
-      });
+    const res = await apiCall<{ staff: StaffMember; sessionsRevoked: boolean }>(
+      `/api/pms/staff/${memberId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          baseSalary: editStaffSalary,
+          workDays: editStaffWorkDays,
+          role: editStaffRole,
+        }),
+      }
+    );
+    if (!res.ok) {
+      setFeedback({ type: "error", text: res.error });
+      return;
     }
+    setStaffList((prev) =>
+      prev.map((s) => (s.id === memberId ? res.data.staff : s))
+    );
+    if (res.data.sessionsRevoked) {
+      setActiveSessionCounts((prev) => ({ ...prev, [memberId]: 0 }));
+    }
+    setEditingStaffId(null);
+    setFeedback({
+      type: "success",
+      text: res.data.sessionsRevoked
+        ? "Saqlandi. Rol o'zgargani uchun xodim qayta kirishi kerak."
+        : "Xodim ma'lumotlari saqlandi.",
+    });
   };
 
   const handleCreateCatalogItem = async (e: React.FormEvent) => {
@@ -1051,7 +967,7 @@ export function SozlamalarBoard() {
                     >
                       {[
                         "Xodim / Login",
-                        "Rol & Smena",
+                        "Rol & Norma",
                         "Asosiy Stavka",
                         "Holati",
                         "Harakatlar",
@@ -1075,12 +991,14 @@ export function SozlamalarBoard() {
                           style={{ borderBottom: "1px solid var(--border-1)" }}
                         >
                           <td className="py-2.5 px-3">
-                            <div
-                              className="font-semibold"
+                            <Link
+                              href={`/profil/${member.id}`}
+                              className="font-semibold hover:underline"
                               style={{ color: "var(--text-0)" }}
+                              title="Xodim profilini ochish"
                             >
                               {member.full_name}
-                            </div>
+                            </Link>
                             <div
                               className="text-[10px]"
                               style={{ color: "var(--text-3)" }}
@@ -1106,15 +1024,28 @@ export function SozlamalarBoard() {
                                     label: ROLE_LABELS[r],
                                   }))}
                                 />
-                                <input
-                                  type="text"
-                                  maxLength={60}
-                                  value={editStaffShift}
-                                  onChange={(e) =>
-                                    setEditStaffShift(e.target.value)
-                                  }
-                                  className="pms-input py-1 px-2 text-[11px]"
-                                />
+                                <label
+                                  className="flex items-center gap-1.5 text-[10px]"
+                                  style={{ color: "var(--text-3)" }}
+                                >
+                                  <span>Oylik norma</span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={31}
+                                    value={editStaffWorkDays}
+                                    onChange={(e) =>
+                                      setEditStaffWorkDays(
+                                        Math.min(
+                                          31,
+                                          Math.max(1, Number(e.target.value) || 1)
+                                        )
+                                      )
+                                    }
+                                    className="pms-input py-1 px-2 text-[11px] w-16"
+                                  />
+                                  <span>kun</span>
+                                </label>
                               </div>
                             ) : (
                               <div>
@@ -1125,7 +1056,7 @@ export function SozlamalarBoard() {
                                   className="text-[10px]"
                                   style={{ color: "var(--text-3)" }}
                                 >
-                                  {member.shift_label}
+                                  Norma: {member.work_days || 26} kun/oy
                                 </div>
                               </div>
                             )}
@@ -1366,13 +1297,18 @@ export function SozlamalarBoard() {
                   className="text-[10px] font-semibold uppercase tracking-[0.06em]"
                   style={{ color: "var(--text-2)" }}
                 >
-                  Smena Nomi
+                  Oylik ish kunlari normasi
                 </label>
                 <input
-                  type="text"
-                  maxLength={60}
-                  value={newShift}
-                  onChange={(e) => setNewShift(e.target.value)}
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={newWorkDays}
+                  onChange={(e) =>
+                    setNewWorkDays(
+                      Math.min(31, Math.max(1, Number(e.target.value) || 1))
+                    )
+                  }
                   className="pms-input w-full"
                 />
               </div>
@@ -1403,30 +1339,16 @@ export function SozlamalarBoard() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <label
-                    className="text-[10px] font-semibold uppercase tracking-[0.06em]"
-                    style={{ color: "var(--text-2)" }}
-                  >
-                    Vaqtinchalik Parol
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setNewTempPassword(generateTempPassword())}
-                    className="text-[10px] cursor-pointer"
-                    style={{ color: "var(--primary)" }}
-                  >
-                    Tasodifiy yaratish
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  maxLength={32}
-                  value={newTempPassword}
-                  onChange={(e) => setNewTempPassword(e.target.value)}
-                  className="pms-input w-full"
-                />
+              <div
+                className="text-[11px] rounded-[6px] border px-3 py-2"
+                style={{
+                  borderColor: "var(--border-1)",
+                  color: "var(--text-2)",
+                  background: "var(--bg-control)",
+                }}
+              >
+                Vaqtinchalik parol server tomonidan xavfsiz tarzda yaratiladi va
+                faqat bir marta ko&apos;rsatiladi.
               </div>
 
               <button
@@ -1443,7 +1365,7 @@ export function SozlamalarBoard() {
               </SlideOverDrawer>
 
           </div>
-        ) : (
+        ) : activeTab === "zararlar" ? (
           <div className="flex flex-col gap-3">
               <button
                 type="button"
@@ -1717,7 +1639,7 @@ export function SozlamalarBoard() {
               </SlideOverDrawer>
 
           </div>
-        )}
+        ) : null}
 
         {/* TAB 3: Sayt Kontenti (UZ/RU) */}
         {activeTab === "kontent" && (

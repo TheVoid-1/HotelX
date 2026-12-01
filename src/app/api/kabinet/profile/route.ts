@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { sanitizeGuestName } from "@/lib/validation";
-import { getAuthenticatedCustomer } from "@/app/api/kabinet/_lib/auth";
+import { getAuthenticatedCustomer, requireCustomer } from "@/app/api/kabinet/_lib/auth";
 
 export async function GET() {
   const auth = await getAuthenticatedCustomer();
@@ -20,13 +20,8 @@ interface ProfileUpdatePayload {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   let body: ProfileUpdatePayload;
   try {

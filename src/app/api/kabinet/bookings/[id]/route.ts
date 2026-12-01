@@ -1,23 +1,18 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import {
-  getAuthenticatedCustomer,
-  isBookingOwner,
-} from "@/app/api/kabinet/_lib/auth";
+import { isBookingOwner, requireCustomer } from "@/app/api/kabinet/_lib/auth";
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    return NextResponse.json({ ok: false, error: "Bron topilmadi." }, { status: 404 });
+  }
   const { customer } = auth;
   const supabase = getSupabaseServer();
 
@@ -117,11 +112,15 @@ export async function GET(
         )
     : 0;
 
-  const roomCharges = owner ? (booking.agreed_price ?? booking.total_amount) : null;
-  const totalDue =
-    owner && roomCharges !== null
-      ? roomCharges + serviceChargesTotal + (booking.early_late_fee ?? 0)
-      : null;
+  // `total_amount` PMS da yakuniy hisob: xizmatlar, erta/kech to'lov va zararlar
+  // allaqachon qo'shilgan. Xona ulushi shundan ajratib ko'rsatiladi.
+  const totalDue = owner ? booking.total_amount : null;
+  const roomCharges = owner
+    ? Math.max(
+        0,
+        booking.total_amount - serviceChargesTotal - (booking.early_late_fee ?? 0)
+      )
+    : null;
   const balance =
     owner && totalDue !== null ? Math.max(0, totalDue - booking.paid_amount) : null;
 

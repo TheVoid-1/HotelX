@@ -46,6 +46,11 @@ export default function KabinetServicesPage() {
           setEligibleStays(data.eligible_stays ?? []);
         }
       )
+      .catch(() => {
+        if (!active) return;
+        setServices([]);
+        setEligibleStays([]);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

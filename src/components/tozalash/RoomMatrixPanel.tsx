@@ -173,7 +173,7 @@ export function RoomMatrixPanel({
                   <span>
                     Mas&apos;ul:{" "}
                     {floorLead
-                      ? `${shortStaffName(floorLead.full_name)} (${floorLead.shift_label})`
+                      ? shortStaffName(floorLead.full_name)
                       : "Tayinlanmagan"}
                   </span>
                 </div>

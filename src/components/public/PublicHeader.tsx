@@ -5,12 +5,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, Globe, User, PhoneCall, CalendarCheck } from "lucide-react";
 import { usePublicLang } from "./PublicLangContext";
+import {
+  DEFAULT_CONTACTS_RU,
+  DEFAULT_CONTACTS_UZ,
+  type SiteContactsContent,
+} from "./publicData";
 
-export function PublicHeader() {
+interface PublicHeaderProps {
+  contactsUz?: Partial<SiteContactsContent> | null;
+  contactsRu?: Partial<SiteContactsContent> | null;
+}
+
+export function PublicHeader({ contactsUz, contactsRu }: PublicHeaderProps) {
   const { lang, setLang, t } = usePublicLang();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  const contacts =
+    lang === "ru"
+      ? { ...DEFAULT_CONTACTS_RU, ...(contactsRu ?? {}) }
+      : { ...DEFAULT_CONTACTS_UZ, ...(contactsUz ?? {}) };
+  const phoneHref = `tel:${contacts.phone.replace(/[^+\d]/g, "")}`;
 
   const isHome = pathname === "/";
   const isTransparent = isHome && !scrolled && !mobileOpen;
@@ -135,7 +151,7 @@ export function PublicHeader() {
 
             <Link
               href="/kabinet/kirish"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium tracking-wide transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-4 py-2 text-xs font-medium tracking-wide transition-colors ${
                 isTransparent
                   ? "border-white/30 bg-white/10 text-white hover:bg-white/20"
                   : "border-[#D4C7B4] bg-white text-[#0D1B2A] hover:border-[#C5A880] hover:bg-[#F5F0E8]"
@@ -147,7 +163,7 @@ export function PublicHeader() {
 
             <Link
               href="/bron-sorovi"
-              className={`inline-flex items-center rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+              className={`inline-flex items-center whitespace-nowrap shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
                 isTransparent
                   ? "bg-[#C5A880] text-[#0D1B2A] hover:bg-[#D4BA95]"
                   : "bg-[#0D1B2A] text-[#FAF8F5] hover:bg-[#16293E]"
@@ -224,7 +240,7 @@ export function PublicHeader() {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DFD3] bg-[#FAF8F5]/95 px-3 py-2.5 backdrop-blur-md lg:hidden">
       <div className="mx-auto flex max-w-md items-center gap-2.5">
         <a
-          href="tel:+998712004500"
+          href={phoneHref}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#D4C7B4] bg-white px-3 py-2.5 text-xs font-semibold text-[#0D1B2A]"
         >
           <PhoneCall className="h-3.5 w-3.5 text-[#9A7B4F]" />

@@ -1,8 +1,18 @@
 import { createHash, randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 
 export const STAFF_SESSION_COOKIE = "hotelx_staff_session";
+/** Server-side sessiya muddati (cookie maxAge bilan bir xil) */
+export const STAFF_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+/** Faolsizlik muddati: shuncha vaqt so'rov bo'lmasa sessiya yopiladi */
+const STAFF_IDLE_TIMEOUT_MS = 1000 * 60 * 60 * 12;
+
+export type StaffRoleName =
+  | "administrator"
+  | "resepsionist"
+  | "xona_xizmatchisi"
+  | "xizmat_xodimi";
 
 export function hashSessionToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -17,7 +27,7 @@ export function attachSessionCookie(res: NextResponse, token: string) {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: STAFF_SESSION_TTL_SECONDS,
     secure: process.env.NODE_ENV === "production",
   });
 }
@@ -32,12 +42,28 @@ export function clearSessionCookie(res: NextResponse) {
   });
 }
 
+/** Yangi sessiya yaratadi va xom tokenni qaytaradi */
+export async function createStaffSession(
+  staffId: string,
+  userAgent: string | null
+): Promise<string | null> {
+  const supabase = getSupabaseServer();
+  const token = generateSessionToken();
+  const { error } = await supabase.from("staff_sessions").insert({
+    staff_id: staffId,
+    token_hash: hashSessionToken(token),
+    is_revoked: false,
+    expires_at: new Date(Date.now() + STAFF_SESSION_TTL_SECONDS * 1000).toISOString(),
+    user_agent: userAgent ? userAgent.slice(0, 200) : null,
+  });
+  return error ? null : token;
+}
+
 export interface VerifiedStaffProfile {
   id: string;
   login: string;
   full_name: string;
-  role: string;
-  shift_label: string;
+  role: StaffRoleName;
   must_change_password: boolean;
   is_active: boolean;
   session_id: string;
@@ -53,16 +79,31 @@ export async function getActiveStaffFromToken(
 
   const { data: sessionRow, error: sessErr } = await supabase
     .from("staff_sessions")
-    .select("id, staff_id, is_revoked")
+    .select("id, staff_id, is_revoked, expires_at, last_seen_at")
     .eq("token_hash", tokenHash)
     .eq("is_revoked", false)
     .maybeSingle();
 
   if (sessErr || !sessionRow) return null;
 
+  const now = Date.now();
+  const expiresMs = new Date(sessionRow.expires_at).getTime();
+  const lastSeenMs = new Date(sessionRow.last_seen_at).getTime();
+  if (
+    !Number.isFinite(expiresMs) ||
+    expiresMs <= now ||
+    (Number.isFinite(lastSeenMs) && now - lastSeenMs > STAFF_IDLE_TIMEOUT_MS)
+  ) {
+    await supabase
+      .from("staff_sessions")
+      .update({ is_revoked: true, revoked_at: new Date().toISOString() })
+      .eq("id", sessionRow.id);
+    return null;
+  }
+
   const { data: staffRow, error: staffErr } = await supabase
     .from("staff")
-    .select("id, login, full_name, role, shift_label, must_change_password, is_active")
+    .select("id, login, full_name, role, must_change_password, is_active")
     .eq("id", sessionRow.staff_id)
     .single();
 
@@ -70,19 +111,83 @@ export async function getActiveStaffFromToken(
     return null;
   }
 
-  await supabase
-    .from("staff_sessions")
-    .update({ last_seen_at: new Date().toISOString() })
-    .eq("id", sessionRow.id);
+  // last_seen_at ni har so'rovda emas, 1 daqiqada bir marta yangilash
+  if (!Number.isFinite(lastSeenMs) || now - lastSeenMs > 60_000) {
+    await supabase
+      .from("staff_sessions")
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq("id", sessionRow.id);
+  }
 
   return {
     id: staffRow.id,
     login: staffRow.login,
     full_name: staffRow.full_name,
-    role: staffRow.role,
-    shift_label: staffRow.shift_label,
+    role: staffRow.role as StaffRoleName,
     must_change_password: staffRow.must_change_password,
     is_active: staffRow.is_active,
     session_id: sessionRow.id,
   };
+}
+
+export async function revokeAllStaffSessions(
+  staffId: string,
+  exceptSessionId?: string
+): Promise<void> {
+  const supabase = getSupabaseServer();
+  let query = supabase
+    .from("staff_sessions")
+    .update({ is_revoked: true, revoked_at: new Date().toISOString() })
+    .eq("staff_id", staffId)
+    .eq("is_revoked", false);
+  if (exceptSessionId) query = query.neq("id", exceptSessionId);
+  await query;
+}
+
+type GuardResult =
+  | { ok: true; staff: VerifiedStaffProfile }
+  | { ok: false; response: NextResponse };
+
+/**
+ * PMS API route lari uchun yagona himoya: sessiya + (ixtiyoriy) rol tekshiruvi.
+ * `must_change_password` bo'lsa faqat parol almashtirishga ruxsat beriladi.
+ */
+export async function requireStaff(
+  req: NextRequest,
+  allowedRoles?: readonly StaffRoleName[]
+): Promise<GuardResult> {
+  const staff = await getActiveStaffFromToken(
+    req.cookies.get(STAFF_SESSION_COOKIE)?.value
+  );
+  if (!staff) {
+    const response = NextResponse.json(
+      { error: "Sessiya faol emas. Qayta kiring." },
+      { status: 401 }
+    );
+    clearSessionCookie(response);
+    return { ok: false, response };
+  }
+  if (staff.must_change_password) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Avval vaqtinchalik parolni almashtiring." },
+        { status: 403 }
+      ),
+    };
+  }
+  if (allowedRoles && !allowedRoles.includes(staff.role)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Bu amal uchun ruxsatingiz yo'q." },
+        { status: 403 }
+      ),
+    };
+  }
+  return { ok: true, staff };
+}
+
+export function jsonError(message: string, status = 400) {
+  return NextResponse.json({ error: message }, { status });
 }

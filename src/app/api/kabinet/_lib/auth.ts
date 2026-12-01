@@ -35,6 +35,7 @@ export async function createCustomerSession(customerId: string): Promise<string 
     customer_id: customerId,
     token_hash: tokenHash,
     is_revoked: false,
+    expires_at: new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000).toISOString(),
   });
 
   if (error) {
@@ -76,7 +77,7 @@ export async function getAuthenticatedCustomer(): Promise<{
 
   const { data: session, error: sessionError } = await supabase
     .from("customer_sessions")
-    .select("id, customer_id, is_revoked, created_at")
+    .select("id, customer_id, is_revoked, created_at, expires_at")
     .eq("token_hash", tokenHash)
     .eq("is_revoked", false)
     .maybeSingle();
@@ -84,13 +85,16 @@ export async function getAuthenticatedCustomer(): Promise<{
   if (sessionError || !session) return null;
 
   const createdMs = new Date(session.created_at).getTime();
+  const expiresMs = new Date(session.expires_at).getTime();
   if (
     !Number.isFinite(createdMs) ||
-    Date.now() - createdMs > SESSION_MAX_AGE_SECONDS * 1000
+    Date.now() - createdMs > SESSION_MAX_AGE_SECONDS * 1000 ||
+    !Number.isFinite(expiresMs) ||
+    expiresMs <= Date.now()
   ) {
     await supabase
       .from("customer_sessions")
-      .update({ is_revoked: true })
+      .update({ is_revoked: true, revoked_at: new Date().toISOString() })
       .eq("id", session.id);
     return null;
   }
@@ -123,4 +127,56 @@ export function isBookingOwner(
     return true;
   }
   return false;
+}
+
+/**
+ * Kabinet API lari uchun himoya. `must_change_password` bo'lgan mijoz faqat
+ * parolni almashtirish, profilni ko'rish va chiqish amallarini bajara oladi.
+ */
+export async function requireCustomer(options?: {
+  allowMustChange?: boolean;
+}): Promise<
+  | { ok: true; customer: AuthenticatedCustomer; sessionId: string }
+  | { ok: false; response: NextResponse }
+> {
+  const auth = await getAuthenticatedCustomer();
+  if (!auth) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { ok: false, error: "Avtorizatsiya talab qilinadi." },
+        { status: 401 }
+      ),
+    };
+  }
+  if (auth.customer.must_change_password && !options?.allowMustChange) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: "must_change_password",
+          error: "Avval vaqtinchalik parolni yangi parolga almashtiring.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+  return { ok: true, customer: auth.customer, sessionId: auth.sessionId };
+}
+
+/** Haqiqiy kalendar sanasi (YYYY-MM-DD) */
+export function isRealIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+  );
+}
+
+export function tashkentTodayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(
+    new Date()
+  );
 }

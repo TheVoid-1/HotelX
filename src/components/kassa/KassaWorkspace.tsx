@@ -11,6 +11,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
+import { nextPaymentCodes } from "@/components/bronlar/bookingUtils";
 import { formatSom } from "@/lib/format";
 import {
   ROLE_LABELS,
@@ -46,19 +47,29 @@ const PAYMENT_STATUS_META: Record<
   tasdiqlangan: { label: "Tasdiqlangan", tone: "info" },
 };
 
-function generateNextCodes(existing: PaymentItem[]) {
-  let maxTx = 8492;
-  let maxCk = 991;
-  for (const p of existing) {
-    const txMatch = p.tx_code.match(/\d+/);
-    if (txMatch) maxTx = Math.max(maxTx, Number(txMatch[0]));
-    const ckMatch = p.receipt_code.match(/\d+/);
-    if (ckMatch) maxCk = Math.max(maxCk, Number(ckMatch[0]));
+/** Eski `[MAOSH:uuid:YYYY-MM]` texnik teglarini foydalanuvchiga ko'rsatmaslik */
+function cleanPaymentDescription(text: string): string {
+  return text
+    .replace(/\s*\[MAOSH:[^\]]*\]\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function tashkentDayKey(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent" }).format(d);
+}
+
+function rpcErrorText(message: string | undefined, fallback: string): string {
+  if (!message) return fallback;
+  const pretty = message.split(":").slice(1).join(":").trim();
+  if (message.startsWith("overpayment") || message.startsWith("no_due") ||
+      message.startsWith("booking_cancelled") || message.startsWith("refund_") ||
+      message.startsWith("invalid_split") || message.startsWith("already_paid")) {
+    return pretty || fallback;
   }
-  return {
-    txCode: `TX-${maxTx + 1}`,
-    receiptCode: `#CK-${maxCk + 1}`,
-  };
+  return fallback;
 }
 
 function formatTimeHm(iso: string): string {
@@ -128,7 +139,8 @@ export function KassaWorkspace() {
         supabase
           .from("bookings")
           .select("*, guest:guests(*), room:rooms(*)")
-          .neq("status", "bekor_qilingan")
+          // Bekor qilingan, lekin avans to'langan bronlar qaytarim uchun ko'rinadi
+          .or("status.neq.bekor_qilingan,paid_amount.gt.0")
           .order("check_in_date", { ascending: false }),
         supabase
           .from("services")
@@ -193,6 +205,7 @@ export function KassaWorkspace() {
     let cashNet = 0;
     let cardNet = 0;
     let totalOutflow = 0;
+    const todayKey = tashkentDayKey(new Date().toISOString());
 
     for (const p of payments) {
       if (p.direction === "kirim") {
@@ -201,7 +214,10 @@ export function KassaWorkspace() {
       } else {
         cashNet -= p.cash_part;
         cardNet -= p.card_part;
-        totalOutflow += p.amount;
+        // "Bugungi chiqimlar" faqat Toshkent vaqti bo'yicha bugungi kun
+        if (tashkentDayKey(p.created_at) === todayKey) {
+          totalOutflow += p.amount;
+        }
       }
     }
 
@@ -248,7 +264,6 @@ export function KassaWorkspace() {
   const handleFolioSubmit = async (payload: FolioPaymentSubmit) => {
     setSubmitting(true);
     setErrorMsg(null);
-    const { txCode, receiptCode } = generateNextCodes(payments);
     const extraTotal = payload.addedServices.reduce(
       (sum, item) => sum + item.price,
       0
@@ -266,43 +281,30 @@ export function KassaWorkspace() {
       300
     );
 
-    const { data: insertedPayment, error: insertErr } = await supabase
-      .from("payments")
-      .insert({
-        tx_code: txCode,
-        receipt_code: receiptCode,
-        booking_id: payload.booking.id,
-        direction: "kirim",
-        payment_method: payload.paymentMethod,
-        cash_part: payload.cashPart,
-        card_part: payload.cardPart,
-        amount: payload.amount,
-        description,
-        status: "muvaffaqiyatli",
-      })
-      .select()
-      .single();
+    // Atomik: qatorni bloklab, ortiqcha to'lovni rad etib, to'lov + balansni bitta tranzaksiyada yozadi
+    const { data: insertedPayment, error: rpcErr } = await supabase.rpc(
+      "record_booking_payment",
+      {
+        p_booking_id: payload.booking.id,
+        p_amount: payload.amount,
+        p_method: payload.paymentMethod,
+        p_cash: payload.cashPart,
+        p_card: payload.cardPart,
+        p_description: description,
+        p_extra_total: extraTotal,
+        p_created_by: user.id !== "loading" ? user.id : undefined,
+      }
+    );
 
-    if (insertErr || !insertedPayment) {
-      setErrorMsg("To'lovni bazaga yozishda xatolik yuz berdi.");
+    if (rpcErr || !insertedPayment) {
+      setErrorMsg(
+        rpcErrorText(rpcErr?.message, "To'lovni bazaga yozishda xatolik yuz berdi.")
+      );
+      await loadData();
       setSubmitting(false);
       return;
     }
-
-    const newPaidAmount = payload.booking.paid_amount + payload.amount;
-    const newTotalAmount = payload.booking.total_amount + extraTotal;
-
-    const { error: bookingErr } = await supabase
-      .from("bookings")
-      .update({
-        paid_amount: newPaidAmount,
-        total_amount: newTotalAmount,
-      })
-      .eq("id", payload.booking.id);
-
-    if (bookingErr) {
-      setErrorMsg("Bron balansini yangilashda xatolik yuz berdi.");
-    }
+    const receiptCode = (insertedPayment as PaymentItem).receipt_code;
 
     await supabase.from("audit_logs").insert({
       actor_name: user.fullName,
@@ -324,7 +326,7 @@ export function KassaWorkspace() {
   const handleExpenseSubmit = async (payload: ExpensePayload) => {
     setSubmitting(true);
     setErrorMsg(null);
-    const { txCode, receiptCode } = generateNextCodes(payments);
+    const { txCode, receiptCode } = await nextPaymentCodes();
 
     const { data: insertedPayment, error: insertErr } = await supabase
       .from("payments")
@@ -339,6 +341,7 @@ export function KassaWorkspace() {
         amount: payload.amount,
         description: payload.description.slice(0, 300),
         status: payload.status,
+        created_by: user.id !== "loading" ? user.id : null,
       })
       .select()
       .single();
@@ -473,6 +476,21 @@ export function KassaWorkspace() {
       setErrorMsg("Bron, qaytarish summasi va sababni to'liq kiriting.");
       return;
     }
+    const refundBooking = bookings.find((b) => b.id === targetBookingId);
+    const reservedRefunds = refundRequests
+      .filter(
+        (r) =>
+          r.booking_id === targetBookingId &&
+          (r.status === "kutilmoqda" || r.status === "tasdiqlangan")
+      )
+      .reduce((sum, r) => sum + (r.approved_amount ?? r.requested_amount), 0);
+    const refundable = Math.max(0, (refundBooking?.paid_amount ?? 0) - reservedRefunds);
+    if (refundAmount > refundable) {
+      setErrorMsg(
+        `Qaytarish summasi qaytarilishi mumkin bo'lgan summadan (${formatSom(refundable)}) oshmasligi kerak.`
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -566,46 +584,26 @@ export function KassaWorkspace() {
 
     setSubmitting(true);
     try {
-      const { txCode, receiptCode } = generateNextCodes(payments);
       const staffId = user.id !== "loading" ? user.id : null;
       const bookingObj = bookings.find((b) => b.id === item.booking_id);
 
-      const { data: insertedPay, error: payErr } = await supabase
-        .from("payments")
-        .insert({
-          tx_code: txCode,
-          receipt_code: receiptCode,
-          booking_id: item.booking_id,
-          direction: "chiqim",
-          payment_method: method,
-          cash_part: method === "naqd" ? payoutAmount : 0,
-          card_part: method === "karta" ? payoutAmount : 0,
-          amount: payoutAmount,
-          description: `Pul qaytarish (${bookingObj?.booking_code ?? item.booking_id}): ${item.reason}`.slice(
-            0,
-            300
-          ),
-          status: "qaytarildi",
-          created_by: staffId,
-        })
-        .select("*")
-        .single();
+      // Atomik: ikki marta to'lashni bloklaydi va bron paid_amount ini kamaytiradi
+      const { data: insertedPay, error: payErr } = await supabase.rpc(
+        "execute_refund_payout",
+        {
+          p_refund_id: item.id,
+          p_method: method,
+          p_by: staffId ?? undefined,
+        }
+      );
 
       if (payErr || !insertedPay) {
-        setErrorMsg("Qaytarish chiqim tranzaksiyasini yozishda xatolik.");
+        setErrorMsg(
+          rpcErrorText(payErr?.message, "Qaytarish chiqim tranzaksiyasini yozishda xatolik.")
+        );
+        await loadData();
         return;
       }
-
-      await supabase
-        .from("refund_requests")
-        .update({
-          status: "tolandi",
-          payout_method: method,
-          payout_by: staffId,
-          payout_at: new Date().toISOString(),
-          payment_id: insertedPay.id,
-        })
-        .eq("id", item.id);
 
       await supabase.from("notifications").insert({
         title: "Pul qaytarish to'lovi bajarildi",
@@ -1353,9 +1351,9 @@ export function KassaWorkspace() {
                               <span
                                 className="font-semibold block truncate"
                                 style={{ color: "var(--text-0)" }}
-                                title={p.description}
+                                title={cleanPaymentDescription(p.description)}
                               >
-                                {p.description}
+                                {cleanPaymentDescription(p.description)}
                               </span>
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap">

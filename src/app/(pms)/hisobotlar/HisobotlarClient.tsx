@@ -41,10 +41,27 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function toTashkentYmd(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+function toTashkentMonth(isoOrDate: string | Date): string {
+  return toTashkentYmd(isoOrDate).slice(0, 7);
+}
+
 export function HisobotlarClient() {
   const { user, ready } = useActiveRole();
   const [periodMode, setPeriodMode] = useState<"kunlik" | "oylik">("kunlik");
-  const [selectedMonth, setSelectedMonth] = useState<string>("2026-11");
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    toTashkentMonth(new Date())
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   const [payments, setPayments] = useState<PaymentItem[]>([]);
@@ -74,7 +91,7 @@ export function HisobotlarClient() {
       const list = paymentsRes.data as PaymentItem[];
       setPayments(list);
       if (list.length > 0) {
-        const latestMonth = list[list.length - 1].created_at.slice(0, 7);
+        const latestMonth = toTashkentMonth(list[list.length - 1].created_at);
         if (latestMonth) setSelectedMonth(latestMonth);
       }
     }
@@ -91,13 +108,15 @@ export function HisobotlarClient() {
   }, []);
 
   useEffect(() => {
+    if (!ready || user.role !== "administrator") return;
     void loadData();
-  }, [loadData]);
+  }, [loadData, ready, user.role]);
 
   const availableMonths = useMemo(() => {
-    const months = new Set<string>(["2026-11"]);
+    const months = new Set<string>([toTashkentMonth(new Date())]);
     for (const p of payments) {
-      months.add(p.created_at.slice(0, 7));
+      const m = toTashkentMonth(p.created_at);
+      if (m) months.add(m);
     }
     return Array.from(months).sort().reverse();
   }, [payments]);
@@ -105,9 +124,10 @@ export function HisobotlarClient() {
   const scopedPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return payments.filter((p) => {
+      if (p.status === "qaytarildi") return false;
       if (
         periodMode === "kunlik" &&
-        p.created_at.slice(0, 7) !== selectedMonth
+        toTashkentMonth(p.created_at) !== selectedMonth
       ) {
         return false;
       }
@@ -143,9 +163,11 @@ export function HisobotlarClient() {
     const activeRoomsCount = rooms.filter(
       (r) => r.operational_status === "faol"
     ).length;
-    const occupiedRoomsCount = bookings.filter(
-      (b) => b.status === "joylashgan"
-    ).length;
+    const occupiedRoomsCount = new Set(
+      bookings
+        .filter((b) => b.status === "joylashgan")
+        .map((b) => b.room_id)
+    ).size;
     const occupancyRate =
       activeRoomsCount > 0
         ? Math.round((occupiedRoomsCount / activeRoomsCount) * 1000) / 10
@@ -178,8 +200,8 @@ export function HisobotlarClient() {
     for (const p of scopedPayments) {
       const key =
         periodMode === "kunlik"
-          ? p.created_at.slice(0, 10)
-          : p.created_at.slice(0, 7);
+          ? toTashkentYmd(p.created_at)
+          : toTashkentMonth(p.created_at);
       const label =
         periodMode === "kunlik" ? formatUzDate(key) : `${key} oyi`;
 
@@ -246,6 +268,9 @@ export function HisobotlarClient() {
 
   const exportExcelXlsx = async () => {
     const { exportToXlsx } = await import("@/lib/excelExport");
+    const totalTx = buckets.reduce((s, b) => s + b.txCount, 0);
+    const totalCash = buckets.reduce((s, b) => s + b.cashInflow, 0);
+    const totalCard = buckets.reduce((s, b) => s + b.cardInflow, 0);
     exportToXlsx(`hotelx-hisobot-${periodMode}-${selectedMonth}.xlsx`, [
       {
         name: "Moliyaviy Hisobot",
@@ -258,15 +283,26 @@ export function HisobotlarClient() {
           "Jami chiqim (so'm)",
           "Sof natija (so'm)",
         ],
-        rows: buckets.map((b) => [
-          b.label,
-          b.txCount,
-          b.cashInflow,
-          b.cardInflow,
-          b.totalInflow,
-          b.totalOutflow,
-          b.netAmount,
-        ]),
+        rows: [
+          ...buckets.map((b) => [
+            b.label,
+            b.txCount,
+            b.cashInflow,
+            b.cardInflow,
+            b.totalInflow,
+            b.totalOutflow,
+            b.netAmount,
+          ]),
+          [
+            "JAMI",
+            totalTx,
+            totalCash,
+            totalCard,
+            metrics.totalInflow,
+            metrics.totalOutflow,
+            metrics.netRevenue,
+          ],
+        ],
       },
       {
         name: "KPI Xulosa",
@@ -275,7 +311,7 @@ export function HisobotlarClient() {
           ["Jami Kirim (so'm)", metrics.totalInflow],
           ["Jami Chiqim (so'm)", metrics.totalOutflow],
           ["Sof Foyda (so'm)", metrics.netRevenue],
-          ["Xonalar bandligi (%)", `${metrics.occupancyRate}%`],
+          ["Xonalar bandligi (%)", metrics.occupancyRate],
           ["O'rtacha bron qiymati (so'm)", metrics.avgBookingValue],
         ],
       },
@@ -524,7 +560,7 @@ export function HisobotlarClient() {
             <KpiCard
               label="O'rtacha Bron Qiymati"
               value={formatSom(metrics.avgBookingValue)}
-              sub={`${bookings.length} ta faol bron asosida`}
+              sub={`${bookings.length} ta tasdiqlangan bron bo'yicha`}
             />
             <KpiCard
               label="Chiqim va Qaytarishlar"
@@ -622,8 +658,15 @@ export function HisobotlarClient() {
                         key={b.key}
                         className="flex flex-col items-center gap-2 min-w-[78px] flex-1"
                       >
-                        <div className="text-[10px] font-semibold" style={{ color: "var(--text-1)" }}>
-                          {formatSom(b.totalInflow, false)}
+                        <div className="text-[10px] font-semibold tabular-nums text-center" style={{ color: "var(--text-1)" }}>
+                          <span style={{ color: "var(--primary-text)" }}>
+                            +{formatSom(b.totalInflow, false)}
+                          </span>
+                          {b.totalOutflow > 0 && (
+                            <span className="ml-1" style={{ color: "var(--danger-text)" }}>
+                              /-{formatSom(b.totalOutflow, false)}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-end gap-1.5 h-[144px]">
                           <div

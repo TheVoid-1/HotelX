@@ -55,6 +55,11 @@ export default function KabinetServiceRequestDetailPage() {
           setItem(data.service_request);
         }
       })
+      .catch(() => {
+        if (active) {
+          setError(isRu ? "Ошибка при загрузке данных." : "Ma'lumotlarni yuklashda xatolik yuz berdi.");
+        }
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -79,10 +84,12 @@ export default function KabinetServiceRequestDetailPage() {
         service_request?: ServiceRequestDetail;
       };
       if (!res.ok || !data.ok || !data.service_request) {
-        setError(data.error ?? "Xatolik");
+        setError(data.error ?? (isRu ? "Ошибка" : "Xatolik"));
       } else {
         setItem(data.service_request);
       }
+    } catch {
+      setError(isRu ? "Ошибка соединения с сервером." : "Server bilan aloqada xatolik yuz berdi.");
     } finally {
       setUpdating(false);
     }

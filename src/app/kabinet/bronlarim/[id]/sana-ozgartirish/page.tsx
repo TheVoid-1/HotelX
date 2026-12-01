@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -16,11 +16,47 @@ export default function KabinetDateChangePage() {
   const t = CABINET_TEXT[lang];
   const isRu = lang === "ru";
 
+  const [bookingStatus, setBookingStatus] = useState<string>("");
+  const [bookingCode, setBookingCode] = useState<string>("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const [loadingBooking, setLoadingBooking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/kabinet/bookings/${id}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            booking?: {
+              booking_code: string;
+              status: string;
+              check_in_date: string;
+              check_out_date: string;
+            };
+          } | null
+        ) => {
+          if (!active || !data?.booking) return;
+          setBookingCode(data.booking.booking_code);
+          setBookingStatus(data.booking.status);
+          setCheckIn(data.booking.check_in_date);
+          setCheckOut(data.booking.check_out_date);
+        }
+      )
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingBooking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const isInHouse = bookingStatus === "joylashgan";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -90,11 +126,16 @@ export default function KabinetDateChangePage() {
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             {isRu ? "Запрос на изменение дат" : "Sanani o'zgartirish so'rovi"}
+            {bookingCode ? ` · ${bookingCode}` : ""}
           </h1>
           <p className="text-sm text-[#4A5568] mt-1">
-            {isRu
-              ? "Заявка будет рассмотрена сотрудником ресепшн с учетом наличия номеров."
-              : "So'rov resepsion xodimi tomonidan xonalar bandligiga qarab ko'rib chiqiladi."}
+            {isInHouse
+              ? isRu
+                ? "Вы уже заселены — можно изменить только дату выезда (продление проживания)."
+                : "Siz hozir mehmonxonadasiz — faqat chiqish sanasini o'zgartira olasiz."
+              : isRu
+                ? "Заявка будет рассмотрена сотрудником ресепшн с учетом наличия номеров."
+                : "So'rov resepsion xodimi tomonidan xonalar bandligiga qarab ko'rib chiqiladi."}
           </p>
 
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
@@ -111,10 +152,11 @@ export default function KabinetDateChangePage() {
                 </label>
                 <input
                   type="date"
-                  min={new Date().toLocaleDateString("en-CA")}
+                  min={isInHouse ? undefined : new Date().toLocaleDateString("en-CA")}
                   value={checkIn}
+                  disabled={loadingBooking || isInHouse}
                   onChange={(e) => setCheckIn(e.target.value)}
-                  className="w-full rounded-lg border border-[#D8CFC2] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] focus:outline-none focus:border-[#C5A880]"
+                  className="w-full rounded-lg border border-[#D8CFC2] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] focus:outline-none focus:border-[#C5A880] disabled:opacity-65"
                   required
                 />
               </div>

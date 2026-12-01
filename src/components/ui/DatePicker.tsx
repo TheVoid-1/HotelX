@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 const OYLAR = [
@@ -80,8 +81,33 @@ export function DatePicker({
   ariaLabel = "Sanani tanlash",
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [popPos, setPopPos] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    dropUp: boolean;
+  } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const updatePos = useCallback(() => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const dropUp = window.innerHeight - rect.bottom < 360 && rect.top > 360;
+    const width = Math.min(272, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    setPopPos({
+      top: dropUp ? rect.top - 6 : rect.bottom + 6,
+      left,
+      width,
+      dropUp,
+    });
+  }, []);
 
   const selected = useMemo(() => fromISO(value), [value]);
   const min = useMemo(() => fromISO(minDate), [minDate]);
@@ -104,14 +130,21 @@ export function DatePicker({
     const base = selected ?? today;
     setViewYear(base.getFullYear());
     setViewMonth(base.getMonth());
-  }, [open, selected, today]);
+    updatePos();
+  }, [open, selected, today, updatePos]);
 
   // Tashqariga bosganda yopish
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
-      if (!wrapRef.current) return;
-      if (!wrapRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -119,22 +152,26 @@ export function DatePicker({
         setOpen(false);
       }
     };
+    const onReposition = () => updatePos();
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("touchstart", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("touchstart", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
     };
-  }, [open]);
+  }, [open, updatePos]);
 
   const openPopover = useCallback(() => {
     if (disabled) return;
-    const rect = wrapRef.current?.getBoundingClientRect();
-    if (rect) setDropUp(window.innerHeight - rect.bottom < 360);
+    updatePos();
     setOpen((p) => !p);
-  }, [disabled]);
+  }, [disabled, updatePos]);
 
   const isDisabledDay = useCallback(
     (d: Date) => {
@@ -213,22 +250,27 @@ export function DatePicker({
         )}
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={ariaLabel}
-          className="pms-popover-in absolute z-50 rounded-[14px] border p-3"
-          style={{
-            top: dropUp ? "auto" : "calc(100% + 6px)",
-            bottom: dropUp ? "calc(100% + 6px)" : "auto",
-            left: 0,
-            width: "272px",
-            background: "var(--bg-surface)",
-            borderColor: "var(--border-1)",
-            boxShadow: "var(--elevation-3)",
-            transformOrigin: dropUp ? "bottom left" : "top left",
-          }}
-        >
+      {open &&
+        mounted &&
+        popPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label={ariaLabel}
+            className="pms-popover-in fixed z-[90] rounded-[14px] border p-3"
+            style={{
+              top: popPos.top,
+              left: popPos.left,
+              width: `${popPos.width}px`,
+              background: "var(--bg-surface)",
+              borderColor: "var(--border-1)",
+              boxShadow: "var(--elevation-3)",
+              transform: popPos.dropUp ? "translateY(-100%)" : undefined,
+              transformOrigin: popPos.dropUp ? "bottom left" : "top left",
+            }}
+          >
           {/* Sarlavha: oy va yil */}
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <button
@@ -343,8 +385,9 @@ export function DatePicker({
               Tozalash
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.querySelector(".pms-app") ?? document.body
+        )}
     </div>
   );
 }

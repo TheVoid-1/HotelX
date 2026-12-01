@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Sun,
+  User as UserIcon,
   Volume2,
   VolumeX,
   X,
@@ -210,22 +211,27 @@ export function Topbar({
         borderColor: "var(--border-chrome)",
       }}
     >
-      <div className="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div className="h-14 sm:h-16 px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Mobile menu + Single-line Title */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           {onOpenMobileMenu && (
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              className="pms-icon-btn lg:hidden w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
+              className="pms-icon-btn lg:hidden w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-[9px] sm:rounded-[10px] cursor-pointer shrink-0"
               aria-label="Menyuni ochish"
             >
               <Menu size={16} />
             </button>
           )}
           <h1
-            className="text-[15.5px] sm:text-[17px] font-semibold tracking-[-0.02em] whitespace-nowrap truncate"
-            style={{ color: "var(--text-0)" }}
+            className="text-[14px] sm:text-[17px] leading-tight font-semibold tracking-[-0.02em] whitespace-nowrap truncate min-w-0 flex-1 sm:flex-initial"
+            style={{
+              color: "var(--text-0)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
           >
             {title}
           </h1>
@@ -244,10 +250,10 @@ export function Topbar({
         </div>
 
         {/* Right: 4 clean controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* 1. Search */}
           <div
-            className="hidden md:flex items-center justify-between w-[200px] lg:w-[235px] h-9 px-3 rounded-[10px] border transition-colors duration-150 focus-within:border-[var(--border-focus)]"
+            className="hidden md:flex items-center justify-between w-[220px] lg:w-[270px] xl:w-[300px] h-9 px-3 rounded-[10px] border transition-colors duration-150 focus-within:border-[var(--border-focus)]"
             style={{
               background: "var(--bg-control)",
               borderColor: "var(--border-1)",
@@ -295,7 +301,7 @@ export function Topbar({
                 });
               }}
               data-active={mobileSearchOpen ? "true" : "false"}
-              className="pms-icon-btn md:hidden w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
+              className="pms-icon-btn md:hidden w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-[9px] sm:rounded-[10px] cursor-pointer shrink-0"
               aria-label="Qidirish"
             >
               {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
@@ -310,7 +316,7 @@ export function Topbar({
               playSwitch(next === "light");
               setTheme(next);
             }}
-            className="pms-icon-btn w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer shrink-0"
+            className="pms-icon-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-[9px] sm:rounded-[10px] cursor-pointer shrink-0"
             aria-label={
               theme === "dark" ? "Kun rejimiga o'tish" : "Tun rejimiga o'tish"
             }
@@ -335,7 +341,7 @@ export function Topbar({
                 setProfileOpen(false);
               }}
               data-active={notifOpen ? "true" : "false"}
-              className="pms-icon-btn relative w-9 h-9 flex items-center justify-center rounded-[10px] cursor-pointer"
+              className="pms-icon-btn relative w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-[9px] sm:rounded-[10px] cursor-pointer"
               aria-label="Bildirishnomalar"
             >
               <Bell size={15} strokeWidth={1.6} />
@@ -393,14 +399,23 @@ export function Topbar({
                     </div>
                   ) : (
                     visibleNotifications.map((n) => {
+                      const cat = (n.category || "").toLowerCase();
                       const catColor =
-                        n.category === "payment"
+                        cat === "payment" || cat === "moliya" || cat === "kassa"
                           ? "var(--success)"
-                          : n.category === "booking"
+                          : cat === "booking" ||
+                              cat === "veb_bron" ||
+                              cat === "bron" ||
+                              cat === "booking_request"
                             ? "var(--info)"
-                            : n.category === "cleaning"
+                            : cat === "cleaning" ||
+                                cat === "tozalash" ||
+                                cat === "xizmat"
                               ? "var(--warning)"
-                              : n.category === "damage"
+                              : cat === "damage" ||
+                                  cat === "zarar" ||
+                                  cat === "xavfsizlik" ||
+                                  cat === "maosh"
                                 ? "var(--danger)"
                                 : "var(--text-3)";
 
@@ -526,7 +541,7 @@ export function Topbar({
                   boxShadow: "var(--shadow-popover)",
                 }}
               >
-                {/* User Identity & Shift */}
+                {/* User Identity */}
                 <div
                   className="px-2.5 py-2 rounded-[10px] border"
                   style={{
@@ -557,9 +572,20 @@ export function Topbar({
                       className="w-[5px] h-[5px] rounded-full shrink-0"
                       style={{ background: "var(--success)" }}
                     />
-                    <span className="truncate">{user.shiftLabel}</span>
+                    <span className="truncate">@{user.login}</span>
                   </div>
                 </div>
+
+                {/* Profile Link */}
+                <Link
+                  href="/profil"
+                  onClick={() => setProfileOpen(false)}
+                  className="w-full px-2.5 py-2 rounded-[10px] text-[12px] font-medium flex items-center gap-2 transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+                  style={{ color: "var(--text-0)" }}
+                >
+                  <UserIcon size={14} />
+                  <span>Mening profilim</span>
+                </Link>
 
                 {/* Sound Toggle inside Profile Menu */}
                 <button
@@ -614,11 +640,11 @@ export function Topbar({
           {(user.role === "administrator" || user.role === "resepsionist") && (
             <Link
               href="/bronlar?yangi=1"
-              className="btn-primary-gradient h-9 px-3.5 rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+              aria-label="Yangi bron"
+              className="btn-primary-gradient h-8 px-2.5 sm:h-9 sm:px-3.5 rounded-[9px] sm:rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <Plus size={14} strokeWidth={2.2} />
               <span className="hidden sm:inline">Yangi bron</span>
-              <span className="sm:hidden">Bron</span>
             </Link>
           )}
         </div>

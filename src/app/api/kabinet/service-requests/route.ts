@@ -2,18 +2,14 @@ import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { limitNoteLength } from "@/lib/validation";
 import {
-  getAuthenticatedCustomer,
   isBookingOwner,
+  isRealIsoDate,
+  requireCustomer,
 } from "@/app/api/kabinet/_lib/auth";
 
 export async function GET() {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   const { customer } = auth;
   const supabase = getSupabaseServer();
@@ -151,13 +147,8 @@ interface CreateServiceRequestPayload {
 }
 
 export async function POST(request: Request) {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   let body: CreateServiceRequestPayload;
   try {
@@ -183,7 +174,21 @@ export async function POST(request: Request) {
     ? limitNoteLength(String(body.guest_note).trim(), 300)
     : null;
   const requestedDate = body.requested_date ? String(body.requested_date).trim() : null;
-  const requestedTime = body.requested_time ? String(body.requested_time).trim() : null;
+  const requestedTime = body.requested_time
+    ? String(body.requested_time).trim().slice(0, 5)
+    : null;
+  if (requestedDate && !isRealIsoDate(requestedDate)) {
+    return NextResponse.json(
+      { ok: false, error: "Xizmat sanasi noto'g'ri." },
+      { status: 400 }
+    );
+  }
+  if (requestedTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime)) {
+    return NextResponse.json(
+      { ok: false, error: "Xizmat vaqti HH:MM formatida bo'lishi kerak." },
+      { status: 400 }
+    );
+  }
 
   if (!bookingId || !serviceId) {
     return NextResponse.json(
@@ -211,6 +216,8 @@ export async function POST(request: Request) {
         .select("id")
         .eq("booking_id", bookingId)
         .eq("customer_account_id", auth.customer.id)
+        .in("status", ["kutilmoqda", "joylashgan"])
+        .limit(1)
         .maybeSingle(),
     ]);
 
@@ -252,11 +259,17 @@ export async function POST(request: Request) {
     const requestedRoomId = String(body.booking_room_id).trim();
     const { data: validRoom } = await supabase
       .from("booking_rooms")
-      .select("id, customer_account_id")
+      .select("id, customer_account_id, status")
       .eq("id", requestedRoomId)
       .eq("booking_id", booking.id)
       .maybeSingle();
     if (!validRoom || (!owner && validRoom.customer_account_id !== auth.customer.id)) {
+      return NextResponse.json(
+        { ok: false, error: "Tanlangan xona ushbu bronga tegishli emas." },
+        { status: 400 }
+      );
+    }
+    if (validRoom.status !== "kutilmoqda" && validRoom.status !== "joylashgan") {
       return NextResponse.json(
         { ok: false, error: "Tanlangan xona ushbu bronga tegishli emas." },
         { status: 400 }

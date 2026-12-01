@@ -43,7 +43,10 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("hotelx_cabinet_lang");
+      const saved =
+        window.localStorage.getItem("hotelx_lang") ??
+        window.localStorage.getItem("hotelx_cabinet_lang") ??
+        window.localStorage.getItem("hotelx_public_lang");
       if (saved === "uz" || saved === "ru") {
         setLangState(saved);
         document.documentElement.lang = saved;
@@ -57,6 +60,7 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
     setLangState(next);
     document.documentElement.lang = next;
     try {
+      window.localStorage.setItem("hotelx_lang", next);
       window.localStorage.setItem("hotelx_cabinet_lang", next);
     } catch {
       // ignore storage errors
@@ -90,14 +94,26 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
     if (!customer && !isPublic) {
       router.replace("/kabinet/kirish");
     } else if (customer && isPublic) {
-      router.replace("/kabinet");
+      router.replace(
+        customer.must_change_password ? "/kabinet/profilim" : "/kabinet"
+      );
+    } else if (
+      customer?.must_change_password &&
+      pathname !== "/kabinet/profilim"
+    ) {
+      router.replace("/kabinet/profilim");
     }
   }, [loading, customer, pathname, router]);
 
   const logout = useCallback(async () => {
-    await fetch("/api/kabinet/auth/logout", { method: "POST" });
-    setCustomer(null);
-    router.replace("/kabinet/kirish");
+    try {
+      await fetch("/api/kabinet/auth/logout", { method: "POST" });
+    } catch {
+      // Ignore network failure during logout
+    } finally {
+      setCustomer(null);
+      router.replace("/kabinet/kirish");
+    }
   }, [router]);
 
   return (

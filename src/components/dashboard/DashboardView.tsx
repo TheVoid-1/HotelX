@@ -103,6 +103,7 @@ export function DashboardView() {
     let totalKirim = 0;
     let totalChiqim = 0;
     for (const p of bundle.payments) {
+      if (p.status === "qaytarildi") continue;
       if (p.direction === "kirim") totalKirim += Number(p.amount) || 0;
       else if (p.direction === "chiqim") totalChiqim += Number(p.amount) || 0;
     }

@@ -48,10 +48,14 @@ export default function KabinetLoginPage() {
         customer?: CabinetCustomer;
       };
       if (!res.ok || !data.ok || !data.customer) {
-        setError(
-          data.error ??
-            (isRu ? "Неверный телефон или пароль." : "Telefon raqami yoki parol noto'g'ri.")
-        );
+        const errMsg =
+          res.status === 401 && isRu
+            ? "Неверный номер телефона или пароль."
+            : (data.error ??
+              (isRu
+                ? "Неверный номер телефона или пароль."
+                : "Telefon raqami yoki parol noto'g'ri."));
+        setError(errMsg);
         return;
       }
       setCustomerDirect(data.customer);
@@ -72,7 +76,7 @@ export default function KabinetLoginPage() {
           : "Bronlaringiz va xizmatlarni boshqarish uchun telefon raqamingiz bilan kiring"
       }
     >
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {error ? (
           <div className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-800">
             {error}

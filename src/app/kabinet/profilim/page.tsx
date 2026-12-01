@@ -7,7 +7,7 @@ import { useCabinet, type CabinetCustomer } from "@/components/kabinet/CabinetCo
 import { CABINET_TEXT } from "@/components/kabinet/cabinetI18n";
 
 export default function KabinetProfilePage() {
-  const { lang, customer, setCustomerDirect, logout } = useCabinet();
+  const { lang, customer, setCustomerDirect, refreshCustomer, logout } = useCabinet();
   const t = CABINET_TEXT[lang];
   const isRu = lang === "ru";
 
@@ -100,7 +100,11 @@ export default function KabinetProfilePage() {
           new_password: newPassword,
         }),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        relogin_required?: boolean;
+      };
       if (!res.ok || !data.ok) {
         setPwdErr(
           data.error ??
@@ -110,6 +114,11 @@ export default function KabinetProfilePage() {
       }
       setCurrentPassword("");
       setNewPassword("");
+      if (data.relogin_required) {
+        await logout();
+        return;
+      }
+      await refreshCustomer();
       setPwdMsg(isRu ? "Пароль успешно изменен." : "Parol muvaffaqiyatli yangilandi.");
     } catch {
       setPwdErr(isRu ? "Ошибка сети." : "Tarmoq xatosi yuz berdi.");
@@ -136,6 +145,19 @@ export default function KabinetProfilePage() {
             </p>
           </div>
         </div>
+
+        {customer?.must_change_password && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <strong>
+              {isRu
+                ? "Требуется смена пароля:"
+                : "Parolni almashtirish talab qilinadi:"}
+            </strong>{" "}
+            {isRu
+              ? "Пожалуйста, введите временный (текущий) пароль и установите новый личный пароль ниже, чтобы продолжить работу."
+              : "Davom etish uchun quyida vaqtinchalik (joriy) parolni kiritib, yangi shaxsiy parol o'rnating."}
+          </div>
+        )}
 
         <div className="bg-white rounded-2xl border border-[#E8E1D6] p-6 shadow-xs">
           <h2

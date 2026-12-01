@@ -210,7 +210,7 @@ export function XonalarView() {
           <KpiCard
             label="Jami Xonalar"
             value={loading ? "..." : metrics.total}
-            sub="Fond daxlsiz (o'chirish taqiqlangan)"
+            sub="O'chirish taqiqlangan"
           />
           <KpiCard
             label="Faol Xonalar"
@@ -379,8 +379,63 @@ export function XonalarView() {
         {/* Rooms Table */}
         <section className="flex flex-col flex-1 min-h-0">
           {/* Table */}
-          <div className="pms-panel flex flex-col max-h-[480px] xl:max-h-none min-h-0 overflow-hidden">
-            <div className="overflow-auto flex-1">
+          <div className="pms-panel flex flex-col max-h-[520px] xl:max-h-none min-h-0 overflow-hidden">
+            {/* Mobile Cards */}
+            <div className="md:hidden p-3 flex flex-col gap-2 overflow-y-auto">
+              {loading ? (
+                <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                  Xonalar ro&apos;yxati yuklanmoqda...
+                </div>
+              ) : filteredRooms.length === 0 ? (
+                <div className="py-8 text-center text-[12px]" style={{ color: "var(--text-3)" }}>
+                  Filtr bo&apos;yicha xona topilmadi
+                </div>
+              ) : (
+                filteredRooms.map((r) => {
+                  const isSelected = editorMode === "edit" && selectedRoomId === r.id;
+                  const opBadge = getOperationalBadge(r.operational_status);
+                  const cleanBadge = getCleaningBadge(r.cleaning_status);
+                  const guestName = occupiedByRoomId.get(r.id);
+                  return (
+                    <button
+                      key={`mob-${r.id}`}
+                      type="button"
+                      onClick={() => {
+                        playTap();
+                        setEditorMode("edit");
+                        setSelectedRoomId(r.id);
+                      }}
+                      className="w-full text-left p-3 rounded-[10px] border transition-colors"
+                      style={{
+                        background: isSelected ? "var(--primary-subtle)" : "var(--bg-card-inner)",
+                        borderColor: isSelected ? "var(--accent)" : "var(--border-1)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-bold text-[13.5px]" style={{ color: "var(--text-0)" }}>
+                            {r.room_number}-xona
+                          </span>
+                          {r.is_vip && <StatusPill label="VIP" tone="vip" compact />}
+                        </div>
+                        <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: "var(--text-0)" }}>
+                          {formatSom(r.base_price)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] mt-1 truncate" style={{ color: "var(--text-2)" }}>
+                        {r.floor}-qavat · {r.category} · {r.capacity} kishi{guestName ? ` · ${guestName}` : ""}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <StatusPill label={cleanBadge.label} tone={cleanBadge.tone} compact />
+                        <StatusPill label={opBadge.label} tone={opBadge.tone} compact />
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-auto flex-1">
               <table className="w-full text-left border-collapse">
                 <thead
                   className="sticky top-0 z-10 border-b text-[10px] font-bold uppercase tracking-[0.06em]"
@@ -432,10 +487,19 @@ export function XonalarView() {
                       return (
                         <tr
                           key={r.id}
+                          tabIndex={0}
                           onClick={() => {
                             playTap();
                             setEditorMode("edit");
                             setSelectedRoomId(r.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              playTap();
+                              setEditorMode("edit");
+                              setSelectedRoomId(r.id);
+                            }
                           }}
                           className={`border-b transition-colors cursor-pointer ${
                             isSelected

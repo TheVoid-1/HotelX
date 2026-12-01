@@ -35,6 +35,9 @@ export default function KabinetServiceHistoryPage() {
       .then((data: { requests?: ServiceHistoryItem[] }) => {
         if (active) setRequests(data.requests ?? []);
       })
+      .catch(() => {
+        if (active) setRequests([]);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

@@ -75,7 +75,7 @@ export function ActivityChronicle({ logs, searchQuery }: ActivityChronicleProps)
               className="w-1.5 h-1.5 rounded-full animate-pulse"
               style={{ background: "var(--success)" }}
             />
-            Jonli smena
+            Jonli faoliyat
           </span>
         </div>
         <Link

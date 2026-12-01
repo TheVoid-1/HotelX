@@ -1,21 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import {
-  getAuthenticatedCustomer,
-  isBookingOwner,
-} from "@/app/api/kabinet/_lib/auth";
+import { isBookingOwner, requireCustomer } from "@/app/api/kabinet/_lib/auth";
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
   const supabase = getSupabaseServer();
@@ -67,13 +59,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await getAuthenticatedCustomer();
-  if (!auth) {
-    return NextResponse.json(
-      { ok: false, error: "Avtorizatsiya talab qilinadi." },
-      { status: 401 }
-    );
-  }
+  const auth = await requireCustomer();
+  if (!auth.ok) return auth.response;
 
   let body: ConsentPayload;
   try {
@@ -120,6 +107,17 @@ export async function PATCH(
     return NextResponse.json(
       { ok: false, error: "Ushbu so'rovga kirish huquqi yo'q." },
       { status: 403 }
+    );
+  }
+
+  if (
+    sr.status === "bajarildi" ||
+    sr.status === "bekor_qilingan" ||
+    sr.status === "rad_etilgan"
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Yakunlangan so'rov uchun narx javobini o'zgartirib bo'lmaydi." },
+      { status: 400 }
     );
   }
 

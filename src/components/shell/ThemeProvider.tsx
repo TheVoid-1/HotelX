@@ -24,15 +24,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const initial: ThemeMode = saved === "light" ? "light" : "dark";
     setThemeState(initial);
     document.documentElement.setAttribute("data-theme", initial);
-    return () => {
-      document.documentElement.removeAttribute("data-theme");
-    };
   }, []);
 
   const setTheme = (mode: ThemeMode) => {
+    const root = document.documentElement;
+    root.classList.add("pms-theme-switching");
     setThemeState(mode);
-    document.documentElement.setAttribute("data-theme", mode);
+    root.setAttribute("data-theme", mode);
     window.localStorage.setItem("hotelx-theme", mode);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove("pms-theme-switching");
+      });
+    });
   };
 
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");

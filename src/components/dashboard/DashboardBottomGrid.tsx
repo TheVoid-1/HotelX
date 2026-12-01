@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
 import { formatShortUzDate, formatSom } from "@/lib/format";
@@ -37,9 +37,18 @@ export function ExpectedGuestsCard({
   searchQuery: string;
 }) {
   const q = searchQuery.trim().toLowerCase();
+  const todayIso = useMemo(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }, []);
   const expectedArrivals = bookings
     .filter(
-      (b) => b.status === "kutilmoqda" || b.status === "tasdiqlash_kutilmoqda"
+      (b) =>
+        (b.status === "kutilmoqda" || b.status === "tasdiqlash_kutilmoqda") &&
+        b.check_in_date <= todayIso
     )
     .filter((b) => {
       if (!q) return true;

@@ -43,9 +43,28 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function sanitizeSheetName(name: string, index: number): string {
-  const cleaned = name.replace(/[\\/*?:[\]]/g, " ").trim().slice(0, 31);
-  return cleaned || `Varoq${index + 1}`;
+function sanitizeSheetName(
+  name: string,
+  index: number,
+  usedNames?: Set<string>
+): string {
+  const base =
+    name.replace(/[\\/*?:[\]]/g, " ").trim().slice(0, 31) ||
+    `Varoq${index + 1}`;
+  if (!usedNames) return base;
+  let candidate = base;
+  let suffix = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const tag = ` (${suffix})`;
+    candidate = `${base.slice(0, Math.max(1, 31 - tag.length))}${tag}`;
+    suffix += 1;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+function neutralizeFormulaCell(text: string): string {
+  return /^[=+\-@]/.test(text) ? `'${text}` : text;
 }
 
 function colIndexToLetter(index: number): string {
@@ -130,7 +149,7 @@ function buildWorksheetXml(sheet: ExcelSheetInput): string {
             }</t></is></c>`;
           }
           return `<c r="${ref}" t="inlineStr" s="0"><is><t>${escapeXml(
-            String(val)
+            neutralizeFormulaCell(String(val))
           )}</t></is></c>`;
         })
         .join("");
@@ -273,9 +292,10 @@ export function exportToXlsx(
   filename: string,
   sheets: ExcelSheetInput[]
 ): void {
+  const usedNames = new Set<string>();
   const safeSheets = sheets.map((s, idx) => ({
     ...s,
-    name: sanitizeSheetName(s.name, idx),
+    name: sanitizeSheetName(s.name, idx, usedNames),
   }));
 
   const sheetOverrides = safeSheets
@@ -355,5 +375,5 @@ export function exportToXlsx(
   link.href = url;
   link.download = filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

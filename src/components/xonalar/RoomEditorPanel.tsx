@@ -189,6 +189,12 @@ export function RoomEditorPanel({
         details: `${category} · ${formatSom(basePrice)}`,
       });
 
+      void fetch("/api/pms/revalidate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tags: ["public-rooms"] }),
+      }).catch(() => {});
+
       setSaving(false);
       onSaved(cleanNum);
       return;
@@ -234,6 +240,12 @@ export function RoomEditorPanel({
           ?.label ?? operationalStatus
       }`,
     });
+
+    void fetch("/api/pms/revalidate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tags: ["public-rooms"] }),
+    }).catch(() => {});
 
     setSaving(false);
     setFeedback({

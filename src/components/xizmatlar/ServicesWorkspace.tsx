@@ -35,7 +35,30 @@ interface ServiceTaskItem {
   status: "kutilmoqda" | "bajarildi";
   createdAt: string;
   sourceRoomId?: string;
+  /** service_tasks jadvalidagi haqiqiy vazifa (xona holatidan hosil qilinganlarda bo'lmaydi) */
+  dbTaskId?: string;
+  assigneeId?: string | null;
 }
+
+interface ServiceTaskRow {
+  id: string;
+  title: string;
+  description: string | null;
+  room_id: string | null;
+  assigned_to: string | null;
+  status: string;
+  priority: string;
+  created_at: string;
+}
+
+const TASK_TYPE_PREFIX = /^\[(Transfer|Ta'mir|Yetkazish|Xizmat)\]\s*/;
+
+const revalidatePublicServices = () =>
+  fetch("/api/pms/revalidate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tags: ["public-services"] }),
+  }).catch(() => undefined);
 
 export function ServicesWorkspace() {
   const [taskDrawer, setTaskDrawer] = useState(false);
@@ -67,8 +90,8 @@ export function ServicesWorkspace() {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskType, setNewTaskType] =
     useState<ServiceTaskItem["taskType"]>("Xizmat");
-  const [newTaskRoom, setNewTaskRoom] = useState("101");
-  const [newTaskAssignee, setNewTaskAssignee] = useState("Sardor Qodirov");
+  const [newTaskRoom, setNewTaskRoom] = useState("");
+  const [newTaskAssignee, setNewTaskAssignee] = useState("");
 
   useEffect(() => {
     if (user.role === "xizmat_xodimi") {
@@ -79,7 +102,7 @@ export function ServicesWorkspace() {
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
-    const [servicesRes, staffRes, roomsRes, logsRes, reqRes] = await Promise.all([
+    const [servicesRes, staffRes, roomsRes, tasksRes, reqRes] = await Promise.all([
       supabase
         .from("services")
         .select("*")
@@ -87,7 +110,7 @@ export function ServicesWorkspace() {
         .order("name", { ascending: true }),
       supabase
         .from("staff")
-        .select("*")
+        .select("id, login, full_name, role, is_active")
         .eq("role", "xizmat_xodimi")
         .eq("is_active", true),
       supabase
@@ -95,11 +118,11 @@ export function ServicesWorkspace() {
         .select("*")
         .order("room_number", { ascending: true }),
       supabase
-        .from("audit_logs")
-        .select("*")
-        .in("category", ["Vazifa", "Xizmatlar"])
+        .from("service_tasks")
+        .select("id, title, description, room_id, assigned_to, status, priority, created_at")
+        .neq("status", "bekor_qilingan")
         .order("created_at", { ascending: false })
-        .limit(30),
+        .limit(100),
       supabase
         .from("service_requests")
         .select("*")
@@ -116,74 +139,52 @@ export function ServicesWorkspace() {
       setServiceRequests(reqRes.data as ServiceRequestItem[]);
     }
 
-    const staffList = (staffRes.data ?? []) as StaffMember[];
+    const staffList = (staffRes.data ?? []) as unknown as StaffMember[];
     setServiceStaff(staffList);
-    if (staffList.length > 0) {
-      setNewTaskAssignee(staffList[0].full_name);
-    }
+    setNewTaskAssignee((prev) => prev || staffList[0]?.id || "");
 
     const roomList = (roomsRes.data ?? []) as RoomItem[];
     setRooms(roomList);
+    setNewTaskRoom((prev) => prev || roomList[0]?.id || "");
 
-    // Derive operational tasks from rooms needing repair + persistent task audit logs
-    const taskLogs = (logsRes.data ?? []) as AuditLogItem[];
+    const staffById = new Map(staffList.map((s) => [s.id, s.full_name]));
+    const roomById = new Map(roomList.map((r) => [r.id, r.room_number]));
     const derivedTasks: ServiceTaskItem[] = [];
 
+    // 1. Haqiqiy vazifalar (service_tasks)
+    for (const t of (tasksRes.data ?? []) as ServiceTaskRow[]) {
+      const typeMatch = t.title.match(TASK_TYPE_PREFIX);
+      derivedTasks.push({
+        id: `task-${t.id}`,
+        dbTaskId: t.id,
+        title: t.title.replace(TASK_TYPE_PREFIX, ""),
+        taskType: (typeMatch?.[1] as ServiceTaskItem["taskType"]) ?? "Xizmat",
+        roomNumber: t.room_id ? roomById.get(t.room_id) ?? "---" : "---",
+        assigneeName: t.assigned_to
+          ? staffById.get(t.assigned_to) ?? "Xodim"
+          : "Tayinlanmagan",
+        assigneeId: t.assigned_to,
+        status: t.status === "bajarildi" ? "bajarildi" : "kutilmoqda",
+        createdAt: t.created_at,
+        sourceRoomId: undefined,
+      });
+    }
+
+    // 2. Ta'mirdagi xonalar (xona holatidan avtomatik, saqlanmaydi)
     for (const r of roomList) {
-      if (r.operational_status === "tamirda" || r.cleaning_status === "zarar") {
+      if (r.operational_status === "tamirda") {
         derivedTasks.push({
           id: `room-task-${r.id}`,
-          title:
-            r.operational_status === "tamirda"
-              ? `${r.room_number}-xona texnik ta'mir tekshiruvi`
-              : `${r.room_number}-xona inventar / jihozni tiklash`,
+          title: `${r.room_number}-xona texnik ta'mir tekshiruvi`,
           taskType: "Ta'mir",
           roomNumber: r.room_number,
-          assigneeName: staffList[0]?.full_name ?? "Sardor Qodirov",
+          assigneeName: "Texnik xizmat",
+          assigneeId: null,
           status: "kutilmoqda",
           createdAt: new Date().toISOString(),
           sourceRoomId: r.id,
         });
       }
-    }
-
-    for (const log of taskLogs) {
-      if (log.category === "Vazifa") {
-        const isDone = log.action.startsWith("BAJARILDI:");
-        derivedTasks.push({
-          id: `log-${log.id}`,
-          title: log.action.replace(/^BAJARILDI:\s*/i, "").replace(/^VAZIFA:\s*/i, ""),
-          taskType: "Xizmat",
-          roomNumber: log.details?.match(/\d{3}/)?.[0] ?? "---",
-          assigneeName: log.actor_name,
-          status: isDone ? "bajarildi" : "kutilmoqda",
-          createdAt: log.created_at,
-        });
-      }
-    }
-
-    // Standard daily operational tasks if list is sparse
-    if (derivedTasks.length === 0) {
-      derivedTasks.push(
-        {
-          id: "preset-transfer-1",
-          title: "Akira Tanaka (305-xona) — Aeroport kutib olish",
-          taskType: "Transfer",
-          roomNumber: "305",
-          assigneeName: staffList[0]?.full_name ?? "Sardor Qodirov",
-          status: "kutilmoqda",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "preset-luggage-2",
-          title: "Elena Rostova (307-xona) — Yuklarni xonaga yetkazish",
-          taskType: "Yetkazish",
-          roomNumber: "307",
-          assigneeName: staffList[0]?.full_name ?? "Sardor Qodirov",
-          status: "kutilmoqda",
-          createdAt: new Date().toISOString(),
-        }
-      );
     }
 
     setTasks(derivedTasks);
@@ -227,7 +228,12 @@ export function ServicesWorkspace() {
   const filteredTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tasks.filter((t) => {
-      if (user.role === "xizmat_xodimi" && t.assigneeName !== user.fullName) {
+      // Xizmat xodimi faqat o'ziga biriktirilgan (yoki umumiy ta'mir) vazifalarni ko'radi
+      if (
+        user.role === "xizmat_xodimi" &&
+        t.assigneeId !== user.id &&
+        !t.sourceRoomId
+      ) {
         return false;
       }
       if (!q) return true;
@@ -237,7 +243,7 @@ export function ServicesWorkspace() {
         t.assigneeName.toLowerCase().includes(q)
       );
     });
-  }, [tasks, searchQuery, user.role, user.fullName]);
+  }, [tasks, searchQuery, user.role, user.id]);
 
   const handleTogglePublicSite = async (service: ServiceItem) => {
     if (!canManageCatalog) return;
@@ -281,6 +287,7 @@ export function ServicesWorkspace() {
       });
     }
     setTogglingId(null);
+    void revalidatePublicServices();
   };
 
   const handleToggleActive = async (service: ServiceItem) => {
@@ -313,6 +320,7 @@ export function ServicesWorkspace() {
       });
     }
     setTogglingId(null);
+    void revalidatePublicServices();
   };
 
   const handleSaveService = async (payload: ServiceFormPayload) => {
@@ -373,6 +381,7 @@ export function ServicesWorkspace() {
     }
 
     setModalOpen(false);
+    void revalidatePublicServices();
     setEditingService(null);
     playConfirm();
     await loadData();
@@ -381,48 +390,83 @@ export function ServicesWorkspace() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newTaskTitle.trim();
-    if (!trimmed) return;
+    setErrorMsg(null);
+    const trimmed = newTaskTitle.trim().slice(0, 100);
+    if (trimmed.length < 2) {
+      setErrorMsg("Vazifa matnini kiriting.");
+      return;
+    }
+    if (user.role === "xizmat_xodimi") return;
 
-    const newTask: ServiceTaskItem = {
-      id: `local-${Date.now()}`,
-      title: `${newTaskRoom}-xona · ${trimmed}`,
-      taskType: newTaskType,
-      roomNumber: newTaskRoom,
-      assigneeName: newTaskAssignee,
-      status: "kutilmoqda",
-      createdAt: new Date().toISOString(),
-    };
+    const room = rooms.find((r) => r.id === newTaskRoom) ?? null;
+    const { data, error } = await supabase
+      .from("service_tasks")
+      .insert({
+        title: `[${newTaskType}] ${trimmed}`.slice(0, 120),
+        room_id: room?.id ?? null,
+        assigned_to: newTaskAssignee || null,
+        created_by: user.id !== "loading" ? user.id : null,
+        status: "yangi",
+        priority: newTaskType === "Ta'mir" ? "muhim" : "oddiy",
+      })
+      .select("id")
+      .single();
 
-    setTasks((prev) => [newTask, ...prev]);
+    if (error || !data) {
+      setErrorMsg("Vazifani saqlashda xatolik yuz berdi.");
+      return;
+    }
+
+    const assigneeName =
+      serviceStaff.find((s) => s.id === newTaskAssignee)?.full_name ?? "Tayinlanmagan";
     setNewTaskTitle("");
-
     await supabase.from("audit_logs").insert({
       actor_name: user.fullName,
       actor_role: ROLE_LABELS[user.role],
       category: "Vazifa",
-      action: `VAZIFA: ${newTask.title}`.slice(0, 200),
-      details: `${newTaskType} · Mas'ul: ${newTaskAssignee}`.slice(0, 300),
+      action: `Vazifa biriktirildi: ${trimmed}`.slice(0, 200),
+      details: `${newTaskType} · ${room ? `${room.room_number}-xona · ` : ""}Mas'ul: ${assigneeName}`.slice(0, 300),
     });
+    await loadData();
   };
 
   const handleCompleteTask = async (task: ServiceTaskItem) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === task.id ? { ...t, status: "bajarildi" } : t))
-    );
-
-    if (task.sourceRoomId) {
+    setErrorMsg(null);
+    if (task.dbTaskId) {
+      if (user.role === "xizmat_xodimi" && task.assigneeId !== user.id) {
+        setErrorMsg("Faqat sizga biriktirilgan vazifani yakunlay olasiz.");
+        return;
+      }
+      const { error } = await supabase
+        .from("service_tasks")
+        .update({ status: "bajarildi", completed_at: new Date().toISOString() })
+        .eq("id", task.dbTaskId)
+        .neq("status", "bajarildi");
+      if (error) {
+        setErrorMsg("Vazifani yakunlashda xatolik.");
+        return;
+      }
+    } else if (task.sourceRoomId) {
+      // Xonani faol holatga qaytarish faqat administrator/resepsionist tomonidan
+      if (user.role === "xizmat_xodimi") {
+        setErrorMsg("Xonani faol holatga qaytarishni administrator yoki resepsionist tasdiqlaydi.");
+        return;
+      }
       await supabase
         .from("rooms")
         .update({ operational_status: "faol" })
         .eq("id", task.sourceRoomId);
     }
 
+    setTasks((prev) =>
+      prev.map((t) => (t.id === task.id ? { ...t, status: "bajarildi" } : t))
+    );
+
     await supabase.from("audit_logs").insert({
       actor_name: user.fullName,
       actor_role: ROLE_LABELS[user.role],
       category: "Vazifa",
-      action: `BAJARILDI: ${task.title}`.slice(0, 200),
+      action: `Vazifa bajarildi: ${task.title}`.slice(0, 200),
       details: `${task.taskType} · ${task.roomNumber}-xona`,
     });
   };
@@ -432,7 +476,10 @@ export function ServicesWorkspace() {
     setSubmitting(true);
     try {
       const staffId = user.id !== "loading" ? user.id : null;
-      const proposed = reqProposedPrices[sr.id];
+      // Narxni faqat administrator/resepsionist o'zgartira oladi
+      const canChangePrice =
+        user.role === "administrator" || user.role === "resepsionist";
+      const proposed = canChangePrice ? reqProposedPrices[sr.id] : undefined;
       const hasPriceChange =
         proposed !== undefined && proposed > 0 && proposed !== sr.unit_price_snapshot;
       const reply = (reqNotes[sr.id] ?? "").trim() || null;
@@ -446,7 +493,8 @@ export function ServicesWorkspace() {
           staff_reply: reply,
           reviewed_by: staffId,
         })
-        .eq("id", sr.id);
+        .eq("id", sr.id)
+        .eq("status", "yangi");
 
       if (error) {
         setErrorMsg("So'rovni qabul qilishda xatolik yuz berdi.");
@@ -493,47 +541,55 @@ export function ServicesWorkspace() {
       setErrorMsg("Mijoz yangi narxga rozilik bermaguncha bajarib bo'lmaydi.");
       return;
     }
+    if (sr.price_consent_status === "rad_etildi") {
+      setErrorMsg(
+        "Mijoz taklif qilingan narxni rad etgan. Xizmatni bekor qiling yoki mijoz bilan yangi narx kelishing."
+      );
+      return;
+    }
     setSubmitting(true);
     try {
-      const staffId = user.id !== "loading" ? user.id : null;
-      let shouldRecordCharge = !sr.charge_recorded;
-
-      if (shouldRecordCharge) {
-        const unitPrice = sr.proposed_price ?? sr.unit_price_snapshot;
-        const chargeTotal = unitPrice * sr.quantity;
-
-        const { data: bookingRow } = await supabase
-          .from("bookings")
-          .select("total_amount")
-          .eq("id", sr.booking_id)
-          .single();
-
-        if (bookingRow) {
-          await supabase
-            .from("bookings")
-            .update({
-              total_amount: (bookingRow.total_amount ?? 0) + chargeTotal,
-            })
-            .eq("id", sr.booking_id);
-        } else {
-          shouldRecordCharge = false;
-        }
-      }
-
-      const { error } = await supabase
-        .from("service_requests")
-        .update({
-          status: "bajarildi",
-          completed_by: staffId,
-          charge_recorded: sr.charge_recorded || shouldRecordCharge,
-        })
-        .eq("id", sr.id);
+      // Atomik: rozilikni tekshiradi, summani bir marta bronga yozadi va holatni yakunlaydi
+      const { error } = await supabase.rpc("complete_service_request", {
+        p_request_id: sr.id,
+        p_by: user.id !== "loading" ? user.id : undefined,
+      });
 
       if (error) {
-        setErrorMsg("Xizmatni yakunlashda xatolik yuz berdi.");
+        const msg = error.message ?? "";
+        setErrorMsg(
+          msg.startsWith("price_") || msg.startsWith("booking_not_active") || msg.startsWith("request_not_confirmed")
+            ? msg.split(":").slice(1).join(":").trim()
+            : "Xizmatni yakunlashda xatolik yuz berdi."
+        );
+        await loadData();
         return;
       }
 
+      await loadData();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelServiceRequest = async (sr: ServiceRequestItem) => {
+    setErrorMsg(null);
+    if (user.role === "xizmat_xodimi") return;
+    setSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from("service_requests")
+        .update({
+          status: "bekor_qilingan",
+          rejection_reason: "Mijoz taklif qilingan narxni rad etdi",
+          reviewed_by: user.id !== "loading" ? user.id : null,
+        })
+        .eq("id", sr.id)
+        .eq("charge_recorded", false);
+      if (error) {
+        setErrorMsg("So'rovni bekor qilishda xatolik.");
+        return;
+      }
       await loadData();
     } finally {
       setSubmitting(false);
@@ -1024,7 +1080,7 @@ export function ServicesWorkspace() {
                     style={{ color: "var(--text-0)" }}
                   >
                     {user.role === "xizmat_xodimi"
-                      ? "Xizmat Xodimi Smenasi"
+                      ? "Mening vazifalarim"
                       : "Yangi Vazifa Biriktirish"}
                   </h3>
                   <p
@@ -1049,7 +1105,7 @@ export function ServicesWorkspace() {
                       Xodim: <strong>{user.fullName}</strong>
                     </div>
                     <div style={{ color: "var(--text-2)" }}>
-                      Holat: {user.shiftLabel}
+                      Login: @{user.login}
                     </div>
                     <div className="text-[11px]" style={{ color: "var(--text-3)" }}>
                       Har bir bajarilgan topshiriq avtomatik ravishda tizim
@@ -1097,7 +1153,7 @@ export function ServicesWorkspace() {
                           value={newTaskRoom}
                           onChange={setNewTaskRoom}
                           options={rooms.map((r) => ({
-                            value: String(r.room_number),
+                            value: r.id,
                             label: `${r.room_number}-xona (${r.category})`,
                           }))}
                           ariaLabel="Xona"
@@ -1115,18 +1171,13 @@ export function ServicesWorkspace() {
                       <CustomSelect
                         value={newTaskAssignee}
                         onChange={setNewTaskAssignee}
-                        options={(serviceStaff.length > 0
-                          ? serviceStaff
-                          : [
-                              {
-                                id: "default-tech",
-                                full_name: "Sardor Qodirov",
-                              },
-                            ]
-                        ).map((st) => ({
-                          value: st.full_name,
-                          label: st.full_name,
-                        }))}
+                        options={[
+                          { value: "", label: "Tayinlanmagan" },
+                          ...serviceStaff.map((st) => ({
+                            value: st.id,
+                            label: st.full_name,
+                          })),
+                        ]}
                         ariaLabel="Mas'ul Xodim"
                       />
                     </div>
@@ -1258,6 +1309,7 @@ export function ServicesWorkspace() {
                         <div className="flex flex-wrap items-center gap-2 pt-2 border-t" style={{ borderColor: "var(--border-1)" }}>
                           {sr.status === "yangi" && (
                             <>
+                              {user.role !== "xizmat_xodimi" && (
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -1275,6 +1327,7 @@ export function ServicesWorkspace() {
                                 placeholder={`Yangi narx (hozir: ${formatSom(sr.unit_price_snapshot, false)})`}
                                 className="pms-input w-full sm:w-48 text-[11px] font-mono py-1"
                               />
+                              )}
                               <input
                                 type="text"
                                 value={reqNotes[sr.id] ?? ""}
@@ -1313,15 +1366,49 @@ export function ServicesWorkspace() {
                               </button>
                             </>
                           )}
-                          {sr.status === "tasdiqlangan" && (
+                          {sr.status === "tasdiqlangan" &&
+                            sr.price_consent_status !== "rad_etildi" && (
                             <button
                               type="button"
-                              disabled={submitting}
+                              disabled={
+                                submitting ||
+                                sr.price_consent_status === "kutilmoqda"
+                              }
                               onClick={() => handleCompleteServiceRequest(sr)}
-                              className="btn-primary-gradient px-3 py-1 rounded text-[11px] font-semibold cursor-pointer"
+                              className="btn-primary-gradient px-3 py-1 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              title={
+                                sr.price_consent_status === "kutilmoqda"
+                                  ? "Mijoz narxga javob berishi kutilmoqda"
+                                  : undefined
+                              }
                             >
                               Bajarildi deb belgilash
                             </button>
+                          )}
+                          {sr.status === "tasdiqlangan" &&
+                            sr.price_consent_status === "rad_etildi" && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className="text-[11px]"
+                                style={{ color: "var(--danger-text)" }}
+                              >
+                                Mijoz narxni rad etdi: kassaga yozilmaydi.
+                              </span>
+                              {user.role !== "xizmat_xodimi" && (
+                                <button
+                                  type="button"
+                                  disabled={submitting}
+                                  onClick={() => handleCancelServiceRequest(sr)}
+                                  className="px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
+                                  style={{
+                                    background: "var(--danger-tint)",
+                                    color: "var(--danger-text)",
+                                  }}
+                                >
+                                  So&apos;rovni bekor qilish
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       )}

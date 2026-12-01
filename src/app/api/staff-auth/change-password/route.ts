@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import {
   attachSessionCookie,
-  generateSessionToken,
+  createStaffSession,
   getActiveStaffFromToken,
-  hashSessionToken,
+  revokeAllStaffSessions,
   STAFF_SESSION_COOKIE,
 } from "../_lib";
 
@@ -20,17 +20,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as { newPassword?: string };
+    const body = (await req.json()) as {
+      newPassword?: string;
+      currentPassword?: string;
+    };
     const newPassword = (body.newPassword ?? "").trim();
+    const currentPassword = body.currentPassword ?? "";
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
       return NextResponse.json(
-        { error: "Yangi parol kamida 6 ta belgidan iborat bo'lishi kerak." },
+        { error: "Yangi parol kamida 8 belgi bo'lib, harf va raqamni o'z ichiga olishi kerak." },
         { status: 400 }
       );
     }
 
     const supabase = getSupabaseServer();
+
+    // Majburiy almashtirishdan tashqari holatda joriy parolni tasdiqlash shart
+    if (!staff.must_change_password) {
+      const { data: verified } = await supabase.rpc("verify_staff_password", {
+        p_login: staff.login,
+        p_password: currentPassword,
+      });
+      const ok = Array.isArray(verified) && verified.length > 0;
+      if (!ok) {
+        return NextResponse.json(
+          { error: "Joriy parol noto'g'ri." },
+          { status: 400 }
+        );
+      }
+    }
+
     const { error: pwdErr } = await supabase.rpc("set_staff_password", {
       p_staff_id: staff.id,
       p_new_password: newPassword,
@@ -45,22 +65,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Revoke old sessions for this staff member and issue a fresh session
-    await supabase
-      .from("staff_sessions")
-      .update({
-        is_revoked: true,
-        revoked_at: new Date().toISOString(),
-      })
-      .eq("staff_id", staff.id)
-      .eq("is_revoked", false);
+    await revokeAllStaffSessions(staff.id);
 
-    const newToken = generateSessionToken();
-    const newTokenHash = hashSessionToken(newToken);
-    await supabase.from("staff_sessions").insert({
-      staff_id: staff.id,
-      token_hash: newTokenHash,
-      is_revoked: false,
-    });
+    const newToken = await createStaffSession(
+      staff.id,
+      req.headers.get("user-agent")
+    );
+    if (!newToken) {
+      return NextResponse.json(
+        { error: "Parol yangilandi, lekin sessiya yaratilmadi. Qayta kiring." },
+        { status: 500 }
+      );
+    }
 
     const res = NextResponse.json({
       ok: true,
@@ -69,7 +85,6 @@ export async function POST(req: NextRequest) {
         login: staff.login,
         full_name: staff.full_name,
         role: staff.role,
-        shift_label: staff.shift_label,
         must_change_password: false,
       },
     });

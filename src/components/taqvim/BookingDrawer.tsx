@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, CheckCircle2, AlertCircle, ArrowUpRight } from "lucide-react";
 import { StatusPill, type DotTone } from "@/components/ui/StatusPill";
@@ -33,21 +34,31 @@ export function BookingDrawer({
   actorRole,
 }: BookingDrawerProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!booking) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [booking, onClose]);
 
-  if (!booking) return null;
+  if (!booking || !mounted || typeof document === "undefined") return null;
 
   const nights = Math.max(
     1,
@@ -123,12 +134,14 @@ export function BookingDrawer({
     }
   };
 
-  return (
+  const portalTarget = document.querySelector(".pms-app") ?? document.body;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Bron tafsilotlari"
-      className="pms-drawer-scrim fixed inset-0 z-50 flex justify-end"
+      className="pms-drawer-scrim fixed inset-0 z-[70] flex justify-end"
       style={{ background: "var(--bg-scrim)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
@@ -238,7 +251,7 @@ export function BookingDrawer({
             </div>
 
             <div
-              className="p-3 rounded-[7px] border col-span-2"
+              className="p-3 rounded-[7px] border sm:col-span-2"
               style={{
                 background: "var(--bg-card-inner)",
                 borderColor: "var(--border-1)",
@@ -260,7 +273,7 @@ export function BookingDrawer({
             </div>
 
             <div
-              className="p-3 rounded-[7px] border col-span-2"
+              className="p-3 rounded-[7px] border sm:col-span-2"
               style={{
                 background: "var(--bg-card-inner)",
                 borderColor: "var(--border-1)",
@@ -390,6 +403,7 @@ export function BookingDrawer({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    portalTarget
   );
 }
