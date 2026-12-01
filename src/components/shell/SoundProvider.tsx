@@ -10,7 +10,6 @@ import React, {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
-import type { UISFXPlayer } from "uisfx";
 
 interface SoundContextValue {
   enabled: boolean;
@@ -23,7 +22,24 @@ interface SoundContextValue {
   playConfirm: () => void;
 }
 
-const DEFAULT_VOLUME = 0.58;
+type SoundKey =
+  | "tap"
+  | "switch-on"
+  | "switch-off"
+  | "modal-open"
+  | "modal-close"
+  | "confirm";
+
+const SOUND_FILES: Record<SoundKey, string> = {
+  tap: "/sounds/tap.wav",
+  "switch-on": "/sounds/switch-on.wav",
+  "switch-off": "/sounds/switch-off.wav",
+  "modal-open": "/sounds/modal-open.wav",
+  "modal-close": "/sounds/modal-close.wav",
+  confirm: "/sounds/confirm.wav",
+};
+
+const DEFAULT_VOLUME = 0.45;
 const STORAGE_KEY = "hotelx-sound-enabled";
 
 const APP_SOUND_PREFIXES = [
@@ -36,6 +52,8 @@ const APP_SOUND_PREFIXES = [
   "/kassa",
   "/xizmatlar",
   "/maoshlar",
+  "/bildirishnomalar",
+  "/profil",
   "/tarix",
   "/hisobotlar",
   "/arxiv",
@@ -64,10 +82,11 @@ const SoundContext = createContext<SoundContextValue>({
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const playerRef = useRef<UISFXPlayer | null>(null);
-  const createFnRef = useRef<typeof import("uisfx")["createUISFX"] | null>(null);
-  const initPromiseRef = useRef<Promise<UISFXPlayer | null> | null>(null);
-  const unlockedRef = useRef<boolean>(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const buffersRef = useRef<Partial<Record<SoundKey, AudioBuffer>>>({});
+  const loadingRef = useRef<Partial<Record<SoundKey, Promise<AudioBuffer | null>>>>({});
+  const lastPlayedRef = useRef<Partial<Record<SoundKey, number>>>({});
+  const preloadedRef = useRef<boolean>(false);
   const [enabled, setEnabled] = useState<boolean>(true);
   const enabledRef = useRef<boolean>(true);
 
@@ -85,72 +104,119 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     setEnabled(initialEnabled);
   }, []);
 
-  const getOrCreatePlayerSync = useCallback((): UISFXPlayer | null => {
-    if (playerRef.current) return playerRef.current;
-    if (!createFnRef.current) return null;
-    const player = createFnRef.current({
-      pack: "glass",
-      volume: DEFAULT_VOLUME,
-      enabled: enabledRef.current,
-    });
-    playerRef.current = player;
-    return player;
+  const getAudioContext = useCallback((): AudioContext | null => {
+    if (typeof window === "undefined") return null;
+    if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+      return audioCtxRef.current;
+    }
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx();
+    audioCtxRef.current = ctx;
+    return ctx;
   }, []);
 
-  const ensurePlayer = useCallback(async (): Promise<UISFXPlayer | null> => {
-    if (playerRef.current) return playerRef.current;
-    if (createFnRef.current) return getOrCreatePlayerSync();
-    if (initPromiseRef.current) return initPromiseRef.current;
+  const loadBuffer = useCallback(
+    async (key: SoundKey): Promise<AudioBuffer | null> => {
+      const cached = buffersRef.current[key];
+      if (cached) return cached;
 
-    initPromiseRef.current = import("uisfx")
-      .then(({ createUISFX }) => {
-        createFnRef.current = createUISFX;
-        return null;
-      })
-      .catch(() => null);
+      const existingPromise = loadingRef.current[key];
+      if (existingPromise) return existingPromise;
 
-    return initPromiseRef.current;
-  }, [getOrCreatePlayerSync]);
+      const ctx = getAudioContext();
+      if (!ctx) return null;
+
+      const p = fetch(SOUND_FILES[key], { cache: "force-cache" })
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => (arr ? ctx.decodeAudioData(arr) : null))
+        .then((decoded) => {
+          if (decoded) {
+            buffersRef.current[key] = decoded;
+          }
+          return decoded;
+        })
+        .catch(() => null);
+
+      loadingRef.current[key] = p;
+      return p;
+    },
+    [getAudioContext]
+  );
+
+  const playSound = useCallback(
+    (key: SoundKey, gainScale = 1.0, cooldownMs = 50) => {
+      if (!enabledRef.current) return;
+      const now = performance.now();
+      const prev = lastPlayedRef.current[key] ?? 0;
+      if (now - prev < cooldownMs) return;
+      lastPlayedRef.current[key] = now;
+
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const startPlayback = (buffer: AudioBuffer | null) => {
+        if (!buffer || !enabledRef.current || ctx.state === "closed") return;
+        try {
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          const gain = ctx.createGain();
+          gain.gain.value = Math.min(1, DEFAULT_VOLUME * gainScale);
+          source.connect(gain);
+          gain.connect(ctx.destination);
+          source.start(0);
+        } catch {
+          // Ignore playback errors when context is restricted
+        }
+      };
+
+      const run = () => {
+        const cached = buffersRef.current[key];
+        if (cached) {
+          startPlayback(cached);
+        } else {
+          void loadBuffer(key).then(startPlayback);
+        }
+      };
+
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(run).catch(() => {});
+      } else {
+        run();
+      }
+    },
+    [getAudioContext, loadBuffer]
+  );
 
   useEffect(() => {
     if (!shouldLoadSound(pathname)) return;
-
     let cancelled = false;
 
-    if (!createFnRef.current && !initPromiseRef.current) {
-      initPromiseRef.current = import("uisfx")
-        .then(({ createUISFX }) => {
-          if (!cancelled) {
-            createFnRef.current = createUISFX;
-          }
-          return null;
-        })
-        .catch(() => null);
-    }
-
     const handleUnlock = () => {
-      if (cancelled || unlockedRef.current) return;
-      const player = getOrCreatePlayerSync();
-      if (!player) return;
-
-      unlockedRef.current = true;
+      if (cancelled || preloadedRef.current) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      preloadedRef.current = true;
       window.removeEventListener("pointerdown", handleUnlock);
       window.removeEventListener("keydown", handleUnlock);
 
-      void player.unlock().then((ok) => {
-        if (!ok || cancelled) {
-          unlockedRef.current = false;
-          return;
-        }
-        void player.preload([
-          "select",
-          "toggle-on",
-          "toggle-off",
-          "open",
-          "close",
-          "success",
-        ]);
-      });
+      const preloadAll = () => {
+        if (cancelled) return;
+        (Object.keys(SOUND_FILES) as SoundKey[]).forEach((k) => {
+          void loadBuffer(k);
+        });
+      };
+
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(preloadAll).catch(() => {
+          preloadedRef.current = false;
+        });
+      } else {
+        preloadAll();
+      }
     };
 
     window.addEventListener("pointerdown", handleUnlock, { passive: true });
@@ -161,14 +227,17 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pointerdown", handleUnlock);
       window.removeEventListener("keydown", handleUnlock);
     };
-  }, [pathname, getOrCreatePlayerSync]);
+  }, [pathname, getAudioContext, loadBuffer]);
 
   useEffect(() => {
     return () => {
-      void playerRef.current?.destroy();
-      playerRef.current = null;
-      initPromiseRef.current = null;
-      unlockedRef.current = false;
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+      audioCtxRef.current = null;
+      buffersRef.current = {};
+      loadingRef.current = {};
+      preloadedRef.current = false;
     };
   }, []);
 
@@ -176,24 +245,16 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     (next: boolean) => {
       enabledRef.current = next;
       setEnabled(next);
-      playerRef.current?.setEnabled(next);
       try {
         window.localStorage.setItem(STORAGE_KEY, String(next));
       } catch {
         // Ignore storage errors in restricted browsing modes
       }
       if (next) {
-        const syncPlayer = getOrCreatePlayerSync();
-        if (syncPlayer) {
-          void syncPlayer.unlock().then(() => {
-            syncPlayer.play("toggle-on", { volume: 0.9 });
-          });
-        } else {
-          void ensurePlayer();
-        }
+        playSound("switch-on", 0.9, 40);
       }
     },
-    [ensurePlayer, getOrCreatePlayerSync]
+    [playSound]
   );
 
   const toggleSound = useCallback(() => {
@@ -201,48 +262,26 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [setSoundEnabled]);
 
   const playTap = useCallback(() => {
-    if (!enabledRef.current) return;
-    const player = getOrCreatePlayerSync();
-    if (!player) return;
-    void player.unlock();
-    player.play("select", { volume: 0.85, cooldownMs: 45 });
-  }, [getOrCreatePlayerSync]);
+    playSound("tap", 0.78, 45);
+  }, [playSound]);
 
   const playSwitch = useCallback(
     (isOn = true) => {
-      if (!enabledRef.current) return;
-      const player = getOrCreatePlayerSync();
-      if (!player) return;
-      void player.unlock();
-      player.play(isOn ? "toggle-on" : "toggle-off", {
-        volume: 0.9,
-        cooldownMs: 50,
-      });
+      playSound(isOn ? "switch-on" : "switch-off", 0.85, 50);
     },
-    [getOrCreatePlayerSync]
+    [playSound]
   );
 
   const playModal = useCallback(
     (isOpen = true) => {
-      if (!enabledRef.current) return;
-      const player = getOrCreatePlayerSync();
-      if (!player) return;
-      void player.unlock();
-      player.play(isOpen ? "open" : "close", {
-        volume: 0.95,
-        cooldownMs: 80,
-      });
+      playSound(isOpen ? "modal-open" : "modal-close", 0.75, 80);
     },
-    [getOrCreatePlayerSync]
+    [playSound]
   );
 
   const playConfirm = useCallback(() => {
-    if (!enabledRef.current) return;
-    const player = getOrCreatePlayerSync();
-    if (!player) return;
-    void player.unlock();
-    player.play("success", { volume: 1.0, cooldownMs: 120 });
-  }, [getOrCreatePlayerSync]);
+    playSound("confirm", 0.95, 120);
+  }, [playSound]);
 
   const value = useMemo(
     () => ({
