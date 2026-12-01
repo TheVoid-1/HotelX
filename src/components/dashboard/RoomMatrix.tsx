@@ -93,6 +93,11 @@ export function RoomMatrix({
     state: RoomDisplayState;
   } | null>(null);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!selectedRoomId) return;
@@ -383,9 +388,13 @@ export function RoomMatrix({
       </div>
 
       {/* Click Inspection Modal */}
-      {selectedItem &&
-        typeof document !== "undefined" &&
-        createPortal(
+      {(() => {
+        const portalTarget =
+          mounted && typeof document !== "undefined"
+            ? document.querySelector(".pms-app") ?? document.body
+            : null;
+        if (!selectedItem || !portalTarget) return null;
+        return createPortal(
           <div
             role="dialog"
             aria-modal="true"
@@ -681,8 +690,9 @@ export function RoomMatrix({
             </div>
           </div>
         </div>,
-          document.body
-        )}
+          portalTarget
+        );
+      })()}
     </div>
   );
 }
