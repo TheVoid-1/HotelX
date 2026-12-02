@@ -457,7 +457,7 @@ export default function StaffLoginPage() {
                   type={showNew ? "text" : "password"}
                   value={newPassword}
                   onChange={setNewPassword}
-                  placeholder="Kamida 8 belgi (harf + raqam)"
+                  placeholder="Yangi parolni kiriting"
                   autoComplete="new-password"
                   autoFocus
                   disabled={loading}
