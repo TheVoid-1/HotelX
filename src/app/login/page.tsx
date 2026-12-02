@@ -279,6 +279,8 @@ export default function StaffLoginPage() {
           box-shadow: 0 0 0 3px var(--primary-subtle);
         }
         .login-field[data-invalid="true"] { border-color: var(--danger); }
+        .login-field input:focus,
+        .login-field input:focus-visible { outline: none; box-shadow: none; }
         .login-icon-btn { color: var(--text-3); }
         .login-icon-btn:hover { color: var(--text-1); }
         .login-icon-btn:focus-visible,
