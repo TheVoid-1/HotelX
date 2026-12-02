@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { attachSessionCookie, createStaffSession } from "../_lib";
+import {
+  checkLoginBlocked,
+  getClientIp,
+  recordLoginFailure,
+  recordLoginSuccess,
+  tooManyAttemptsMessage,
+} from "@/lib/loginRateLimit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,6 +19,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Login va parol kiritilishi shart." },
         { status: 400 }
+      );
+    }
+
+    const limitScope = { kind: "staff" as const, account: login, ip: getClientIp(req) };
+    const retryAfter = checkLoginBlocked(limitScope);
+    if (retryAfter > 0) {
+      return NextResponse.json(
+        { error: tooManyAttemptsMessage(retryAfter) },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
       );
     }
 
@@ -30,11 +46,13 @@ export async function POST(req: NextRequest) {
 
     const staff = Array.isArray(data) ? data[0] : null;
     if (!staff) {
+      recordLoginFailure(limitScope);
       return NextResponse.json(
         { error: "Login yoki parol noto'g'ri." },
         { status: 401 }
       );
     }
+    recordLoginSuccess(limitScope);
 
     if (!staff.is_active) {
       return NextResponse.json(

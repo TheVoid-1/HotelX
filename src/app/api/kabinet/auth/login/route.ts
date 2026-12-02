@@ -5,6 +5,13 @@ import {
   attachCustomerCookie,
   createCustomerSession,
 } from "@/app/api/kabinet/_lib/auth";
+import {
+  checkLoginBlocked,
+  getClientIp,
+  recordLoginFailure,
+  recordLoginSuccess,
+  tooManyAttemptsMessage,
+} from "@/lib/loginRateLimit";
 
 interface LoginPayload {
   phone?: string;
@@ -41,6 +48,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const limitScope = {
+    kind: "customer" as const,
+    account: formattedPhone,
+    ip: getClientIp(request),
+  };
+  const retryAfter = checkLoginBlocked(limitScope);
+  if (retryAfter > 0) {
+    return NextResponse.json(
+      { ok: false, error: tooManyAttemptsMessage(retryAfter) },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    );
+  }
+
   const supabase = getSupabaseServer();
   const { data, error } = await supabase.rpc("verify_customer_password", {
     p_phone: formattedPhone,
@@ -56,11 +76,13 @@ export async function POST(request: Request) {
 
   const account = Array.isArray(data) ? data[0] : data;
   if (!account) {
+    recordLoginFailure(limitScope);
     return NextResponse.json(
       { ok: false, error: "Telefon raqami yoki parol noto'g'ri." },
       { status: 401 }
     );
   }
+  recordLoginSuccess(limitScope);
 
   if (account.is_blocked) {
     return NextResponse.json(
