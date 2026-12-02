@@ -490,7 +490,7 @@ export default function StaffLoginPage() {
                   </div>
                 )}
 
-                <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px]">
+                <ul className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-x-3 gap-y-2 text-[12.5px]">
                   {rules.map((r) => (
                     <li
                       key={r.text}
