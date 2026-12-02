@@ -1,15 +1,168 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Lock, LogIn, User } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  User,
+} from "lucide-react";
 import { getHomePathForRole } from "@/lib/pmsAccess";
 import type { StaffRole } from "@/types/pms";
+
+const SERIF = "var(--font-cormorant), Georgia, serif";
+const GOLD = "#C6A87C";
+
+const WEEKDAYS = [
+  "Yakshanba",
+  "Dushanba",
+  "Seshanba",
+  "Chorshanba",
+  "Payshanba",
+  "Juma",
+  "Shanba",
+];
+const MONTHS = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avgust",
+  "sentabr",
+  "oktabr",
+  "noyabr",
+  "dekabr",
+];
+
+function formatNow(d: Date) {
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm} · ${WEEKDAYS[d.getDay()]}, ${d.getDate()}-${MONTHS[d.getMonth()]}`;
+}
+
+function LiveClock() {
+  const [now, setNow] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(formatNow(new Date()));
+    tick();
+    const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div
+      className="flex items-center gap-2 text-[14px] h-5"
+      style={{ color: "rgba(255,255,255,0.62)" }}
+    >
+      {now && (
+        <>
+          <Clock size={15} />
+          <span>{now}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  id,
+  label,
+  icon,
+  type,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  autoFocus,
+  disabled,
+  invalid,
+  onKeyEvent,
+  trailing,
+}: {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  type: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  autoComplete: string;
+  autoFocus?: boolean;
+  disabled?: boolean;
+  invalid?: boolean;
+  onKeyEvent?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="block text-[13px] font-medium mb-2"
+        style={{ color: "var(--text-1)" }}
+      >
+        {label}
+      </label>
+      <div
+        className="login-field flex items-center gap-2.5 h-12 px-3.5 rounded-[10px] border"
+        data-invalid={invalid ? "true" : undefined}
+      >
+        <span style={{ color: "var(--text-3)" }} className="shrink-0">
+          {icon}
+        </span>
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyEvent}
+          onKeyUp={onKeyEvent}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          disabled={disabled}
+          required
+          aria-invalid={invalid || undefined}
+          className="bg-transparent border-none outline-none text-[15px] w-full h-full disabled:opacity-60"
+          style={{ color: "var(--text-0)" }}
+        />
+        {trailing}
+      </div>
+    </div>
+  );
+}
+
+function PasswordToggle({
+  shown,
+  onToggle,
+}: {
+  shown: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? "Parolni yashirish" : "Parolni ko'rsatish"}
+      className="login-icon-btn shrink-0 p-1 -mr-1 rounded-md cursor-pointer"
+    >
+      {shown ? <EyeOff size={17} /> : <Eye size={17} />}
+    </button>
+  );
+}
 
 export default function StaffLoginPage() {
   const router = useRouter();
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,6 +172,13 @@ export default function StaffLoginPage() {
   const [pendingName, setPendingName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNew, setShowNew] = useState(false);
+
+  const trackCaps = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === "function") {
+      setCapsLock(e.getModifierState("CapsLock"));
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,11 +216,21 @@ export default function StaffLoginPage() {
     }
   };
 
+  const pwd = newPassword.trim();
+  const rules = [
+    { ok: pwd.length >= 8, text: "Kamida 8 ta belgi" },
+    { ok: /[A-Za-z]/.test(pwd), text: "Kamida bitta harf" },
+    { ok: /\d/.test(pwd), text: "Kamida bitta raqam" },
+    {
+      ok: pwd.length > 0 && pwd === confirmPassword.trim(),
+      text: "Parollar mos keladi",
+    },
+  ];
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const pwd = newPassword.trim();
     if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pwd)) {
       setError(
         "Yangi parol kamida 8 ta belgidan iborat bo'lishi hamda harf va raqam o'z ichiga olishi shart."
@@ -77,7 +247,7 @@ export default function StaffLoginPage() {
       const res = await fetch("/api/staff-auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPassword: newPassword.trim() }),
+        body: JSON.stringify({ newPassword: pwd }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -94,210 +264,275 @@ export default function StaffLoginPage() {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4"
+      className="min-h-screen w-full flex"
       style={{ background: "var(--bg-base)" }}
     >
-      <div
-        className="w-full max-w-[400px] rounded-[14px] border p-6 shadow-2xl"
-        style={{
-          background: "var(--bg-surface)",
-          borderColor: "var(--border-1)",
-        }}
+      <style>{`
+        .login-field {
+          background: var(--bg-control);
+          border-color: var(--border-1);
+          transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+        .login-field:hover { border-color: var(--border-2); }
+        .login-field:focus-within {
+          border-color: var(--border-focus);
+          box-shadow: 0 0 0 3px var(--primary-subtle);
+        }
+        .login-field[data-invalid="true"] { border-color: var(--danger); }
+        .login-icon-btn { color: var(--text-3); }
+        .login-icon-btn:hover { color: var(--text-1); }
+        .login-icon-btn:focus-visible,
+        .login-submit:focus-visible {
+          outline: 2px solid var(--border-focus);
+          outline-offset: 2px;
+        }
+        @keyframes login-fade {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: none; }
+        }
+        .login-enter { animation: login-fade 400ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @media (prefers-reduced-motion: reduce) {
+          .login-enter { animation: none; }
+        }
+      `}</style>
+
+      {/* Chap panel: brend va atmosfera */}
+      <aside
+        className="hidden lg:flex relative w-[55%] flex-col justify-end p-12 xl:p-16 overflow-hidden"
+        aria-hidden="true"
       >
-        {/* Brand Header */}
+        <img
+          src="/resort-images/hero-resort.jpg"
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
         <div
-          className="flex items-center gap-3 pb-4 mb-5 border-b"
-          style={{ borderColor: "var(--border-1)" }}
-        >
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to top, rgba(9,12,20,0.95) 0%, rgba(9,12,20,0.55) 35%, rgba(9,12,20,0.05) 70%)",
+          }}
+        />
+        <div className="relative">
           <div
-            className="w-10 h-10 rounded-[10px] border flex items-center justify-center font-semibold text-[18px]"
-            style={{
-              background: "var(--bg-control)",
-              borderColor: "var(--border-2)",
-              color: "var(--text-0)",
-              fontFamily: "var(--font-cormorant), Georgia, serif",
-            }}
+            className="text-[64px] xl:text-[76px] leading-none tracking-[0.18em] font-medium"
+            style={{ fontFamily: SERIF, color: GOLD }}
           >
-            H
+            HOTELX
           </div>
-          <div>
-            <div
-              className="text-[19px] font-bold tracking-[0.12em] leading-tight"
-              style={{
-                fontFamily: "var(--font-cormorant), Georgia, serif",
-                color: "var(--text-0)",
-              }}
-            >
-              HOTELX PMS
+          <div
+            className="mt-3 text-[34px] leading-tight"
+            style={{ fontFamily: SERIF, color: "#F4F1EA" }}
+          >
+            Xodimlar portali
+          </div>
+          <div className="mt-6">
+            <LiveClock />
+          </div>
+        </div>
+      </aside>
+
+      {/* O'ng panel: forma */}
+      <main className="flex-1 flex flex-col min-h-screen px-6 sm:px-10">
+        <div className="flex-1 flex items-center justify-center py-12">
+          <div className="login-enter w-full max-w-[400px]">
+            {/* Monogram */}
+            <div className="flex flex-col items-center text-center mb-9">
+              <div
+                className="w-14 h-14 rounded-full border flex items-center justify-center text-[30px] leading-none"
+                style={{
+                  fontFamily: SERIF,
+                  color: GOLD,
+                  borderColor: "rgba(198,168,124,0.45)",
+                  background: "rgba(198,168,124,0.06)",
+                }}
+              >
+                H
+              </div>
+              <div
+                className="lg:hidden mt-4 text-[26px] tracking-[0.18em]"
+                style={{ fontFamily: SERIF, color: GOLD }}
+              >
+                HOTELX
+              </div>
+              <h1
+                className="mt-6 text-[30px] font-semibold tracking-[-0.01em]"
+                style={{ color: "var(--text-0)" }}
+              >
+                {mustChange ? "Yangi parol" : "Xush kelibsiz"}
+              </h1>
+              <p className="mt-2 text-[14px]" style={{ color: "var(--text-3)" }}>
+                {mustChange
+                  ? `${pendingName}, davom etish uchun shaxsiy parol o'rnating`
+                  : "Xodimlar boshqaruv tizimiga kirish"}
+              </p>
             </div>
-            <div
-              className="text-[11px] font-medium"
-              style={{ color: "var(--text-3)" }}
-            >
-              Xodimlar boshqaruv tizimiga kirish
-            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 px-3.5 py-2.5 rounded-[10px] border text-[13px] font-medium"
+                style={{
+                  background: "var(--danger-tint)",
+                  borderColor: "var(--danger-line)",
+                  color: "var(--danger-text)",
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {!mustChange ? (
+              <form onSubmit={handleLogin} className="flex flex-col gap-5" noValidate={false}>
+                <Field
+                  id="login"
+                  label="Login"
+                  icon={<User size={17} />}
+                  type="text"
+                  value={login}
+                  onChange={setLogin}
+                  placeholder="Loginni kiriting"
+                  autoComplete="username"
+                  autoFocus
+                  disabled={loading}
+                  invalid={!!error}
+                />
+                <div>
+                  <Field
+                    id="password"
+                    label="Parol"
+                    icon={<Lock size={17} />}
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="Parolni kiriting"
+                    autoComplete="current-password"
+                    disabled={loading}
+                    invalid={!!error}
+                    onKeyEvent={trackCaps}
+                    trailing={
+                      <PasswordToggle
+                        shown={showPassword}
+                        onToggle={() => setShowPassword((v) => !v)}
+                      />
+                    }
+                  />
+                  {capsLock && (
+                    <div
+                      className="mt-2 text-[12.5px] font-medium"
+                      style={{ color: "var(--warning-text)" }}
+                    >
+                      Caps Lock yoqilgan
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="login-submit btn-primary-gradient mt-2 h-12 rounded-[10px] text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                >
+                  {loading && <Loader2 size={17} className="animate-spin" />}
+                  <span>{loading ? "Tekshirilmoqda..." : "Tizimga kirish"}</span>
+                </button>
+
+                <p
+                  className="text-center text-[13px]"
+                  style={{ color: "var(--text-3)" }}
+                >
+                  Parolni unutdingizmi? Administratorga murojaat qiling
+                </p>
+              </form>
+            ) : (
+              <form
+                onSubmit={handleChangePassword}
+                className="flex flex-col gap-5"
+              >
+                <Field
+                  id="new-password"
+                  label="Yangi parol"
+                  icon={<KeyRound size={17} />}
+                  type={showNew ? "text" : "password"}
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  placeholder="Kamida 8 belgi (harf + raqam)"
+                  autoComplete="new-password"
+                  autoFocus
+                  disabled={loading}
+                  onKeyEvent={trackCaps}
+                  trailing={
+                    <PasswordToggle
+                      shown={showNew}
+                      onToggle={() => setShowNew((v) => !v)}
+                    />
+                  }
+                />
+                <Field
+                  id="confirm-password"
+                  label="Yangi parolni tasdiqlang"
+                  icon={<Lock size={17} />}
+                  type={showNew ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  placeholder="Parolni qayta kiriting"
+                  autoComplete="new-password"
+                  disabled={loading}
+                  onKeyEvent={trackCaps}
+                />
+                {capsLock && (
+                  <div
+                    className="-mt-2 text-[12.5px] font-medium"
+                    style={{ color: "var(--warning-text)" }}
+                  >
+                    Caps Lock yoqilgan
+                  </div>
+                )}
+
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px]">
+                  {rules.map((r) => (
+                    <li
+                      key={r.text}
+                      className="flex items-center gap-1.5"
+                      style={{
+                        color: r.ok ? "var(--success-text)" : "var(--text-3)",
+                      }}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
+                        style={{
+                          borderColor: r.ok ? "var(--success)" : "var(--border-2)",
+                          background: r.ok ? "var(--success-tint)" : "transparent",
+                        }}
+                      >
+                        {r.ok && <Check size={10} strokeWidth={3} />}
+                      </span>
+                      {r.text}
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="login-submit btn-primary-gradient mt-1 h-12 rounded-[10px] text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                >
+                  {loading && <Loader2 size={17} className="animate-spin" />}
+                  <span>
+                    {loading ? "Saqlanmoqda..." : "Parolni saqlash va kirish"}
+                  </span>
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 px-3 py-2 rounded-[8px] border text-[12px] font-medium"
-            style={{
-              background: "var(--danger-tint)",
-              borderColor: "var(--danger)",
-              color: "var(--danger-text)",
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {!mustChange ? (
-          <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
-            <div>
-              <label
-                className="block text-[11px] font-semibold mb-1.5"
-                style={{ color: "var(--text-2)" }}
-              >
-                Login
-              </label>
-              <div
-                className="flex items-center gap-2 px-3 py-2 rounded-[8px] border"
-                style={{
-                  background: "var(--bg-control)",
-                  borderColor: "var(--border-1)",
-                }}
-              >
-                <User size={14} style={{ color: "var(--text-3)" }} />
-                <input
-                  type="text"
-                  value={login}
-                  onChange={(e) => setLogin(e.target.value)}
-                  placeholder="Loginni kiriting"
-                  required
-                  autoFocus
-                  className="bg-transparent border-none outline-none text-[12.5px] w-full"
-                  style={{ color: "var(--text-0)" }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                className="block text-[11px] font-semibold mb-1.5"
-                style={{ color: "var(--text-2)" }}
-              >
-                Parol
-              </label>
-              <div
-                className="flex items-center gap-2 px-3 py-2 rounded-[8px] border"
-                style={{
-                  background: "var(--bg-control)",
-                  borderColor: "var(--border-1)",
-                }}
-              >
-                <Lock size={14} style={{ color: "var(--text-3)" }} />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Parolni kiriting"
-                  required
-                  className="bg-transparent border-none outline-none text-[12.5px] w-full"
-                  style={{ color: "var(--text-0)" }}
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary-gradient mt-2 py-2.5 rounded-[8px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <LogIn size={14} />
-              <span>{loading ? "Tekshirilmoqda..." : "Tizimga kirish"}</span>
-            </button>
-          </form>
-        ) : (
-          <form
-            onSubmit={handleChangePassword}
-            className="flex flex-col gap-3.5"
-          >
-            <div
-              className="p-3 rounded-[8px] border text-[11.5px]"
-              style={{
-                background: "var(--primary-subtle)",
-                borderColor: "var(--primary-border)",
-                color: "var(--text-1)",
-              }}
-            >
-              <div className="font-semibold flex items-center gap-1.5 mb-0.5">
-                <KeyRound size={13} />
-                <span>Parolni yangilash talab qilinadi</span>
-              </div>
-              <div style={{ color: "var(--text-2)" }}>
-                Xush kelibsiz, {pendingName}. Davom etish uchun yangi shaxsiy
-                parol o&apos;rnating.
-              </div>
-            </div>
-
-            <div>
-              <label
-                className="block text-[11px] font-semibold mb-1.5"
-                style={{ color: "var(--text-2)" }}
-              >
-                Yangi parol (kamida 8 belgi: harf va raqam)
-              </label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Kamida 8 belgi (harf + raqam)"
-                required
-                autoFocus
-                className="w-full px-3 py-2 rounded-[8px] border text-[12.5px] outline-none"
-                style={{
-                  background: "var(--bg-control)",
-                  borderColor: "var(--border-1)",
-                  color: "var(--text-0)",
-                }}
-              />
-            </div>
-
-            <div>
-              <label
-                className="block text-[11px] font-semibold mb-1.5"
-                style={{ color: "var(--text-2)" }}
-              >
-                Yangi parolni tasdiqlang
-              </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Parolni qayta kiriting"
-                required
-                className="w-full px-3 py-2 rounded-[8px] border text-[12.5px] outline-none"
-                style={{
-                  background: "var(--bg-control)",
-                  borderColor: "var(--border-1)",
-                  color: "var(--text-0)",
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary-gradient mt-2 py-2.5 rounded-[8px] text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <KeyRound size={14} />
-              <span>{loading ? "Saqlanmoqda..." : "Parolni saqlash va kirish"}</span>
-            </button>
-          </form>
-        )}
-      </div>
+        <footer
+          className="pb-6 text-center text-[12px]"
+          style={{ color: "var(--text-3)" }}
+        >
+          v1.0 · HotelX
+        </footer>
+      </main>
     </div>
   );
 }
