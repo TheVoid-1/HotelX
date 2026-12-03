@@ -23,10 +23,13 @@ import {
   Wrench,
   Clock,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
   type LucideIcon,
 } from "lucide-react";
 import { useActiveRole } from "./RoleContext";
 import { useSound } from "./SoundProvider";
+import { BrandMark, useBrand } from "./BrandContext";
 import { canAccessPmsPath } from "@/lib/pmsAccess";
 import { ROLE_LABELS, type StaffRole } from "@/types/pms";
 
@@ -158,16 +161,29 @@ const NAV_GROUPS: NavGroup[] = [
 interface SidebarProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  /** Desktopda faqat ikonkalar ko'rinadigan tor holat */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
-export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
+export function Sidebar({
+  mobileOpen = false,
+  onCloseMobile,
+  collapsed = false,
+  onToggleCollapsed,
+}: SidebarProps) {
+  const { brand } = useBrand();
   const pathname = usePathname();
   const { user, logout } = useActiveRole();
   const { enabled: soundEnabled, toggleSound } = useSound();
 
-  const renderSidebarBody = (isMobileDrawer: boolean) => (
+  const renderSidebarBody = (isMobileDrawer: boolean) => {
+    const mini = !isMobileDrawer && collapsed;
+    return (
     <aside
-      className="pms-scroll-host flex flex-col h-full px-4 py-3.5 shrink-0 w-[256px] max-w-[85vw] lg:w-[248px]"
+      className={`pms-scroll-host flex flex-col h-full py-3.5 shrink-0 transition-[width] duration-200 ease-out ${
+        mini ? "px-2.5 w-[68px]" : "px-4 w-[256px] max-w-[85vw] lg:w-[248px]"
+      }`}
       style={{
         background: "var(--bg-sidebar)",
         borderRight: "1px solid var(--border-chrome)",
@@ -175,13 +191,16 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
     >
       {/* Brand Mark */}
       <div
-        className="flex items-center justify-between gap-2 px-2 pb-3 border-b"
+        className={`flex items-center gap-2 pb-3 border-b ${
+          mini ? "flex-col justify-center px-0" : "justify-between px-2"
+        }`}
         style={{ borderColor: "var(--border-1)" }}
       >
         <Link
           href="/pms"
           onClick={() => onCloseMobile?.()}
           className="flex items-center gap-3 min-w-0"
+          title={mini ? brand.hotel_name : undefined}
         >
           <div
             className="w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0"
@@ -191,13 +210,9 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
               color: "var(--text-0)",
             }}
           >
-            <span
-              className="text-[16px] font-semibold leading-none"
-              style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
-            >
-              H
-            </span>
+            <BrandMark size={22} fontSize={16} className="font-semibold" />
           </div>
+          {!mini && (
           <div className="min-w-0">
             <div
               className="text-[18px] font-semibold leading-none tracking-[0.08em]"
@@ -206,16 +221,31 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                 color: "var(--text-0)",
               }}
             >
-              HOTELX
+              <span className="block truncate">{brand.hotel_name.toUpperCase()}</span>
             </div>
             <div
               className="text-[11px] font-normal mt-1 leading-none truncate"
               style={{ color: "var(--text-3)" }}
             >
-              Boshqaruv tizimi
+              {brand.tagline}
             </div>
           </div>
+          )}
         </Link>
+
+        {!isMobileDrawer && onToggleCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            className="pms-icon-btn w-7 h-7 rounded-[7px] flex items-center justify-center cursor-pointer shrink-0"
+            style={{ color: "var(--text-2)" }}
+            aria-label={mini ? "Menyuni ochish" : "Menyuni yig'ish"}
+            aria-expanded={!mini}
+            title={mini ? "Menyuni ochish (Ctrl+B)" : "Menyuni yig'ish (Ctrl+B)"}
+          >
+            {mini ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
+        )}
 
         {isMobileDrawer && (
           <button
@@ -284,12 +314,22 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
               key={group.title}
               className={`flex flex-col gap-0.5 ${groupIndex > 0 ? "mt-3" : "mt-1.5"}`}
             >
-              <span
-                className="text-[11.5px] font-normal px-2.5 mb-1"
-                style={{ color: "var(--text-3)" }}
-              >
-                {group.title}
-              </span>
+              {mini ? (
+                groupIndex > 0 && (
+                  <span
+                    className="mx-2 mb-1 border-t"
+                    style={{ borderColor: "var(--border-1)" }}
+                    aria-hidden="true"
+                  />
+                )
+              ) : (
+                <span
+                  className="text-[11.5px] font-normal px-2.5 mb-1"
+                  style={{ color: "var(--text-3)" }}
+                >
+                  {group.title}
+                </span>
+              )}
               {visibleItems.map((item) => {
                 const Icon = item.icon;
                 const isActive =
@@ -304,7 +344,11 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                     onClick={() => onCloseMobile?.()}
                     data-active={isActive ? "true" : "false"}
                     aria-current={isActive ? "page" : undefined}
-                    className="pms-nav-item group relative h-[34px] flex items-center justify-between px-2.5 rounded-[8px] text-[13px] border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]"
+                    aria-label={mini ? item.label : undefined}
+                    title={mini ? item.label : undefined}
+                    className={`pms-nav-item group relative h-[34px] flex items-center ${
+                      mini ? "justify-center px-0" : "justify-between px-2.5"
+                    } rounded-[8px] text-[13px] border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]`}
                   >
                     {isActive && (
                       <span
@@ -318,9 +362,16 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                         strokeWidth={1.5}
                         className="pms-nav-icon shrink-0 transition-colors duration-150"
                       />
-                      <span className="truncate">{item.label}</span>
+                      {!mini && <span className="truncate">{item.label}</span>}
                     </span>
-                    {item.badge && (
+                    {item.badge && mini && (
+                      <span
+                        className="absolute top-1.5 right-1.5 w-[6px] h-[6px] rounded-full"
+                        style={{ background: "var(--primary)" }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {item.badge && !mini && (
                       <span className="pms-nav-badge">
                         {item.badge}
                       </span>
@@ -350,7 +401,10 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       )}
 
       <div
-        className="flex items-center gap-2 text-[12px] pt-3 px-2.5 border-t mt-auto"
+        className={`flex items-center gap-2 text-[12px] pt-3 border-t mt-auto ${
+          mini ? "justify-center px-0" : "px-2.5"
+        }`}
+        title={mini ? "Tirik ulanish · Faol" : undefined}
         style={{ color: "var(--text-3)", borderColor: "var(--border-1)" }}
       >
         <span
@@ -360,10 +414,11 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
             animation: "pmsPulse 2.5s ease-in-out infinite",
           }}
         />
-        <span className="truncate">Tirik ulanish · Faol</span>
+        {!mini && <span className="truncate">Tirik ulanish · Faol</span>}
       </div>
     </aside>
-  );
+    );
+  };
 
   return (
     <>

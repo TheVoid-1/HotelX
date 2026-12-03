@@ -57,6 +57,61 @@ export type Database = {
         }
         Relationships: []
       }
+      system_settings: {
+        Row: {
+          id: number
+          hotel_name: string
+          monogram: string
+          tagline: string
+          login_caption: string
+          logo_url: string | null
+          favicon_url: string | null
+          login_bg_url: string | null
+          legal_name: string | null
+          address: string | null
+          phone: string | null
+          email: string | null
+          inn: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          hotel_name?: string
+          monogram?: string
+          tagline?: string
+          login_caption?: string
+          logo_url?: string | null
+          favicon_url?: string | null
+          login_bg_url?: string | null
+          legal_name?: string | null
+          address?: string | null
+          phone?: string | null
+          email?: string | null
+          inn?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          hotel_name?: string
+          monogram?: string
+          tagline?: string
+          login_caption?: string
+          logo_url?: string | null
+          favicon_url?: string | null
+          login_bg_url?: string | null
+          legal_name?: string | null
+          address?: string | null
+          phone?: string | null
+          email?: string | null
+          inn?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string

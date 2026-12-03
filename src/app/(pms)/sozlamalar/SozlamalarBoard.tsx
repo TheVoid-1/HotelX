@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Building2,
   Check,
   Copy,
   Globe,
@@ -24,6 +25,7 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { formatSom } from "@/lib/format";
 import { sanitizeGuestName, sanitizePositiveAmount } from "@/lib/validation";
 import { supabase } from "@/lib/supabase/client";
+import { SystemSettingsPanel } from "@/components/sozlamalar/SystemSettingsPanel";
 import {
   ROLE_LABELS,
   type DamageCatalogItem,
@@ -90,7 +92,7 @@ export function SozlamalarBoard() {
   const [catalogDrawer, setCatalogDrawer] = useState(false);
   const { user, ready } = useActiveRole();
   const [activeTab, setActiveTab] = useState<
-    "xodimlar" | "zararlar" | "kontent" | "parol_tiklash"
+    "tizim" | "xodimlar" | "zararlar" | "kontent" | "parol_tiklash"
   >("xodimlar");
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [activeSessionCounts, setActiveSessionCounts] = useState<
@@ -734,6 +736,21 @@ export function SozlamalarBoard() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setActiveTab("tizim")}
+              className="px-3.5 py-2 rounded-[7px] text-[12px] font-semibold border flex items-center gap-2 cursor-pointer"
+              style={{
+                background:
+                  activeTab === "tizim" ? "var(--primary-subtle)" : "var(--bg-surface)",
+                borderColor:
+                  activeTab === "tizim" ? "var(--primary-border)" : "var(--border-1)",
+                color: activeTab === "tizim" ? "var(--text-0)" : "var(--text-2)",
+              }}
+            >
+              <Building2 size={14} />
+              <span>Tizim</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("xodimlar")}
               className="px-3.5 py-2 rounded-[7px] text-[12px] font-semibold border flex items-center gap-2 cursor-pointer"
               style={{
@@ -920,7 +937,9 @@ export function SozlamalarBoard() {
           </div>
         )}
 
-        {loading ? (
+        {activeTab === "tizim" ? (
+          <SystemSettingsPanel />
+        ) : loading ? (
           <div
             className="pms-panel p-8 text-center text-[12px]"
             style={{ color: "var(--text-3)" }}

@@ -13,6 +13,8 @@ import {
   User,
 } from "lucide-react";
 import { getHomePathForRole } from "@/lib/pmsAccess";
+import { BrandMark, useBrand } from "@/components/shell/BrandContext";
+import { DEFAULT_LOGIN_BG } from "@/lib/systemSettings";
 import type { StaffRole } from "@/types/pms";
 
 const SERIF = "var(--font-cormorant), Georgia, serif";
@@ -159,6 +161,7 @@ function PasswordToggle({
 
 export default function StaffLoginPage() {
   const router = useRouter();
+  const { brand } = useBrand();
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -304,7 +307,7 @@ export default function StaffLoginPage() {
         aria-hidden="true"
       >
         <img
-          src="/resort-images/hero-resort.jpg"
+          src={brand.login_bg_url ?? DEFAULT_LOGIN_BG}
           alt=""
           className="absolute inset-0 w-full h-full object-cover"
         />
@@ -317,16 +320,16 @@ export default function StaffLoginPage() {
         />
         <div className="relative">
           <div
-            className="text-[64px] xl:text-[76px] leading-none tracking-[0.18em] font-medium"
+            className="text-[64px] xl:text-[76px] leading-none tracking-[0.18em] font-medium [overflow-wrap:anywhere]"
             style={{ fontFamily: SERIF, color: GOLD }}
           >
-            HOTELX
+            {brand.hotel_name.toUpperCase()}
           </div>
           <div
             className="mt-3 text-[34px] leading-tight"
             style={{ fontFamily: SERIF, color: "#F4F1EA" }}
           >
-            Xodimlar portali
+            {brand.login_caption}
           </div>
           <div className="mt-6">
             <LiveClock />
@@ -349,13 +352,13 @@ export default function StaffLoginPage() {
                   background: "rgba(198,168,124,0.06)",
                 }}
               >
-                H
+                <BrandMark size={34} fontSize={30} />
               </div>
               <div
                 className="lg:hidden mt-4 text-[26px] tracking-[0.18em]"
                 style={{ fontFamily: SERIF, color: GOLD }}
               >
-                HOTELX
+                {brand.hotel_name.toUpperCase()}
               </div>
               <h1
                 className="mt-6 text-[30px] font-semibold tracking-[-0.01em]"
@@ -532,7 +535,7 @@ export default function StaffLoginPage() {
           className="pb-6 text-center text-[12px]"
           style={{ color: "var(--text-3)" }}
         >
-          v1.0 · HotelX
+          v1.0 · {brand.hotel_name}
         </footer>
       </main>
     </div>
