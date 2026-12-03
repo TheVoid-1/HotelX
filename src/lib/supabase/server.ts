@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
+import { bumpTableVersion } from "@/lib/pmsDbVersions";
 
 let warnedAboutFallback = false;
 
@@ -35,15 +36,48 @@ export function getSupabaseServer() {
       autoRefreshToken: false,
     },
     global: {
-      fetch: (input, init) =>
-        fetch(input, {
+      fetch: async (input, init) => {
+        const res = await fetch(input, {
           ...init,
           signal: init?.signal ?? AbortSignal.timeout(4500),
-        }),
+        });
+        markServerWrite(input, init, res);
+        return res;
+      },
     },
   });
 }
 
 export function hasServiceRoleKey(): boolean {
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+/**
+ * Server API lari (ommaviy sayt, kabinet, PMS route lari) bazaga yozganda
+ * PMS o'qish keshidagi shu jadval yozuvlarini eskirtiradi.
+ */
+const SERVER_RPC_TOUCHES: Record<string, string[]> = {
+  set_staff_password: ["staff"],
+  set_customer_password: ["customer_accounts"],
+  register_customer_account: ["customer_accounts", "guests"],
+  record_payroll_payout: ["payroll_payouts", "payroll_adjustments", "audit_logs"],
+};
+
+function markServerWrite(input: RequestInfo | URL, init: RequestInit | undefined, res: Response) {
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD" || !res.ok) return;
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const m = url.match(/\/rest\/v1\/([a-z_][a-z0-9_]*)(?:\/([a-z_][a-z0-9_]*))?/);
+  if (!m) return;
+  if (m[1] !== "rpc") {
+    bumpTableVersion(m[1]);
+    return;
+  }
+  const fn = m[2] ?? "";
+  // Faqat tekshiradigan RPC lar hech narsa yozmaydi
+  if (fn.startsWith("verify_") || fn === "next_booking_code") return;
+  const touches = SERVER_RPC_TOUCHES[fn];
+  // Noma'lum RPC: qaysi jadvalga yozishini bilmaymiz, hammasini eskirtiramiz
+  if (touches) bumpTableVersion(...touches);
+  else bumpTableVersion("*");
 }

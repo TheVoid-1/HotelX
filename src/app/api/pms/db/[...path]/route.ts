@@ -8,7 +8,8 @@ import {
   staffColumnsFor,
   type DbOp,
 } from "@/lib/pmsDbPolicy";
-import { bumpTableVersion } from "@/lib/pmsDbVersions";
+import { bumpTableVersion, getTableVersion } from "@/lib/pmsDbVersions";
+import { getCachedRead, setCachedRead } from "@/lib/pmsDbReadCache";
 
 /**
  * PMS brauzer komponentlari uchun xavfsiz baza proksisi.
@@ -242,6 +243,35 @@ async function handle(
   if (body && body.length > MAX_BODY_BYTES) return deny("So'rov hajmi juda katta.", 413);
 
   const query = params.toString();
+
+  // O'qish keshi: faqat jadval o'qishlari (RPC emas)
+  const cacheable = (method === "GET" || method === "HEAD") && path[0] !== "rpc";
+  let cacheKey = "";
+  let readTables: string[] = [];
+  let versionsAtStart: number[] = [];
+  if (cacheable) {
+    readTables = [
+      ...new Set([path[0], ...(select ? findEmbeds(select).map((e) => e.table) : [])]),
+    ].filter((t) => t !== "count");
+    versionsAtStart = readTables.map(getTableVersion);
+    cacheKey = [
+      role,
+      method,
+      path.join("/"),
+      query,
+      ...FORWARD_REQUEST_HEADERS.map((h) => req.headers.get(h) ?? ""),
+    ].join("|");
+    const hit = getCachedRead(cacheKey);
+    if (hit) {
+      const h = new Headers(hit.headers);
+      h.set("x-pms-cache", "hit");
+      return new NextResponse(method === "HEAD" ? null : hit.body.slice(0), {
+        status: hit.status,
+        headers: h,
+      });
+    }
+  }
+
   const target = `${supabaseUrl}/rest/v1/${path.map(encodeURIComponent).join("/")}${
     query ? `?${query}` : ""
   }`;
@@ -270,6 +300,14 @@ async function handle(
 
   const resBody =
     method === "HEAD" || upstream.status === 204 ? null : await upstream.arrayBuffer();
+
+  if (cacheable && method === "GET" && (upstream.status === 200 || upstream.status === 206) && resBody) {
+    setCachedRead(
+      cacheKey,
+      { status: upstream.status, headers: [...resHeaders.entries()], body: resBody.slice(0), tables: readTables },
+      versionsAtStart
+    );
+  }
   return new NextResponse(resBody, { status: upstream.status, headers: resHeaders });
 }
 

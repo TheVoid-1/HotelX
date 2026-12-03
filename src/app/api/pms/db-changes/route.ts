@@ -2,12 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "../_lib";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { canAccessTable } from "@/lib/pmsDbPolicy";
-import { getTableVersion } from "@/lib/pmsDbVersions";
+import { bumpTableVersion, getTableVersion } from "@/lib/pmsDbVersions";
 import type { StaffRole } from "@/types/pms";
 
 export const dynamic = "force-dynamic";
 
 const MAX_TABLES = 8;
+
+const SEEN_KEY = "__hotelxPmsDbSeenState";
+function lastSeenState(): Map<string, string> {
+  const g = globalThis as unknown as Record<string, Map<string, string> | undefined>;
+  if (!g[SEEN_KEY]) g[SEEN_KEY] = new Map();
+  return g[SEEN_KEY]!;
+}
 
 /**
  * GET /api/pms/db-changes?tables=rooms,bookings
@@ -44,7 +51,12 @@ export async function GET(req: NextRequest) {
       ]);
       const latest =
         (latestRes.data as { created_at?: string }[] | null)?.[0]?.created_at ?? "";
-      fingerprints[table] = `${getTableVersion(table)}:${countRes.count ?? "?"}:${latest}`;
+      const state = `${countRes.count ?? "?"}:${latest}`;
+      // Proksidan tashqari yozuv (ommaviy sayt, kabinet, boshqa API): o'qish keshini eskirtiramiz
+      const seen = lastSeenState();
+      if (seen.has(table) && seen.get(table) !== state) bumpTableVersion(table);
+      seen.set(table, state);
+      fingerprints[table] = `${getTableVersion(table)}:${state}`;
     })
   );
 

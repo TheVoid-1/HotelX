@@ -19,6 +19,8 @@ export function bumpTableVersion(...tables: string[]) {
   for (const t of tables) s.set(t, (s.get(t) ?? 0) + 1);
 }
 
+/** "*" versiyasi hamma jadvallarga qo'shiladi (jadvali noma'lum RPC yozuvlari uchun) */
 export function getTableVersion(table: string): number {
-  return store().get(table) ?? 0;
+  const s = store();
+  return (s.get(table) ?? 0) + (s.get("*") ?? 0);
 }
