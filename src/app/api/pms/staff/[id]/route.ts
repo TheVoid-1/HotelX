@@ -7,6 +7,7 @@ import {
   readJson,
   requireStaff,
   revokeAllStaffSessions,
+  invalidateStaffSessionCache,
   ROLE_LABELS_UZ,
   STAFF_PUBLIC_COLUMNS,
   writeServerAudit,
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest, { params }: Params) {
  * PATCH /api/pms/staff/[id] — faqat administrator.
  * Himoyalar: o'zini bloklash/rolini tushirish taqiqlanadi, oxirgi faol administrator saqlanadi,
  * rol o'zgarsa yoki bloklansa faol sessiyalar yopiladi.
- * Xodimning o'zi faqat telefon va telegram maydonlarini yangilay oladi.
+ * Xodimning o'zi telefon, telegram, ism va profil rasmini yangilay oladi.
  */
 export async function PATCH(req: NextRequest, { params }: Params) {
   const { id } = await params;
@@ -60,6 +61,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     phone?: string | null;
     telegramUsername?: string | null;
     hiredAt?: string | null;
+    avatarUrl?: string | null;
   }>(req);
   if (!body) return jsonError("So'rov formati noto'g'ri.");
 
@@ -80,6 +82,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     phone?: string | null;
     telegram_username?: string | null;
     hired_at?: string | null;
+    avatar_url?: string | null;
   } = {};
 
   if (body.phone !== undefined) {
@@ -91,8 +94,19 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       : null;
   }
 
+  if (body.avatarUrl !== undefined) {
+    if (body.avatarUrl === null || body.avatarUrl === "") {
+      update.avatar_url = null;
+    } else {
+      const v = String(body.avatarUrl);
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || v.length > 200_000) {
+        return jsonError("Rasm formati noto'g'ri yoki juda katta.");
+      }
+      update.avatar_url = v;
+    }
+  }
+
   const adminOnlyTouched =
-    body.fullName !== undefined ||
     body.role !== undefined ||
     body.baseSalary !== undefined ||
     body.workDays !== undefined ||
@@ -156,6 +170,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     .single();
   if (error || !updated) return jsonError("Xodim ma'lumotlarini saqlab bo'lmadi.", 500);
 
+  invalidateStaffSessionCache();
   const roleChanged = update.role !== undefined && update.role !== target.role;
   const deactivated = update.is_active === false && target.is_active;
   if (roleChanged || deactivated) {
@@ -169,6 +184,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (update.base_salary !== undefined) changes.push(`Maosh: ${update.base_salary}`);
   if (update.work_days !== undefined) changes.push(`Norma: ${update.work_days} kun`);
   if (update.phone !== undefined || update.telegram_username !== undefined) changes.push("Aloqa ma'lumotlari");
+  if (update.full_name !== undefined && update.full_name !== target.full_name)
+    changes.push(`Ism: ${target.full_name} -> ${update.full_name}`);
+  if (update.avatar_url !== undefined) changes.push(update.avatar_url ? "Profil rasmi yangilandi" : "Profil rasmi olib tashlandi");
 
   await writeServerAudit(
     actor,

@@ -1475,6 +1475,7 @@ export type Database = {
           role: string
           session_version: number
           shift_label: string | null
+          avatar_url: string | null
           telegram_username: string | null
           work_days: number
         }
@@ -1496,6 +1497,7 @@ export type Database = {
           role: string
           session_version?: number
           shift_label?: string | null
+          avatar_url?: string | null
           telegram_username?: string | null
           work_days?: number
         }
@@ -1516,6 +1518,7 @@ export type Database = {
           role?: string
           session_version?: number
           shift_label?: string | null
+          avatar_url?: string | null
           telegram_username?: string | null
           work_days?: number
         }

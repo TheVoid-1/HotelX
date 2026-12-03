@@ -1,5 +1,6 @@
 "use client";
 
+import { printPayslip } from "@/lib/printPayslip";
 import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -151,7 +152,27 @@ export function ProfileFinanceTab({
             />
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printPayslip({
+                  title: `Hisob-varaqa · ${periodMonthLabel(month)}`,
+                  subtitle: `${staff.full_name} · @${staff.login}`,
+                  status: payroll.isPaid ? "Oylik to'langan" : "Kutilmoqda",
+                  lines: lines.map((l) => ({ label: l.label, value: l.value, strong: l.strong })),
+                  totalLabel: "Taxminiy sof oylik",
+                  totalValue: formatSom(calc.netSalary),
+                  notesTitle: "Qaydlar va to'lovlar",
+                  notes: [
+                    ...payroll.adjustments.map((a) => ({
+                      label: `${ADJ_LABEL[a.adjustment_type]} · ${a.reason}`,
+                      value: `${a.adjustment_type === "bonus" ? "+" : "-"}${formatSom(a.amount)}`,
+                    })),
+                    ...payroll.payouts.map((p) => ({
+                      label: `To'landi: ${p.payout_type === "oylik" ? "Oylik" : "Avans"} · ${formatUzDate(p.created_at)}`,
+                      value: formatSom(p.amount),
+                    })),
+                  ],
+                })
+              }
               className="w-7 h-7 rounded-[6px] border flex items-center justify-center cursor-pointer"
               style={{ background: "var(--bg-control)", borderColor: "var(--border-1)", color: "var(--text-2)" }}
               aria-label="Hisob-varaqani chop etish"

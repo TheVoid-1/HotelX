@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar } from "@/components/ui/Avatar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -503,16 +504,7 @@ export function Topbar({
               className="pms-icon-btn h-9 flex items-center gap-2 pl-1.5 pr-2.5 rounded-[10px] cursor-pointer"
               aria-expanded={profileOpen}
             >
-              <div
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border shrink-0"
-                style={{
-                  background: "var(--primary-subtle)",
-                  borderColor: "var(--primary-border)",
-                  color: "var(--text-0)",
-                }}
-              >
-                {user.initials}
-              </div>
+              <Avatar src={user.avatarUrl} initials={user.initials} size={24} fontSize={10} />
               <span
                 className="hidden md:inline text-[12px] font-medium whitespace-nowrap"
                 style={{ color: "var(--text-0)" }}

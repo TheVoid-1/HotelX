@@ -28,6 +28,7 @@ export interface ActiveStaffUser {
    */
   shiftLabel?: string;
   initials: string;
+  avatarUrl?: string | null;
   mustChangePassword?: boolean;
 }
 
@@ -129,6 +130,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           fullName: s.full_name,
           role: s.role as StaffRole,
           initials: computeInitials(s.full_name ?? s.login ?? "HX"),
+          avatarUrl: s.avatar_url ?? null,
           mustChangePassword: Boolean(s.must_change_password),
         });
       }

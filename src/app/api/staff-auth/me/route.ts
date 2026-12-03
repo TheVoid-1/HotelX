@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import {
   clearSessionCookie,
   getActiveStaffFromToken,
@@ -18,8 +19,15 @@ export async function GET(req: NextRequest) {
     return res;
   }
 
+  const { data: av } = await getSupabaseServer()
+    .from("staff")
+    .select("avatar_url")
+    .eq("id", staff.id)
+    .maybeSingle();
+
   return NextResponse.json({
     staff: {
+      avatar_url: av?.avatar_url ?? null,
       id: staff.id,
       login: staff.login,
       full_name: staff.full_name,

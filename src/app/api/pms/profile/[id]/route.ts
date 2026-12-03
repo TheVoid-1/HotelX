@@ -36,6 +36,11 @@ export async function GET(req: NextRequest, { params }: Params) {
   const staff = row.staff;
   const supabase = getSupabaseServer();
   const today = tashkentToday();
+  const { data: avatarRow } = await supabase
+    .from("staff")
+    .select("avatar_url")
+    .eq("id", targetId)
+    .maybeSingle();
 
   const [attRes, todayRes, leaveRes, auditRes, sessRes] = await Promise.all([
     supabase
@@ -172,7 +177,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     month,
     isSelf,
     viewerIsAdmin,
-    staff,
+    staff: { ...staff, avatar_url: avatarRow?.avatar_url ?? null },
     todayStatus,
     payroll: {
       calc: row.calc,

@@ -18,6 +18,7 @@ export interface ProfileStaff {
   phone: string | null;
   telegram_username: string | null;
   hired_at: string | null;
+  avatar_url?: string | null;
 }
 
 export interface ProfileAdjustment {

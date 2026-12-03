@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar } from "@/components/ui/Avatar";
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -242,16 +243,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
             onClick={() => onCloseMobile?.()}
             className="flex items-center gap-2 min-w-0 flex-1"
           >
-            <div
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[10.5px] font-bold border shrink-0"
-              style={{
-                background: "var(--primary-subtle)",
-                borderColor: "var(--primary-border)",
-                color: "var(--text-0)",
-              }}
-            >
-              {user.initials}
-            </div>
+            <Avatar src={user.avatarUrl} initials={user.initials} size={28} fontSize={10.5} />
             <div className="min-w-0">
               <div
                 className="text-[11.5px] font-semibold truncate"

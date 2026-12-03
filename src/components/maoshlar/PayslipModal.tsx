@@ -1,5 +1,6 @@
 "use client";
 
+import { printPayslip } from "@/lib/printPayslip";
 import React, { useState } from "react";
 import Link from "next/link";
 import { Check, Printer, X } from "lucide-react";
@@ -99,7 +100,24 @@ export function PayslipModal({
             />
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() =>
+                printPayslip({
+                  title: `Hisob-varaqa · ${row.staff.full_name}`,
+                  subtitle: `${ROLE_LABELS[row.staff.role]} · Davr: ${periodMonthLabel(periodMonth)}`,
+                  status: row.isPaid ? "To'langan" : "Kutilmoqda",
+                  lines: [
+                    { label: "Asosiy stavka", value: formatSom(row.staff.base_salary) },
+                    { label: "Reja / ishlagan kunlar", value: `${calc.workedDays} / ${calc.plannedDays} kun` },
+                    { label: "Kunlik stavka", value: formatSom(calc.dailyRate) },
+                    { label: "Hisoblangan asosiy summa", value: formatSom(calc.earnedBase), strong: true },
+                    { label: "Jami bonuslar", value: `+${formatSom(row.bonusTotal)}` },
+                    { label: "Jami jarimalar", value: `-${formatSom(row.fineTotal)}` },
+                    { label: "Olingan avanslar", value: `-${formatSom(calc.advanceTotal)}` },
+                  ],
+                  totalLabel: "Yakuniy to'lanadigan maosh",
+                  totalValue: formatSom(row.netSalary),
+                })
+              }
               className="w-7 h-7 rounded-[6px] border flex items-center justify-center cursor-pointer"
               style={{
                 background: "var(--bg-control)",

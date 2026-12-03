@@ -132,7 +132,7 @@ export function StaffProfileView({ staffId }: { staffId: string }) {
           </div>
         ) : data ? (
           <>
-            {tab === "asosiy" && <ProfileOverviewTab data={data} onUpdated={load} />}
+            {tab === "asosiy" && <ProfileOverviewTab data={data} onUpdated={load} onOpenSecurity={() => setTab("xavfsizlik")} />}
             {tab === "davomat" && (
               <ProfileAttendanceTab data={data} onMonthChange={setMonth} onUpdated={load} />
             )}
