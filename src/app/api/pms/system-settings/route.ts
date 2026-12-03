@@ -18,24 +18,25 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET: brend (nom, logo, ...) hammaga ochiq — login sahifasi ham ishlatadi.
- * Administrator sessiyasi bo'lsa mehmonxona ma'lumotlari ham qaytariladi.
+ * Xodim sessiyasi bo'lsa mehmonxona rekvizitlari ham qaytariladi (cheklar uchun).
  */
 export async function GET(req: NextRequest) {
   const supabase = getSupabaseServer();
   const staff = await getActiveStaffFromToken(
     req.cookies.get(STAFF_SESSION_COOKIE)?.value
   );
-  const isAdmin = staff?.role === "administrator" && !staff.must_change_password;
+  // Rekvizitlar cheklarda chop etiladi, shuning uchun har qanday faol xodimga beriladi
+  const isStaff = !!staff && !staff.must_change_password;
 
   const { data } = await supabase
     .from("system_settings")
-    .select(isAdmin ? ALL_SETTINGS_COLUMNS : BRAND_COLUMNS)
+    .select(isStaff ? ALL_SETTINGS_COLUMNS : BRAND_COLUMNS)
     .eq("id", 1)
     .maybeSingle();
 
   const row = (data ?? {}) as Record<string, string | null>;
   const brand = withBrandDefaults(row);
-  const body = isAdmin
+  const body = isStaff
     ? {
         settings: {
           ...brand,

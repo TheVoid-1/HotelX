@@ -5,6 +5,7 @@ import { Printer, X } from "lucide-react";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { formatSom, formatUzDate } from "@/lib/format";
 import type { PaymentItem } from "@/types/pms";
+import { requisiteLines, useHotelInfo } from "@/lib/hotelInfoClient";
 
 interface ReceiptModalProps {
   payment: PaymentItem | null;
@@ -27,7 +28,12 @@ const STATUS_MAP: Record<
 };
 
 export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
+  const hotelInfo = useHotelInfo();
   if (!payment) return null;
+
+  const hotelName = (hotelInfo?.hotel_name || "HotelX").toUpperCase();
+  const legalName = hotelInfo?.legal_name?.trim() || "";
+  const reqLines = requisiteLines(hotelInfo);
 
   const createdDate = new Date(payment.created_at);
   const timeStr = Number.isNaN(createdDate.getTime())
@@ -85,11 +91,19 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
           table { width: 100%; border-collapse: collapse; font-size: 12px; }
           td { padding: 4px 0; vertical-align: top; }
           .total { font-size: 15px; font-weight: 700; }
+          .req { font-size: 10px; color: #334155; margin-top: 6px; line-height: 1.45; }
         </style>
       </head>
       <body>
-        <div class="brand">HOTELX</div>
-        <div class="sub">Boshqaruv Tizimi · Kassa #1</div>
+        <div class="brand">${escapeHtml(hotelName)}</div>
+        <div class="sub">Kassa #1</div>
+        ${
+          legalName || reqLines.length
+            ? `<div class="req">${legalName ? `${escapeHtml(legalName)}<br/>` : ""}${reqLines
+                .map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`)
+                .join("<br/>")}</div>`
+            : ""
+        }
         <div class="divider"></div>
         <table>
           <tr><td>Chek raqami:</td><td style="text-align:right;"><strong>${escapeHtml(payment.receipt_code)}</strong></td></tr>
@@ -181,14 +195,27 @@ export function ReceiptModal({ payment, onClose }: ReceiptModalProps) {
                   color: "var(--text-0)",
                 }}
               >
-                HOTELX
+                {hotelName}
               </div>
               <div
                 className="text-[9px] uppercase tracking-[0.18em]"
                 style={{ color: "var(--text-3)" }}
               >
-                Boshqaruv Tizimi · Kassa #1
+                Kassa #1
               </div>
+              {(legalName || reqLines.length > 0) && (
+                <div
+                  className="text-[10.5px] mt-1.5 leading-[1.45]"
+                  style={{ color: "var(--text-2)" }}
+                >
+                  {legalName && <div>{legalName}</div>}
+                  {reqLines.map(([k, v]) => (
+                    <div key={k}>
+                      {k}: {v}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <StatusPill label={statusMeta.label} tone={statusMeta.tone} />
           </div>

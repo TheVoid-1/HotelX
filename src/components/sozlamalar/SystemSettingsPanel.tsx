@@ -11,6 +11,7 @@ import {
   type SystemSettings,
 } from "@/lib/systemSettings";
 import { formatUzPhoneInput, isValidUzPhone } from "@/lib/validation";
+import { loadHotelInfo } from "@/lib/hotelInfoClient";
 
 type ImageKey = keyof typeof IMAGE_LIMITS;
 
@@ -163,6 +164,7 @@ export function SystemSettingsPanel() {
       setSaved(next);
       setForm(next);
       setBrand(withBrandDefaults(next));
+      void loadHotelInfo(true);
       setMessage({ type: "ok", text: "Sozlamalar saqlandi." });
     } catch {
       setMessage({ type: "error", text: "Server bilan aloqa uzildi." });

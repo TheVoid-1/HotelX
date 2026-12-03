@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { TrendChart } from "@/components/hisobotlar/TrendChart";
+import { hotelDisplayName, requisiteLines, useHotelInfo } from "@/lib/hotelInfoClient";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
@@ -62,6 +63,7 @@ const MONTH_SHORT = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "
 
 export function HisobotlarClient() {
   const { user, ready } = useActiveRole();
+  const hotelInfo = useHotelInfo();
   const [periodMode, setPeriodMode] = useState<"kunlik" | "oylik">("kunlik");
   const [selectedMonth, setSelectedMonth] = useState<string>(() =>
     toTashkentMonth(new Date())
@@ -307,6 +309,18 @@ export function HisobotlarClient() {
     const totalCard = buckets.reduce((s, b) => s + b.cardInflow, 0);
     exportToXlsx(`hotelx-hisobot-${periodMode}-${selectedMonth}.xlsx`, [
       {
+        name: "Rekvizitlar",
+        headers: ["Ko'rsatkich", "Qiymat"],
+        rows: [
+          ["Tashkilot", hotelDisplayName(hotelInfo)],
+          ...requisiteLines(hotelInfo),
+          ["Hisobot", `${periodMode === "kunlik" ? "Kundalik" : "Oylik"} moliyaviy hisobot (${selectedMonth})`],
+          ["Tayyorladi", user.fullName],
+          ["Sana", formatUzDate(new Date().toISOString())],
+        ],
+        columnWidths: [18, 48],
+      },
+      {
         name: "Moliyaviy Hisobot",
         headers: [
           "Davr",
@@ -388,12 +402,13 @@ export function HisobotlarClient() {
       <html lang="uz">
       <head>
         <meta charset="utf-8" />
-        <title>HotelX Moliyaviy Hisobot</title>
+        <title>${escapeHtml(hotelDisplayName(hotelInfo))} — Moliyaviy Hisobot</title>
         <style>
           body { font-family: Arial, sans-serif; color: #0f172a; padding: 28px; }
           .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 18px; }
           .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; }
           .sub { font-size: 11px; color: #475569; margin-top: 2px; }
+          .req { font-size: 10.5px; color: #475569; margin-top: 4px; line-height: 1.5; }
           .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
           .kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
           .kpi-l { font-size: 10px; text-transform: uppercase; color: #64748b; }
@@ -406,7 +421,14 @@ export function HisobotlarClient() {
       <body>
         <div class="head">
           <div>
-            <div class="brand">HOTELX · BOSHQARUV TIZIMI</div>
+            <div class="brand">${escapeHtml(hotelDisplayName(hotelInfo))}</div>
+            ${
+              requisiteLines(hotelInfo).length
+                ? `<div class="req">${requisiteLines(hotelInfo)
+                    .map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`)
+                    .join(" · ")}</div>`
+                : ""
+            }
             <div class="sub">${
               periodMode === "kunlik" ? "Kundalik" : "Oylik"
             } Moliyaviy Hisobot (${escapeHtml(selectedMonth)})</div>
