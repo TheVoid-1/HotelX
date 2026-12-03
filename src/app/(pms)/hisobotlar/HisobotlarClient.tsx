@@ -5,6 +5,7 @@ import { FileSpreadsheet, Printer, ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { TrendChart } from "@/components/hisobotlar/TrendChart";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { supabase } from "@/lib/supabase/client";
@@ -56,6 +57,9 @@ function toTashkentMonth(isoOrDate: string | Date): string {
   return toTashkentYmd(isoOrDate).slice(0, 7);
 }
 
+/** Grafik yorlig'i uchun qisqa summa: 6 mlrd, 450 mln, 12 500 */
+const MONTH_SHORT = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"];
+
 export function HisobotlarClient() {
   const { user, ready } = useActiveRole();
   const [periodMode, setPeriodMode] = useState<"kunlik" | "oylik">("kunlik");
@@ -97,7 +101,12 @@ export function HisobotlarClient() {
     }
 
     if (bookingsRes.data) {
-      setBookings(bookingsRes.data as unknown as BookingReportRow[]);
+      // Bekor qilingan bronlar o'rtacha qiymat va taqsimotlarga kirmaydi
+      setBookings(
+        (bookingsRes.data as unknown as BookingReportRow[]).filter(
+          (b) => b.status !== "bekor_qilingan"
+        )
+      );
     }
 
     if (roomsRes.data) {
@@ -232,6 +241,35 @@ export function HisobotlarClient() {
     return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
   }, [scopedPayments, periodMode]);
 
+  // Grafik uchun: oy kunlari (yoki yil oylari) to'liq, bo'sh kunlar nol bilan
+  const chartBuckets = useMemo(() => {
+    const byKey = new Map(buckets.map((b) => [b.key, b]));
+    const empty = (key: string, label: string): PeriodBucket => ({
+      key,
+      label,
+      txCount: 0,
+      cashInflow: 0,
+      cardInflow: 0,
+      totalInflow: 0,
+      totalOutflow: 0,
+      netAmount: 0,
+    });
+    if (periodMode === "kunlik") {
+      const [y, m] = selectedMonth.split("-").map(Number);
+      if (!y || !m) return buckets;
+      const days = new Date(y, m, 0).getDate();
+      return Array.from({ length: days }, (_, i) => {
+        const key = `${selectedMonth}-${String(i + 1).padStart(2, "0")}`;
+        return byKey.get(key) ?? empty(key, formatUzDate(key));
+      });
+    }
+    const year = selectedMonth.slice(0, 4);
+    return Array.from({ length: 12 }, (_, i) => {
+      const key = `${year}-${String(i + 1).padStart(2, "0")}`;
+      return byKey.get(key) ?? empty(key, `${key} oyi`);
+    });
+  }, [buckets, periodMode, selectedMonth]);
+
   // Category & Board breakdown from bookings
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, { count: number; revenue: number }>();
@@ -261,10 +299,6 @@ export function HisobotlarClient() {
       ...info,
     }));
   }, [bookings]);
-
-  const maxBucketInflow = useMemo(() => {
-    return Math.max(1, ...buckets.map((b) => Math.max(b.totalInflow, b.totalOutflow)));
-  }, [buckets]);
 
   const exportExcelXlsx = async () => {
     const { exportToXlsx } = await import("@/lib/excelExport");
@@ -622,6 +656,12 @@ export function HisobotlarClient() {
                     />
                     Chiqim
                   </span>
+                  {chartBuckets.some((b) => b.totalOutflow > 0) && (
+                    <span className="flex items-center gap-1.5" style={{ color: "var(--text-2)" }}>
+                      <span className="w-3 h-[2px] rounded-full" style={{ background: "var(--success)" }} />
+                      Sof natija
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -637,67 +677,21 @@ export function HisobotlarClient() {
                   className="py-16 text-center text-[12px]"
                   style={{ color: "var(--text-3)" }}
                 >
-                  Tanlangan davr uchun tranzaksiyalar topilmadi
+                  Bu davrda kirim yoki chiqim operatsiyasi yo'q
                 </div>
               ) : (
-                <div className="flex items-end gap-4 h-[210px] pt-4 px-2 overflow-x-auto">
-                  {buckets.map((b) => {
-                    const inflowPct = Math.max(
-                      6,
-                      Math.round((b.totalInflow / maxBucketInflow) * 140)
-                    );
-                    const outflowPct =
-                      b.totalOutflow > 0
-                        ? Math.max(
-                            6,
-                            Math.round((b.totalOutflow / maxBucketInflow) * 140)
-                          )
-                        : 0;
-                    return (
-                      <div
-                        key={b.key}
-                        className="flex flex-col items-center gap-2 min-w-[78px] flex-1"
-                      >
-                        <div className="text-[10px] font-semibold tabular-nums text-center" style={{ color: "var(--text-1)" }}>
-                          <span style={{ color: "var(--primary-text)" }}>
-                            +{formatSom(b.totalInflow, false)}
-                          </span>
-                          {b.totalOutflow > 0 && (
-                            <span className="ml-1" style={{ color: "var(--danger-text)" }}>
-                              /-{formatSom(b.totalOutflow, false)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-end gap-1.5 h-[144px]">
-                          <div
-                            className="w-6 rounded-t-[4px] transition-all"
-                            style={{
-                              height: `${inflowPct}px`,
-                              background: "var(--primary)",
-                            }}
-                            title={`Kirim: ${formatSom(b.totalInflow)}`}
-                          />
-                          {outflowPct > 0 && (
-                            <div
-                              className="w-4 rounded-t-[4px] transition-all"
-                              style={{
-                                height: `${outflowPct}px`,
-                                background: "var(--danger)",
-                              }}
-                              title={`Chiqim: ${formatSom(b.totalOutflow)}`}
-                            />
-                          )}
-                        </div>
-                        <div
-                          className="text-[10px] text-center whitespace-nowrap"
-                          style={{ color: "var(--text-3)" }}
-                        >
-                          {b.label}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <TrendChart
+                  points={chartBuckets.map((b) => ({
+                    key: b.key,
+                    shortLabel:
+                      periodMode === "kunlik"
+                        ? String(Number(b.key.slice(8, 10)))
+                        : MONTH_SHORT[Number(b.key.slice(5, 7)) - 1] ?? b.key.slice(5, 7),
+                    label: b.label,
+                    inflow: b.totalInflow,
+                    outflow: b.totalOutflow,
+                  }))}
+                />
               )}
             </div>
 
