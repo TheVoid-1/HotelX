@@ -152,6 +152,8 @@ function inputUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
+const inflightReads = new Map<string, Promise<Response>>();
+
 async function pmsFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = inputUrl(input);
   if (!url.startsWith(REST_PREFIX)) return fetch(input, init);
@@ -162,13 +164,27 @@ async function pmsFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
   headers.delete("apikey");
   headers.delete("authorization");
 
-  const res = await fetch(`${PROXY_PREFIX}${rest}`, {
-    ...init,
-    method,
-    headers,
-    credentials: "same-origin",
-    cache: "no-store",
-  });
+  const doFetch = () =>
+    fetch(`${PROXY_PREFIX}${rest}`, {
+      ...init,
+      method,
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+  // Bir vaqtda kelgan bir xil o'qish so'rovlari bitta tarmoq so'roviga birlashtiriladi
+  if (method === "GET" && !init?.signal) {
+    const key = `${rest}|${[...headers.entries()].map(([k, v]) => `${k}:${v}`).join(",")}`;
+    let shared = inflightReads.get(key);
+    if (!shared) {
+      shared = doFetch().finally(() => inflightReads.delete(key));
+      inflightReads.set(key, shared);
+    }
+    return (await shared).clone();
+  }
+
+  const res = await doFetch();
 
   if (res.ok && method !== "GET" && method !== "HEAD" && typeof window !== "undefined") {
     const pathPart = rest.split("?")[0];

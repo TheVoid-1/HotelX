@@ -26,28 +26,29 @@ export async function GET(req: NextRequest) {
     staffIds = [staffIdParam];
   }
 
-  const rows = await buildPayrollRows(month, staffIds);
-
-  let pendingAdvanceRequests: unknown[] = [];
-  let pendingLeaveRequests: unknown[] = [];
-  if (isAdmin && !staffIdParam) {
-    const supabase = getSupabaseServer();
-    const [advRes, leaveRes] = await Promise.all([
-      supabase
-        .from("payroll_adjustments")
-        .select("id, staff_id, amount, reason, period_month, created_at, status")
-        .eq("adjustment_type", "avans")
-        .eq("status", "kutilmoqda")
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("staff_leave_requests")
-        .select("*")
-        .eq("status", "kutilmoqda")
-        .order("created_at", { ascending: true }),
-    ]);
-    pendingAdvanceRequests = advRes.data ?? [];
-    pendingLeaveRequests = leaveRes.data ?? [];
-  }
+  const wantPending = isAdmin && !staffIdParam;
+  const supabase = getSupabaseServer();
+  // Maosh qatorlari va kutilayotgan so'rovlar parallel yuklanadi
+  const [rows, advRes, leaveRes] = await Promise.all([
+    buildPayrollRows(month, staffIds),
+    wantPending
+      ? supabase
+          .from("payroll_adjustments")
+          .select("id, staff_id, amount, reason, period_month, created_at, status")
+          .eq("adjustment_type", "avans")
+          .eq("status", "kutilmoqda")
+          .order("created_at", { ascending: true })
+      : null,
+    wantPending
+      ? supabase
+          .from("staff_leave_requests")
+          .select("*")
+          .eq("status", "kutilmoqda")
+          .order("created_at", { ascending: true })
+      : null,
+  ]);
+  const pendingAdvanceRequests: unknown[] = advRes?.data ?? [];
+  const pendingLeaveRequests: unknown[] = leaveRes?.data ?? [];
 
   return NextResponse.json({
     month,

@@ -58,31 +58,38 @@ export async function buildPayrollRows(
     .order("full_name", { ascending: true });
   staffQuery = staffIds ? staffQuery.in("id", staffIds) : staffQuery.eq("is_active", true);
 
-  const { data: staffRows } = await staffQuery;
-  const staffList = (staffRows ?? []) as unknown as ServerPayrollRow["staff"][];
-  if (staffList.length === 0) return [];
-  const ids = staffList.map((s) => s.id);
+  // Xodimlar va oylik ma'lumotlar bitta parallel bosqichda (baza uzoqda: har bosqich ~0.4 s).
+  // staffIds berilmasa oy bo'yicha barcha yozuvlar olinadi va xodimlar ro'yxati bo'yicha filtrlanadi.
+  const withIds = <Q extends { in: (col: "staff_id", v: string[]) => Q }>(q: Q): Q =>
+    staffIds ? q.in("staff_id", staffIds) : q;
 
-  const [attRes, adjRes, payRes] = await Promise.all([
-    supabase
-      .from("staff_attendance")
-      .select("staff_id, status, late_minutes")
-      .in("staff_id", ids)
-      .gte("work_date", from)
-      .lte("work_date", to),
-    supabase
-      .from("payroll_adjustments")
-      .select("id, staff_id, adjustment_type, amount, reason, status, period_month, created_at, requested_by")
-      .in("staff_id", ids)
-      .eq("period_month", period)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("payroll_payouts")
-      .select("id, staff_id, payout_type, amount, created_at, note")
-      .in("staff_id", ids)
-      .eq("period_month", period)
-      .order("created_at", { ascending: false }),
+  const [staffRes, attRes, adjRes, payRes] = await Promise.all([
+    staffQuery,
+    withIds(
+      supabase
+        .from("staff_attendance")
+        .select("staff_id, status, late_minutes")
+        .gte("work_date", from)
+        .lte("work_date", to)
+    ),
+    withIds(
+      supabase
+        .from("payroll_adjustments")
+        .select("id, staff_id, adjustment_type, amount, reason, status, period_month, created_at, requested_by")
+        .eq("period_month", period)
+        .order("created_at", { ascending: false })
+    ),
+    withIds(
+      supabase
+        .from("payroll_payouts")
+        .select("id, staff_id, payout_type, amount, created_at, note")
+        .eq("period_month", period)
+        .order("created_at", { ascending: false })
+    ),
   ]);
+
+  const staffList = (staffRes.data ?? []) as unknown as ServerPayrollRow["staff"][];
+  if (staffList.length === 0) return [];
 
   return staffList.map((s) => {
     const attendance = (attRes.data ?? [])
