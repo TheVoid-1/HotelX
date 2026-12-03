@@ -12,6 +12,7 @@ import {
   getActiveStaffFromToken,
 } from "../../staff-auth/_lib";
 import { jsonError, requireStaff, writeServerAudit } from "../_lib";
+import { isValidUzPhone } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -88,8 +89,15 @@ export async function PUT(req: NextRequest) {
     if (key === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       return jsonError("Email manzili noto'g'ri.");
     }
-    if (key === "inn" && value && !/^\d{9,14}$/.test(value)) {
-      return jsonError("STIR faqat raqamlardan iborat bo'lsin (9-14 ta).");
+    if (key === "inn" && value && !/^\d{9}$/.test(value)) {
+      return jsonError("STIR 9 ta raqamdan iborat bo'lishi kerak.");
+    }
+    if (key === "phone" && value && value !== "+998" && !isValidUzPhone(value)) {
+      return jsonError("Telefon raqami noto'g'ri: +998 (XX) XXX-XX-XX");
+    }
+    if (key === "phone" && value === "+998") {
+      update[key] = null;
+      continue;
     }
     update[key] = value || null;
   }

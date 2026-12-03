@@ -10,6 +10,7 @@ import {
   withBrandDefaults,
   type SystemSettings,
 } from "@/lib/systemSettings";
+import { formatUzPhoneInput, isValidUzPhone } from "@/lib/validation";
 
 type ImageKey = keyof typeof IMAGE_LIMITS;
 
@@ -53,10 +54,10 @@ const TEXT_FIELDS: {
   { key: "login_caption", label: "Login sahifasi yozuvi", placeholder: "Xodimlar portali" },
 ];
 
-const INFO_FIELDS: { key: keyof SystemSettings; label: string; placeholder?: string; inputMode?: "tel" | "email" | "numeric" }[] = [
+const INFO_FIELDS: { key: keyof SystemSettings; label: string; hint?: string; placeholder?: string; inputMode?: "tel" | "email" | "numeric" }[] = [
   { key: "legal_name", label: "Rasmiy nomi (yuridik)", placeholder: "\"HotelX Resort\" MChJ" },
-  { key: "inn", label: "STIR (INN)", placeholder: "123456789", inputMode: "numeric" },
-  { key: "phone", label: "Telefon", placeholder: "+998 71 200 45 00", inputMode: "tel" },
+  { key: "inn", label: "STIR (INN)", placeholder: "123456789", inputMode: "numeric", hint: "9 ta raqam" },
+  { key: "phone", label: "Telefon", placeholder: "+998 (71) 200-45-00", inputMode: "tel" },
   { key: "email", label: "Email", placeholder: "info@hotelx.uz", inputMode: "email" },
   { key: "address", label: "Manzil", placeholder: "Toshkent viloyati, Chimyon" },
 ];
@@ -134,6 +135,15 @@ export function SystemSettingsPanel() {
 
   const onSave = async () => {
     if (!dirty || saving) return;
+    const phone = (form.phone ?? "").trim();
+    if (phone && phone !== "+998" && !isValidUzPhone(phone)) {
+      setMessage({ type: "error", text: "Telefon raqamini to'liq kiriting: +998 (XX) XXX-XX-XX" });
+      return;
+    }
+    if (form.inn && !/^\d{9}$/.test(form.inn)) {
+      setMessage({ type: "error", text: "STIR 9 ta raqamdan iborat bo'lishi kerak." });
+      return;
+    }
     setSaving(true);
     setMessage(null);
     const payload: Record<string, string | null> = {};
@@ -175,8 +185,24 @@ export function SystemSettingsPanel() {
       <input
         type="text"
         value={(form[f.key] as string | null) ?? ""}
-        onChange={(e) => set(f.key, e.target.value)}
-        maxLength={TEXT_LIMITS[f.key as string]}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (f.key === "phone") {
+            const formatted = formatUzPhoneInput(v);
+            set(f.key, formatted.trim() === "+998" ? "" : formatted);
+          } else if (f.key === "inn") {
+            set(f.key, v.replace(/\D/g, "").slice(0, 9));
+          } else {
+            set(f.key, v);
+          }
+        }}
+        onFocus={(e) => {
+          if (f.key === "phone" && !e.target.value) set("phone", "+998 ");
+        }}
+        onBlur={(e) => {
+          if (f.key === "phone" && e.target.value.trim() === "+998") set("phone", "");
+        }}
+        maxLength={f.key === "phone" || f.key === "inn" ? undefined : TEXT_LIMITS[f.key as string]}
         placeholder={f.placeholder}
         inputMode={f.inputMode}
         className="h-9 px-3 rounded-[7px] border text-[12.5px] outline-none"
