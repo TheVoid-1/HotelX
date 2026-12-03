@@ -253,11 +253,8 @@ export function Topbar({
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* 1. Search */}
           <div
-            className="hidden md:flex items-center justify-between w-[220px] lg:w-[270px] xl:w-[300px] h-9 px-3 rounded-[10px] border transition-colors duration-150 focus-within:border-[var(--border-focus)]"
-            style={{
-              background: "var(--bg-control)",
-              borderColor: "var(--border-1)",
-            }}
+            className="hidden md:flex items-center justify-between w-[220px] lg:w-[270px] xl:w-[300px] h-9 px-3 rounded-[10px] border border-[var(--border-1)] hover:border-[var(--border-2,var(--border-1))] transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--border-focus)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--border-focus)_18%,transparent)]"
+            style={{ background: "var(--bg-control)" }}
           >
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <Search
@@ -272,7 +269,7 @@ export function Topbar({
                 value={searchValue}
                 placeholder={searchPlaceholder}
                 onChange={(e) => handleSearchInput(e.target.value)}
-                className="bg-transparent border-none outline-none text-[12.5px] w-full min-w-0"
+                className="bg-transparent border-none outline-none focus-visible:outline-none text-[12.5px] w-full min-w-0 placeholder:text-[var(--text-3)]"
                 style={{ color: "var(--text-0)" }}
               />
             </div>
@@ -670,7 +667,7 @@ export function Topbar({
               value={searchValue}
               placeholder={searchPlaceholder}
               onChange={(e) => handleSearchInput(e.target.value)}
-              className="bg-transparent border-none outline-none text-[12.5px] w-full min-w-0"
+              className="bg-transparent border-none outline-none focus-visible:outline-none text-[12.5px] w-full min-w-0 placeholder:text-[var(--text-3)]"
               style={{ color: "var(--text-0)" }}
             />
             {searchValue && (

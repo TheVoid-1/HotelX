@@ -468,6 +468,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Chegarasiz ichki maydonlar (qidiruv va h.k.): fokusni tashqi o'ram ko'rsatadi */
+input.border-none:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
