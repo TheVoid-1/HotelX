@@ -11,6 +11,7 @@ import {
   sanitizeGuestName,
 } from "@/lib/validation";
 import { usePublicLang } from "./PublicLangContext";
+import { PublicDatePicker } from "./PublicDatePicker";
 import {
   formatPublicSom,
   getCategoryMeta,
@@ -99,6 +100,14 @@ export function BookingRequestClient({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    let hasHint = false;
+    try {
+      hasHint = window.localStorage.getItem("hotelx_cabinet_hint") === "1";
+    } catch {
+      hasHint = false;
+    }
+    if (!hasHint) return;
+
     let active = true;
     fetch("/api/kabinet/auth/me", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -295,14 +304,12 @@ export function BookingRequestClient({
                 >
                   {t("Kirish sanasi *", "Дата заезда *")}
                 </label>
-                <input
+                <PublicDatePicker
                   id={`${baseId}-checkin`}
-                  type="date"
                   value={checkIn}
-                  min={getIsoDate(0)}
-                  onChange={(e) => handleCheckInChange(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
+                  minDate={getIsoDate(0)}
+                  onChange={handleCheckInChange}
+                  ariaLabel={t("Kirish sanasi", "Дата заезда")}
                 />
               </div>
               <div>
@@ -312,14 +319,13 @@ export function BookingRequestClient({
                 >
                   {t("Chiqish sanasi *", "Дата выезда *")}
                 </label>
-                <input
+                <PublicDatePicker
                   id={`${baseId}-checkout`}
-                  type="date"
                   value={checkOut}
-                  min={addDaysToIso(checkIn || getIsoDate(0), 1)}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
+                  minDate={addDaysToIso(checkIn || getIsoDate(0), 1)}
+                  onChange={setCheckOut}
+                  ariaLabel={t("Chiqish sanasi", "Дата выезда")}
+                  alignRight
                 />
               </div>
             </div>

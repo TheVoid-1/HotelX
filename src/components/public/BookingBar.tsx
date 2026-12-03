@@ -4,6 +4,7 @@ import React, { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, Users, BedDouble, ArrowRight } from "lucide-react";
 import { usePublicLang } from "./PublicLangContext";
+import { PublicDatePicker } from "./PublicDatePicker";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface BookingBarProps {
@@ -67,15 +68,13 @@ export function BookingBar({ categories }: BookingBarProps) {
             <Calendar className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Kirish sanasi", "Дата заезда")}
           </label>
-          <input
-            id={`${baseId}-checkin`}
-            type="date"
-            value={checkIn}
-            min={getTodayIso(0)}
-            onChange={(e) => handleCheckInChange(e.target.value)}
-            required
-            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
-          />
+          <PublicDatePicker
+                  id={`${baseId}-checkin`}
+                  value={checkIn}
+                  minDate={getTodayIso(0)}
+                  onChange={handleCheckInChange}
+                  ariaLabel={t("Kirish sanasi", "Дата заезда")}
+                />
         </div>
 
         <div>
@@ -86,15 +85,14 @@ export function BookingBar({ categories }: BookingBarProps) {
             <Calendar className="h-3.5 w-3.5 text-[#7A5E35]" />
             {t("Chiqish sanasi", "Дата выезда")}
           </label>
-          <input
-            id={`${baseId}-checkout`}
-            type="date"
-            value={checkOut}
-            min={addDaysToIso(checkIn || getTodayIso(0), 1)}
-            onChange={(e) => setCheckOut(e.target.value)}
-            required
-            className="w-full rounded-lg border border-[#DED5C7] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#0D1B2A] outline-none focus:border-[#7A5E35]"
-          />
+          <PublicDatePicker
+                  id={`${baseId}-checkout`}
+                  value={checkOut}
+                  minDate={addDaysToIso(checkIn || getTodayIso(0), 1)}
+                  onChange={setCheckOut}
+                  ariaLabel={t("Chiqish sanasi", "Дата выезда")}
+                  alignRight
+                />
         </div>
 
         <div>
