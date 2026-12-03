@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
@@ -15,11 +16,15 @@ import {
   type RoomItem,
   type StaffMember,
 } from "@/types/pms";
-import {
-  InspectionDrawer,
-  type ActiveBookingMatch,
-  type CleaningInspectionRecord,
+import type {
+  ActiveBookingMatch,
+  CleaningInspectionRecord,
 } from "./InspectionDrawer";
+
+const InspectionDrawer = dynamic(
+  () => import("./InspectionDrawer").then((m) => m.InspectionDrawer),
+  { ssr: false }
+);
 import {
   RoomMatrixPanel,
   type RoomWithHousekeeper,

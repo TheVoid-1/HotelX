@@ -525,7 +525,10 @@ export function HomeClient({
       </section>
 
       {/* Featured Services with Category Filter */}
-      <section className="border-y border-[#E6DFD3] bg-white py-20">
+      <section
+        className="border-y border-[#E6DFD3] bg-white py-20"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "520px" }}
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
@@ -622,7 +625,10 @@ export function HomeClient({
       </section>
 
       {/* Mosaic Gallery Preview */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <section
+        className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "560px" }}
+      >
         <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">
@@ -677,7 +683,10 @@ export function HomeClient({
       </section>
 
       {/* Hotel Advantages (Navy Block) */}
-      <section className="bg-[#0D1B2A] py-20 text-[#FAF8F5]">
+      <section
+        className="bg-[#0D1B2A] py-20 text-[#FAF8F5]"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "480px" }}
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C5A880]">
@@ -759,7 +768,10 @@ export function HomeClient({
       </section>
 
       {/* Contact Block */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:py-20 sm:px-6 lg:px-8">
+      <section
+        className="mx-auto max-w-7xl px-4 py-14 sm:py-20 sm:px-6 lg:px-8"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "340px" }}
+      >
         <div className="grid gap-8 rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-10 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#7A5E35]">

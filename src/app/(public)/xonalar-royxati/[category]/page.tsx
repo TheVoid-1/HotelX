@@ -5,6 +5,12 @@ import { fetchPublicRooms } from "@/components/public/serverPublicData";
 
 export const revalidate = 30;
 
+export async function generateStaticParams() {
+  const rooms = await fetchPublicRooms();
+  const categories = Array.from(new Set(rooms.map((r) => r.category)));
+  return categories.map((category) => ({ category }));
+}
+
 export default async function RoomCategoryDetailPage({
   params,
 }: {

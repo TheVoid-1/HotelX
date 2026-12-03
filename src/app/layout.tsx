@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Cormorant_Garamond,
-  Inter,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Cormorant_Garamond, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,17 +22,19 @@ const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  display: "swap",
-  variable: "--font-mono",
-});
-
 export const metadata: Metadata = {
-  title: "HotelX OS — Boshqaruv Tizimi",
-  description: "HotelX mehmonxona boshqaruv tizimi",
+  title: "HotelX — Kurort va Boshqaruv Tizimi",
+  description: "HotelX mehmonxona va kurort boshqaruv tizimi",
 };
+
+const SUPABASE_ORIGIN = (() => {
+  try {
+    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return raw ? new URL(raw).origin : null;
+  } catch {
+    return null;
+  }
+})();
 
 export default function RootLayout({
   children,
@@ -45,9 +42,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="uz" suppressHydrationWarning>
+    <html lang="uz" data-theme="dark" suppressHydrationWarning>
+      <head>
+        {SUPABASE_ORIGIN && (
+          <>
+            <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="" />
+            <link rel="dns-prefetch" href={SUPABASE_ORIGIN} />
+          </>
+        )}
+      </head>
       <body
-        className={`${inter.variable} ${jakarta.variable} ${cormorant.variable} ${jetbrainsMono.variable} antialiased`}
+        className={`${inter.variable} ${jakarta.variable} ${cormorant.variable} antialiased`}
       >
         {children}
       </body>

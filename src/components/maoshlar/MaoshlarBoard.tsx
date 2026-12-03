@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { CalendarCheck, Inbox, ShieldAlert, Wallet } from "lucide-react";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
@@ -9,7 +10,6 @@ import { useActiveRole } from "@/components/shell/RoleContext";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { formatSom, formatUzDate } from "@/lib/format";
-import { exportToXlsx } from "@/lib/excelExport";
 import { pmsApi } from "@/lib/pmsApi";
 import { currentPeriodMonth, periodMonthLabel, type PayrollComputation } from "@/lib/payroll";
 import {
@@ -19,15 +19,32 @@ import {
   type StaffLeaveRequestItem,
   type StaffMember,
 } from "@/types/pms";
-import { AdjustmentDrawer, type PayrollAdjustmentRecord } from "./AdjustmentDrawer";
+import type { PayrollAdjustmentRecord } from "./AdjustmentDrawer";
 import {
   PayrollTablePanel,
   type RoleFilterValue,
   type StaffPayrollRow,
 } from "./PayrollTablePanel";
-import { PayslipModal } from "./PayslipModal";
-import { DailyAttendancePanel } from "./DailyAttendancePanel";
-import { MonthlyAttendanceCalendar } from "@/components/profil/MonthlyAttendanceCalendar";
+
+const AdjustmentDrawer = dynamic(
+  () => import("./AdjustmentDrawer").then((m) => m.AdjustmentDrawer),
+  { ssr: false }
+);
+const PayslipModal = dynamic(
+  () => import("./PayslipModal").then((m) => m.PayslipModal),
+  { ssr: false }
+);
+const DailyAttendancePanel = dynamic(
+  () => import("./DailyAttendancePanel").then((m) => m.DailyAttendancePanel),
+  { ssr: false }
+);
+const MonthlyAttendanceCalendar = dynamic(
+  () =>
+    import("@/components/profil/MonthlyAttendanceCalendar").then(
+      (m) => m.MonthlyAttendanceCalendar
+    ),
+  { ssr: false }
+);
 
 interface ApiPayrollRow {
   staff: StaffMember;
@@ -287,7 +304,8 @@ export function MaoshlarBoard() {
     await loadData();
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    const { exportToXlsx } = await import("@/lib/excelExport");
     const headers = [
       "Xodim",
       "Rol",

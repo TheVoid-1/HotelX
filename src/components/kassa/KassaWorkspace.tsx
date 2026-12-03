@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { MinusCircle, ShieldAlert } from "lucide-react";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
@@ -29,8 +30,16 @@ import {
   type CleaningDamageInfo,
   type FolioPaymentSubmit,
 } from "./FolioPaymentPanel";
-import { ExpenseModal, type ExpensePayload } from "./ExpenseModal";
-import { ReceiptModal } from "./ReceiptModal";
+import type { ExpensePayload } from "./ExpenseModal";
+
+const ExpenseModal = dynamic(
+  () => import("./ExpenseModal").then((m) => m.ExpenseModal),
+  { ssr: false }
+);
+const ReceiptModal = dynamic(
+  () => import("./ReceiptModal").then((m) => m.ReceiptModal),
+  { ssr: false }
+);
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   naqd: "Naqd pul",

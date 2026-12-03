@@ -77,7 +77,9 @@ export async function getAuthenticatedCustomer(): Promise<{
 
   const { data: session, error: sessionError } = await supabase
     .from("customer_sessions")
-    .select("id, customer_id, is_revoked, created_at, expires_at")
+    .select(
+      "id, customer_id, is_revoked, created_at, expires_at, customer:customer_accounts(id, full_name, phone, email, email_verified, must_change_password, is_blocked, guest_id, created_at)"
+    )
     .eq("token_hash", tokenHash)
     .eq("is_revoked", false)
     .maybeSingle();
@@ -99,16 +101,14 @@ export async function getAuthenticatedCustomer(): Promise<{
     return null;
   }
 
-  const { data: account, error: accountError } = await supabase
-    .from("customer_accounts")
-    .select(
-      "id, full_name, phone, email, email_verified, must_change_password, is_blocked, guest_id, created_at"
-    )
-    .eq("id", session.customer_id)
-    .eq("is_blocked", false)
-    .maybeSingle();
+  const rawCustomer = (
+    session as unknown as {
+      customer?: AuthenticatedCustomer | AuthenticatedCustomer[] | null;
+    }
+  ).customer;
+  const account = Array.isArray(rawCustomer) ? rawCustomer[0] : rawCustomer;
 
-  if (accountError || !account) return null;
+  if (!account || account.is_blocked) return null;
 
   return {
     customer: account,

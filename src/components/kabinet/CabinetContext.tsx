@@ -67,22 +67,35 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setCustomerWithHint = useCallback((next: CabinetCustomer | null) => {
+    setCustomer(next);
+    try {
+      if (next) {
+        window.localStorage.setItem("hotelx_cabinet_hint", "1");
+      } else {
+        window.localStorage.removeItem("hotelx_cabinet_hint");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const refreshCustomer = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/kabinet/auth/me", { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as { ok: boolean; customer?: CabinetCustomer };
-        setCustomer(data.customer ?? null);
+        setCustomerWithHint(data.customer ?? null);
       } else {
-        setCustomer(null);
+        setCustomerWithHint(null);
       }
     } catch {
-      setCustomer(null);
+      setCustomerWithHint(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setCustomerWithHint]);
 
   useEffect(() => {
     void refreshCustomer();
@@ -111,10 +124,10 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore network failure during logout
     } finally {
-      setCustomer(null);
+      setCustomerWithHint(null);
       router.replace("/kabinet/kirish");
     }
-  }, [router]);
+  }, [router, setCustomerWithHint]);
 
   return (
     <CabinetContext.Provider
@@ -124,7 +137,7 @@ export function CabinetProvider({ children }: { children: React.ReactNode }) {
         customer,
         loading,
         refreshCustomer,
-        setCustomerDirect: setCustomer,
+        setCustomerDirect: setCustomerWithHint,
         logout,
       }}
     >

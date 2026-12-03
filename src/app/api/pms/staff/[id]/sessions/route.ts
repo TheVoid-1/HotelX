@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import {
+  invalidateStaffSessionCache,
   isUuid,
   jsonError,
   requireStaff,
@@ -61,6 +62,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       .update({ is_revoked: true, revoked_at: new Date().toISOString() })
       .eq("id", sessionId)
       .eq("staff_id", id);
+    invalidateStaffSessionCache();
   } else if (isSelf || scope === "others") {
     await revokeAllStaffSessions(id, isSelf ? guard.staff.session_id : undefined);
   } else {

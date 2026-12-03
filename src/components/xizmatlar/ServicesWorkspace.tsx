@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { CheckCircle2, Edit3, Globe, Plus, ShieldAlert, Wrench } from "lucide-react";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { AppShell } from "@/components/shell/AppShell";
@@ -20,11 +21,12 @@ import {
   type ServiceRequestItem,
   type StaffMember,
 } from "@/types/pms";
-import {
-  SERVICE_CATEGORIES,
-  ServiceModal,
-  type ServiceFormPayload,
-} from "./ServiceModal";
+import { SERVICE_CATEGORIES, type ServiceFormPayload } from "./ServiceModal";
+
+const ServiceModal = dynamic(
+  () => import("./ServiceModal").then((m) => m.ServiceModal),
+  { ssr: false }
+);
 
 interface ServiceTaskItem {
   id: string;

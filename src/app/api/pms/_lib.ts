@@ -6,6 +6,7 @@ export {
   requireStaff,
   jsonError,
   revokeAllStaffSessions,
+  invalidateStaffSessionCache,
 } from "../staff-auth/_lib";
 export type { StaffRoleName, VerifiedStaffProfile } from "../staff-auth/_lib";
 

@@ -69,17 +69,56 @@ export interface VerifiedStaffProfile {
   session_id: string;
 }
 
+/**
+ * Sessiya tekshiruvi keshi (token xeshi -> xodim).
+ *
+ * Har bir PMS baza so'rovi (`/api/pms/db/*`) avval sessiyani tekshiradi; kesh
+ * bo'lmasa bu har so'rovga Supabase ga qo'shimcha bir borib-kelish (~0.4 s)
+ * qo'shadi. Kesh qisqa muddatli va sessiya yopilganda (`revokeAllStaffSessions`,
+ * chiqish, bitta sessiyani yopish) darhol tozalanadi.
+ */
+const SESSION_CACHE_TTL_MS = 15_000;
+const SESSION_CACHE_KEY = "__hotelxStaffSessionCache";
+type SessionCacheEntry = { staff: VerifiedStaffProfile; at: number };
+
+function sessionCache(): Map<string, SessionCacheEntry> {
+  const g = globalThis as unknown as Record<string, Map<string, SessionCacheEntry> | undefined>;
+  if (!g[SESSION_CACHE_KEY]) g[SESSION_CACHE_KEY] = new Map();
+  return g[SESSION_CACHE_KEY]!;
+}
+
+/** Sessiya yoki xodim holati o'zgarganda chaqiriladi: keshni to'liq tozalaydi */
+export function invalidateStaffSessionCache() {
+  sessionCache().clear();
+}
+
 export async function getActiveStaffFromToken(
   token: string | undefined
 ): Promise<VerifiedStaffProfile | null> {
   if (!token || token.length < 16) return null;
 
-  const supabase = getSupabaseServer();
   const tokenHash = hashSessionToken(token);
+  const cache = sessionCache();
+  const cached = cache.get(tokenHash);
+  if (cached && Date.now() - cached.at < SESSION_CACHE_TTL_MS) return cached.staff;
+  if (cached) cache.delete(tokenHash);
+
+  const staff = await loadActiveStaff(tokenHash);
+  if (staff) {
+    if (cache.size > 500) cache.clear();
+    cache.set(tokenHash, { staff, at: Date.now() });
+  }
+  return staff;
+}
+
+async function loadActiveStaff(tokenHash: string): Promise<VerifiedStaffProfile | null> {
+  const supabase = getSupabaseServer();
 
   const { data: sessionRow, error: sessErr } = await supabase
     .from("staff_sessions")
-    .select("id, staff_id, is_revoked, expires_at, last_seen_at")
+    .select(
+      "id, staff_id, is_revoked, expires_at, last_seen_at, staff:staff(id, login, full_name, role, must_change_password, is_active)"
+    )
     .eq("token_hash", tokenHash)
     .eq("is_revoked", false)
     .maybeSingle();
@@ -101,19 +140,19 @@ export async function getActiveStaffFromToken(
     return null;
   }
 
-  const { data: staffRow, error: staffErr } = await supabase
-    .from("staff")
-    .select("id, login, full_name, role, must_change_password, is_active")
-    .eq("id", sessionRow.staff_id)
-    .single();
+  type JoinedStaff = Omit<VerifiedStaffProfile, "session_id">;
+  const rawStaff = (
+    sessionRow as unknown as { staff?: JoinedStaff | JoinedStaff[] | null }
+  ).staff;
+  const staffRow = Array.isArray(rawStaff) ? rawStaff[0] : rawStaff;
 
-  if (staffErr || !staffRow || !staffRow.is_active) {
+  if (!staffRow || !staffRow.is_active) {
     return null;
   }
 
-  // last_seen_at ni har so'rovda emas, 1 daqiqada bir marta yangilash
+  // last_seen_at ni har so'rovda emas, 1 daqiqada bir marta fon rejimida yangilash
   if (!Number.isFinite(lastSeenMs) || now - lastSeenMs > 60_000) {
-    await supabase
+    void supabase
       .from("staff_sessions")
       .update({ last_seen_at: new Date().toISOString() })
       .eq("id", sessionRow.id);
@@ -134,6 +173,7 @@ export async function revokeAllStaffSessions(
   staffId: string,
   exceptSessionId?: string
 ): Promise<void> {
+  invalidateStaffSessionCache();
   const supabase = getSupabaseServer();
   let query = supabase
     .from("staff_sessions")

@@ -3,6 +3,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import {
   clearSessionCookie,
   hashSessionToken,
+  invalidateStaffSessionCache,
   STAFF_SESSION_COOKIE,
 } from "../_lib";
 
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest) {
         revoked_at: new Date().toISOString(),
       })
       .eq("token_hash", tokenHash);
+    invalidateStaffSessionCache();
   }
 
   const res = NextResponse.json({ ok: true });

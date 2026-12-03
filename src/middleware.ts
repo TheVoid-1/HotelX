@@ -29,10 +29,17 @@ function redirectToLogin(req: NextRequest) {
   return res;
 }
 
-async function resolveRole(token: string): Promise<{
-  role: StaffRole;
-  mustChange: boolean;
-} | null> {
+type ResolvedRole = { role: StaffRole; mustChange: boolean };
+
+/**
+ * Sahifa o'tishlarida sessiyani qayta-qayta bazadan so'ramaslik uchun qisqa kesh.
+ * Bu faqat sahifa yo'naltirishi uchun: haqiqiy ma'lumot so'rovlarini API
+ * (`requireStaff`) alohida tekshiradi va sessiya yopilganda darhol rad etadi.
+ */
+const ROLE_CACHE_TTL_MS = 15_000;
+const roleCache = new Map<string, { value: ResolvedRole; at: number }>();
+
+async function resolveRole(token: string): Promise<ResolvedRole | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -41,27 +48,37 @@ async function resolveRole(token: string): Promise<{
     "";
   if (!url || !key) return null;
 
+  const tokenHash = await sha256Hex(token);
+  const cached = roleCache.get(tokenHash);
+  if (cached && Date.now() - cached.at < ROLE_CACHE_TTL_MS) return cached.value;
+  roleCache.delete(tokenHash);
+
   const supabase = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const tokenHash = await sha256Hex(token);
+  // Bitta so'rov: sessiya + xodim (avval ketma-ket ikki so'rov edi)
   const { data: session } = await supabase
     .from("staff_sessions")
-    .select("staff_id, expires_at")
+    .select("expires_at, staff:staff(role, is_active, must_change_password)")
     .eq("token_hash", tokenHash)
     .eq("is_revoked", false)
     .maybeSingle();
   if (!session) return null;
   if (new Date(session.expires_at).getTime() <= Date.now()) return null;
 
-  const { data: staff } = await supabase
-    .from("staff")
-    .select("role, is_active, must_change_password")
-    .eq("id", session.staff_id)
-    .maybeSingle();
+  type StaffBits = { role: string; is_active: boolean; must_change_password: boolean };
+  const raw = (session as unknown as { staff?: StaffBits | StaffBits[] | null }).staff;
+  const staff = Array.isArray(raw) ? raw[0] : raw;
   if (!staff || !staff.is_active) return null;
-  return { role: staff.role as StaffRole, mustChange: staff.must_change_password };
+
+  const value: ResolvedRole = {
+    role: staff.role as StaffRole,
+    mustChange: staff.must_change_password,
+  };
+  if (roleCache.size > 500) roleCache.clear();
+  roleCache.set(tokenHash, { value, at: Date.now() });
+  return value;
 }
 
 export async function middleware(req: NextRequest) {
@@ -71,7 +88,7 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get(STAFF_SESSION_COOKIE)?.value;
   if (!token || token.length < 16) return redirectToLogin(req);
 
-  let resolved: Awaited<ReturnType<typeof resolveRole>> = null;
+  let resolved: ResolvedRole | null = null;
   try {
     resolved = await resolveRole(token);
   } catch {
