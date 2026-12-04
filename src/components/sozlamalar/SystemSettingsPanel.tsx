@@ -52,21 +52,21 @@ const TEXT_FIELDS: {
   { key: "hotel_name", label: "Mehmonxona nomi", hint: "Sidebar, login va brauzer tabida", placeholder: "HotelX" },
   { key: "monogram", label: "Monogramma", hint: "Logo yo'q bo'lsa ko'rinadigan 1-2 harf", placeholder: "H" },
   { key: "tagline", label: "Tizim tavsifi", hint: "Nom ostidagi kichik yozuv", placeholder: "Boshqaruv tizimi" },
-  { key: "login_caption", label: "Login sahifasi yozuvi", placeholder: "Xodimlar portali" },
+  { key: "login_caption", label: "Kirish sahifasi yozuvi", placeholder: "Xodimlar portali" },
 ];
 
 const INFO_FIELDS: { key: keyof SystemSettings; label: string; hint?: string; placeholder?: string; inputMode?: "tel" | "email" | "numeric" }[] = [
   { key: "legal_name", label: "Rasmiy nomi (yuridik)", placeholder: "\"HotelX Resort\" MChJ" },
   { key: "inn", label: "STIR (INN)", placeholder: "123456789", inputMode: "numeric", hint: "9 ta raqam" },
   { key: "phone", label: "Telefon", placeholder: "+998 (71) 200-45-00", inputMode: "tel" },
-  { key: "email", label: "Email", placeholder: "info@hotelx.uz", inputMode: "email" },
+  { key: "email", label: "Elektron pochta", placeholder: "info@hotelx.uz", inputMode: "email" },
   { key: "address", label: "Manzil", placeholder: "Toshkent viloyati, Chimyon" },
 ];
 
 const IMAGE_FIELDS: { key: ImageKey; label: string; hint: string }[] = [
   { key: "logo_url", label: "Logo", hint: "Kvadrat, PNG/SVG, shaffof fon tavsiya etiladi" },
   { key: "favicon_url", label: "Favicon", hint: "Brauzer tabidagi kichik belgi" },
-  { key: "login_bg_url", label: "Login fon rasmi", hint: "Keng, gorizontal rasm" },
+  { key: "login_bg_url", label: "Kirish sahifasi fon rasmi", hint: "Keng, gorizontal rasm" },
 ];
 
 export function SystemSettingsPanel() {

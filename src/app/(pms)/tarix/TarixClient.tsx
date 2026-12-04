@@ -65,7 +65,7 @@ export function TarixClient() {
       .limit(300);
 
     if (error) {
-      setErrorMsg("Audit jurnalini yuklashda xatolik yuz berdi.");
+      setErrorMsg("Nazorat jurnalini yuklashda xatolik yuz berdi.");
     } else if (data) {
       setLogs(data as AuditLogItem[]);
     }
@@ -84,7 +84,7 @@ export function TarixClient() {
     if (user.role === "administrator") return logs;
     // Resepsionist boshqa xodimlarning maosh/sozlamalar maxfiy loglarini ko'rmaydi
     return logs.filter(
-      (l) => l.category !== "Maosh" && l.category !== "Sozlamalar"
+      (l) => l.category !== "Maosh" && l.category.toLowerCase() !== "sozlamalar"
     );
   }, [logs, user.role]);
 
@@ -168,10 +168,10 @@ export function TarixClient() {
     ]);
 
     exportToXlsx(
-      `hotelx-audit-jurnali-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      `hotelx-nazorat-jurnali-${new Date().toISOString().slice(0, 10)}.xlsx`,
       [
         {
-          name: "Audit Jurnali",
+          name: "Nazorat Jurnali",
           headers,
           rows,
         },
@@ -181,7 +181,7 @@ export function TarixClient() {
 
   return (
     <AppShell
-      title="Tizim Tarixi va Audit Jurnali"
+      title="Tizim Tarixi va Nazorat Jurnali"
       searchPlaceholder="Xodim, harakat, xona, bron..."
       onSearchChange={setSearchQuery}
     >
@@ -211,7 +211,7 @@ export function TarixClient() {
           {/* KPIs */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard
-              label="Jami Audit Yozuvlari"
+              label="Jami Nazorat Yozuvlari"
               value={kpis.total}
               sub="O'zgarmas xavfsizlik jurnali"
             />
@@ -246,7 +246,7 @@ export function TarixClient() {
             <div className="flex items-center gap-2.5 text-[11.5px]">
               <Lock size={14} style={{ color: "var(--primary)" }} />
               <span style={{ color: "var(--text-1)" }}>
-                <strong>O&apos;zgarmas Audit Jurnali:</strong> Tizimdagi barcha
+                <strong>O&apos;zgarmas Nazorat Jurnali:</strong> Tizimdagi barcha
                 harakatlar avtomatik qayd etiladi; tahrirlash yoki o&apos;chirish
                 funksiyasi xavfsizlik sababli bloklangan.
               </span>
@@ -380,7 +380,7 @@ export function TarixClient() {
                         className="py-10 text-center text-[12px]"
                         style={{ color: "var(--text-3)" }}
                       >
-                        Audit yozuvlari yuklanmoqda...
+                        Nazorat yozuvlari yuklanmoqda...
                       </td>
                     </tr>
                   ) : filteredLogs.length === 0 ? (

@@ -132,11 +132,22 @@ export async function PUT(req: NextRequest) {
     });
   if (error) return jsonError("Sozlamalarni saqlab bo'lmadi.", 500);
 
+  const FIELD_LABELS: Record<string, string> = {
+    legal_name: "Rasmiy nomi",
+    phone: "Telefon",
+    inn: "STIR",
+    logo_url: "Logo",
+    brand_name: "Brend nomi",
+    address: "Manzil",
+    email: "Elektron pochta",
+  };
   await writeServerAudit(
     guard.staff,
-    "sozlamalar",
+    "Sozlamalar",
     "Tizim sozlamalari yangilandi",
-    Object.keys(update).join(", ")
+    Object.keys(update)
+      .map((k) => FIELD_LABELS[k] ?? k)
+      .join(", ")
   );
 
   return NextResponse.json({ ok: true });

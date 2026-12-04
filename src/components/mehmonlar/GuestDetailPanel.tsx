@@ -115,7 +115,7 @@ export function GuestDetailPanel({
         guest.passport_serial
       )}) pasport raqami ochildi`,
     });
-    setAuditNotice("Pasport ma'lumotini ko'rish audit jurnaliga qayd etildi.");
+    setAuditNotice("Pasport ma'lumotini ko'rish nazorat jurnaliga qayd etildi.");
   };
 
   const handleSave = async (e: React.FormEvent) => {

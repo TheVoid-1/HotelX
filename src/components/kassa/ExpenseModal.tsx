@@ -268,7 +268,7 @@ export function ExpenseModal({
                 inputMode="numeric"
                 value={cashPart > 0 ? formatSom(cashPart, false) : ""}
                 onChange={(e) =>
-                  setCashPart(sanitizePositiveAmount(e.target.value, 12))
+                  setCashPart(sanitizePositiveAmount(e.target.value, 9))
                 }
                 placeholder="0"
                 className="pms-input w-full"
@@ -286,7 +286,7 @@ export function ExpenseModal({
                 inputMode="numeric"
                 value={cardPart > 0 ? formatSom(cardPart, false) : ""}
                 onChange={(e) =>
-                  setCardPart(sanitizePositiveAmount(e.target.value, 12))
+                  setCardPart(sanitizePositiveAmount(e.target.value, 9))
                 }
                 placeholder="0"
                 className="pms-input w-full"
@@ -306,7 +306,7 @@ export function ExpenseModal({
               inputMode="numeric"
               value={singleAmount > 0 ? formatSom(singleAmount, false) : ""}
               onChange={(e) =>
-                setSingleAmount(sanitizePositiveAmount(e.target.value, 12))
+                setSingleAmount(sanitizePositiveAmount(e.target.value, 9))
               }
               placeholder="Masalan: 1 000 000"
               className="pms-input w-full"

@@ -908,7 +908,7 @@ export function ArxivBoard() {
                   style={{ color: "var(--text-2)" }}
                 >
                   Bu amal arxiv jadvalidagi barcha yozuvlarni butunlay o&apos;chirib
-                  yuboradi va tizim audit jurnalida qayd etiladi.
+                  yuboradi va tizim nazorat jurnalida qayd etiladi.
                 </p>
                 <button
                   type="button"

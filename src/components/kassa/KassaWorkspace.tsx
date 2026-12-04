@@ -900,7 +900,7 @@ export function KassaWorkspace() {
                   type="text"
                   inputMode="numeric"
                   value={debtAmount ? formatSom(debtAmount, false) : ""}
-                  onChange={(e) => setDebtAmount(sanitizePositiveAmount(e.target.value, 12))}
+                  onChange={(e) => setDebtAmount(sanitizePositiveAmount(e.target.value, 9))}
                   placeholder="Qarz summasi (so'm)"
                   className="pms-input w-full font-mono"
                 />
@@ -1010,7 +1010,7 @@ export function KassaWorkspace() {
                                   onChange={(e) =>
                                     setRefundApprovedAmounts((prev) => ({
                                       ...prev,
-                                      [rr.id]: sanitizePositiveAmount(e.target.value, 12),
+                                      [rr.id]: sanitizePositiveAmount(e.target.value, 9),
                                     }))
                                   }
                                   placeholder="Tasdiqlanadigan summa"
@@ -1127,7 +1127,7 @@ export function KassaWorkspace() {
                   type="text"
                   inputMode="numeric"
                   value={refundAmount ? formatSom(refundAmount, false) : ""}
-                  onChange={(e) => setRefundAmount(sanitizePositiveAmount(e.target.value, 12))}
+                  onChange={(e) => setRefundAmount(sanitizePositiveAmount(e.target.value, 9))}
                   placeholder="Qaytarish summasi (so'm)"
                   className="pms-input w-full font-mono"
                 />

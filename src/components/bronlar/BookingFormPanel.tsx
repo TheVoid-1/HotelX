@@ -836,7 +836,7 @@ export function BookingFormPanel({
               value={totalAmount ? formatSom(totalAmount, false) : ""}
               onChange={(e) => {
                 setManualPriceEdited(true);
-                setTotalAmount(sanitizePositiveAmount(e.target.value, 12));
+                setTotalAmount(sanitizePositiveAmount(e.target.value, 9));
               }}
               placeholder="0"
               className="pms-input w-full font-mono tabular-nums"
@@ -855,7 +855,7 @@ export function BookingFormPanel({
               inputMode="numeric"
               value={initialPaid ? formatSom(initialPaid, false) : ""}
               onChange={(e) =>
-                setInitialPaid(sanitizePositiveAmount(e.target.value, 12))
+                setInitialPaid(sanitizePositiveAmount(e.target.value, 9))
               }
               placeholder="0 (ixtiyoriy)"
               className="pms-input w-full font-mono tabular-nums"
@@ -919,7 +919,7 @@ export function BookingFormPanel({
                   inputMode="numeric"
                   value={cashPart ? formatSom(cashPart, false) : ""}
                   onChange={(e) =>
-                    setCashPart(sanitizePositiveAmount(e.target.value, 12))
+                    setCashPart(sanitizePositiveAmount(e.target.value, 9))
                   }
                   placeholder="Naqd qism"
                   className="pms-input text-[11px] font-mono"
@@ -929,7 +929,7 @@ export function BookingFormPanel({
                   inputMode="numeric"
                   value={cardPart ? formatSom(cardPart, false) : ""}
                   onChange={(e) =>
-                    setCardPart(sanitizePositiveAmount(e.target.value, 12))
+                    setCardPart(sanitizePositiveAmount(e.target.value, 9))
                   }
                   placeholder="Karta qism"
                   className="pms-input text-[11px] font-mono"

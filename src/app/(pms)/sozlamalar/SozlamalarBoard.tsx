@@ -227,7 +227,7 @@ export function SozlamalarBoard() {
     if (cleanLogin.length < 3) {
       setFeedback({
         type: "error",
-        text: "Login kamida 3 ta belgidan iborat bo'lishi shart.",
+        text: "Kirish nomi kamida 3 ta belgidan iborat bo'lishi shart.",
       });
       return;
     }

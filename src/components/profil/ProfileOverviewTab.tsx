@@ -141,7 +141,7 @@ export function ProfileOverviewTab({
   };
 
   const rows: { label: string; value: React.ReactNode }[] = [
-    { label: "Login", value: `@${staff.login}` },
+    { label: "Kirish nomi", value: `@${staff.login}` },
     { label: "Lavozim (rol)", value: ROLE_LABELS[staff.role] },
     {
       label: "Ishga kirgan sana",

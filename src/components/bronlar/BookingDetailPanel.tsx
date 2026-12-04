@@ -1515,7 +1515,7 @@ export function BookingDetailPanel({
                         onChange={(e) =>
                           setAllocMap((prev) => ({
                             ...prev,
-                            [br.id]: sanitizePositiveAmount(e.target.value, 12),
+                            [br.id]: sanitizePositiveAmount(e.target.value, 9),
                           }))
                         }
                         placeholder="0"
@@ -2042,7 +2042,7 @@ export function BookingDetailPanel({
                 inputMode="numeric"
                 value={feeAmount ? formatSom(feeAmount, false) : ""}
                 onChange={(e) =>
-                  setFeeAmount(sanitizePositiveAmount(e.target.value, 12))
+                  setFeeAmount(sanitizePositiveAmount(e.target.value, 9))
                 }
                 placeholder="Summa (so'm)"
                 className="pms-input w-full font-mono"
@@ -2081,7 +2081,7 @@ export function BookingDetailPanel({
                 inputMode="numeric"
                 value={agreedPriceInput ? formatSom(agreedPriceInput, false) : ""}
                 onChange={(e) =>
-                  setAgreedPriceInput(sanitizePositiveAmount(e.target.value, 12))
+                  setAgreedPriceInput(sanitizePositiveAmount(e.target.value, 9))
                 }
                 placeholder="Kelishilgan summa (so'm)"
                 className="pms-input w-full font-mono"
