@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CalendarPlus, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { useActiveRole } from "@/components/shell/RoleContext";
@@ -70,6 +71,23 @@ export function MehmonlarWorkspace() {
     if (!ready || !hasAccess) return;
     fetchData();
   }, [fetchData, ready, hasAccess]);
+
+  // Qidiruv oynasidan kelgan havola: /mehmonlar?mehmon=<id> mehmon kartasini ochadi
+  const searchParams = useSearchParams();
+  const paramGuest = searchParams.get("mehmon");
+  const appliedGuestParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (!paramGuest) {
+      appliedGuestParam.current = null;
+      return;
+    }
+    if (appliedGuestParam.current === paramGuest) return;
+    if (guests.some((g) => g.id === paramGuest)) {
+      appliedGuestParam.current = paramGuest;
+      setSelectedGuestId(paramGuest);
+      setPanelMode("detail");
+    }
+  }, [paramGuest, guests]);
 
   const roomMap = useMemo(
     () => new Map(rooms.map((r) => [r.id, r])),
@@ -232,7 +250,7 @@ export function MehmonlarWorkspace() {
                     style={{ color: "var(--text-3)" }}
                   >
                     Pasport raqamlari xavfsizlik uchun niqoblangan · ochish
-                    auditga yoziladi
+                    nazorat jurnaliga yoziladi
                   </p>
                 </div>
 

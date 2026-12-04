@@ -18,6 +18,8 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { CommandPalette } from "./CommandPalette";
+import { parseScopedQuery } from "@/lib/searchUtils";
 import { useTheme } from "./ThemeProvider";
 import { useActiveRole } from "./RoleContext";
 import { useSound } from "./SoundProvider";
@@ -50,6 +52,7 @@ export function Topbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [todayLabel, setTodayLabel] = useState("");
 
@@ -87,7 +90,7 @@ export function Topbar({
           setMobileSearchOpen(true);
           setTimeout(() => mobileSearchInputRef.current?.focus(), 20);
         } else {
-          searchInputRef.current?.focus();
+          setPaletteOpen((prev) => !prev);
         }
       } else if (e.key === "Escape") {
         setNotifOpen(false);
@@ -201,7 +204,8 @@ export function Topbar({
 
   const handleSearchInput = (val: string) => {
     setSearchValue(val);
-    onSearchChange?.(val);
+    // "xona:301" kabi prefiks faqat palette uchun; sahifa filtriga toza matn beriladi
+    onSearchChange?.(parseScopedQuery(val).query);
   };
 
   return (
@@ -270,7 +274,11 @@ export function Topbar({
                 value={searchValue}
                 placeholder={searchPlaceholder}
                 onChange={(e) => handleSearchInput(e.target.value)}
-                className="bg-transparent border-none outline-none focus-visible:outline-none text-[12.5px] w-full min-w-0 placeholder:text-[var(--text-3)]"
+                onFocus={(e) => {
+                  e.currentTarget.blur();
+                  setPaletteOpen(true);
+                }}
+                className="bg-transparent border-none outline-none focus-visible:outline-none text-[12.5px] w-full min-w-0 placeholder:text-[var(--text-3)] cursor-pointer"
                 style={{ color: "var(--text-0)" }}
               />
             </div>
@@ -676,6 +684,12 @@ export function Topbar({
           </div>
         </div>
       )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        query={searchValue}
+        onQueryChange={handleSearchInput}
+      />
     </header>
   );
 }
