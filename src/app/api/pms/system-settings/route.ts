@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
 }
 
 const TEXT_FIELDS = Object.keys(TEXT_LIMITS);
-const REQUIRED_TEXT = new Set(["hotel_name", "monogram"]);
+const REQUIRED_TEXT = new Set(["hotel_name"]);
 const IMAGE_FIELDS = Object.keys(IMAGE_LIMITS) as (keyof typeof IMAGE_LIMITS)[];
 
 /** PUT: faqat administrator. Faqat yuborilgan maydonlar yangilanadi. */
@@ -84,7 +84,7 @@ export async function PUT(req: NextRequest) {
     }
     if (REQUIRED_TEXT.has(key) && !value) {
       return jsonError(
-        key === "hotel_name" ? "Mehmonxona nomi bo'sh bo'lmasin." : "Monogramma bo'sh bo'lmasin."
+        "Mehmonxona nomi bo'sh bo'lmasin."
       );
     }
     if (key === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {

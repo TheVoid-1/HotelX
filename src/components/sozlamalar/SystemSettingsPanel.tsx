@@ -50,7 +50,7 @@ const TEXT_FIELDS: {
   placeholder?: string;
 }[] = [
   { key: "hotel_name", label: "Mehmonxona nomi", hint: "Sidebar, login va brauzer tabida", placeholder: "HotelX" },
-  { key: "monogram", label: "Monogramma", hint: "Logo yo'q bo'lsa ko'rinadigan 1-2 harf", placeholder: "H" },
+  { key: "monogram", label: "Monogramma", hint: "Logo yo'q bo'lsa ko'rinadi. Bo'sh qolsa nomning bosh harfi olinadi", placeholder: "H" },
   { key: "tagline", label: "Tizim tavsifi", hint: "Nom ostidagi kichik yozuv", placeholder: "Boshqaruv tizimi" },
   { key: "login_caption", label: "Kirish sahifasi yozuvi", placeholder: "Xodimlar portali" },
 ];
@@ -266,7 +266,7 @@ export function SystemSettingsPanel() {
                       className="text-[30px] leading-none"
                       style={{ fontFamily: "var(--font-cormorant), Georgia, serif", color: "var(--text-2)" }}
                     >
-                      {form.monogram || "H"}
+                      {form.monogram || form.hotel_name.trim().charAt(0).toUpperCase() || "H"}
                     </span>
                   )}
                 </div>

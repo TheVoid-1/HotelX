@@ -210,7 +210,7 @@ export function Sidebar({
               color: "var(--text-0)",
             }}
           >
-            <BrandMark size={22} fontSize={16} className="font-semibold" />
+            <BrandMark size={28} fontSize={16} className="font-semibold rounded-[6px]" />
           </div>
           {!mini && (
           <div className="min-w-0">

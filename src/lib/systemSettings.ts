@@ -63,7 +63,10 @@ export const TEXT_LIMITS: Record<string, number> = {
 export function withBrandDefaults(row: Partial<BrandSettings> | null | undefined): BrandSettings {
   return {
     hotel_name: row?.hotel_name?.trim() || DEFAULT_BRAND.hotel_name,
-    monogram: row?.monogram?.trim() || DEFAULT_BRAND.monogram,
+    monogram:
+      row?.monogram?.trim() ||
+      row?.hotel_name?.trim().charAt(0).toUpperCase() ||
+      DEFAULT_BRAND.monogram,
     tagline: row?.tagline?.trim() || DEFAULT_BRAND.tagline,
     login_caption: row?.login_caption?.trim() || DEFAULT_BRAND.login_caption,
     logo_url: row?.logo_url || null,
