@@ -58,6 +58,7 @@ export async function GET(req: NextRequest) {
 
 const TEXT_FIELDS = Object.keys(TEXT_LIMITS);
 const REQUIRED_TEXT = new Set(["hotel_name"]);
+const NOT_NULL_TEXT = new Set(["hotel_name", "monogram", "tagline", "login_caption"]);
 const IMAGE_FIELDS = Object.keys(IMAGE_LIMITS) as (keyof typeof IMAGE_LIMITS)[];
 
 /** PUT: faqat administrator. Faqat yuborilgan maydonlar yangilanadi. */
@@ -100,7 +101,8 @@ export async function PUT(req: NextRequest) {
       update[key] = null;
       continue;
     }
-    update[key] = value || null;
+    // Bu ustunlar bazada NOT NULL: bo'sh qiymat "" sifatida saqlanadi, standart qiymat o'qishda qo'yiladi
+    update[key] = value || (NOT_NULL_TEXT.has(key) ? "" : null);
   }
 
   for (const key of IMAGE_FIELDS) {
