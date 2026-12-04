@@ -181,6 +181,25 @@ export function Topbar({
       .in("id", unreadIds);
   };
 
+  const canDeleteNotif =
+    user.role === "administrator" || user.role === "resepsionist";
+
+  const deleteNotification = async (id: string) => {
+    let removed: NotificationItem[] = [];
+    setNotifications((prev) => {
+      removed = prev;
+      const next = prev.filter((n) => n.id !== id);
+      cachedNotifications = next;
+      cachedNotificationsAt = Date.now();
+      return next;
+    });
+    const { error } = await supabase.from("notifications").delete().eq("id", id);
+    if (error) {
+      cachedNotifications = removed;
+      setNotifications(removed);
+    }
+  };
+
   const handleNotificationClick = async (n: NotificationItem) => {
     if (!n.is_read) {
       setNotifications((prev) => {
@@ -438,12 +457,19 @@ export function Topbar({
                               : `${Math.floor(diffMin / 1440)} kun oldin`;
 
                       return (
-                      <button
+                      <div
                         key={n.id}
-                        type="button"
+                        role="button"
+                        tabIndex={0}
                         onClick={() => void handleNotificationClick(n)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            void handleNotificationClick(n);
+                          }
+                        }}
                         data-read={n.is_read ? "true" : "false"}
-                        className="pms-notif-row w-full text-left p-2.5 rounded-[10px] border text-[11.5px] cursor-pointer flex gap-2.5"
+                        className="pms-notif-row group w-full text-left p-2.5 rounded-[10px] border text-[11.5px] cursor-pointer flex gap-2.5"
                       >
                         <span
                           className="w-[3px] rounded-full shrink-0 self-stretch"
@@ -457,12 +483,29 @@ export function Topbar({
                             >
                               {n.title}
                             </span>
-                            {!n.is_read && (
-                              <span
-                                className="w-[5px] h-[5px] rounded-full shrink-0"
-                                style={{ background: "var(--primary)" }}
-                              />
-                            )}
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              {!n.is_read && (
+                                <span
+                                  className="w-[5px] h-[5px] rounded-full shrink-0"
+                                  style={{ background: "var(--primary)" }}
+                                />
+                              )}
+                              {canDeleteNotif && (
+                                <button
+                                  type="button"
+                                  aria-label="Bildirishnomani o'chirish"
+                                  title="O'chirish"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void deleteNotification(n.id);
+                                  }}
+                                  className="w-5 h-5 rounded-[5px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-[var(--danger-tint)] cursor-pointer"
+                                  style={{ color: "var(--text-3)" }}
+                                >
+                                  <X size={12} />
+                                </button>
+                              )}
+                            </span>
                           </div>
                           <div
                             className="text-[11px] mt-0.5 line-clamp-2"
@@ -477,7 +520,7 @@ export function Topbar({
                             {timeAgo}
                           </div>
                         </div>
-                      </button>
+                      </div>
                       );
                     })
                   )}

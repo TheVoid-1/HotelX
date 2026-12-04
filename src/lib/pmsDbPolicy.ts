@@ -30,7 +30,7 @@ export const PMS_TABLE_POLICY: Record<string, TablePolicy> = {
   damage_catalog: { read: [A, R, XX], insert: [A], update: [A] },
   debt_permissions: { read: [A, R], insert: [A, R], update: [A, R] },
   guests: { read: [A, R], insert: [A, R], update: [A, R] },
-  notifications: { read: ALL, insert: [A, R, XX], update: ALL },
+  notifications: { read: ALL, insert: [A, R, XX], update: ALL, delete: [A, R] },
   payment_allocations: { read: [A, R], insert: [A, R], delete: [A, R] },
   payments: { read: [A, R], insert: [A, R] },
   refund_requests: { read: [A, R], insert: [A, R], update: [A, R] },

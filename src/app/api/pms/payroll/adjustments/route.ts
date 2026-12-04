@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       title: body.type === "bonus" ? `Bonus belgilandi: ${target.full_name}` : `Jarima belgilandi: ${target.full_name}`,
       message: `${amount} so'm — ${reason}`,
       category: "maosh",
-      targetRole: "all",
+      targetRole: "administrator",
       actionUrl: "/maoshlar",
     });
   }

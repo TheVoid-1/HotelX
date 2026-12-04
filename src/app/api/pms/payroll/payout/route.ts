@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       title: `${label} to'landi: ${row.staff.full_name}`,
       message: `${body.month} davri uchun ${amount} so'm (${body.method === "karta" ? "Karta" : "Naqd"}).`,
       category: "maosh",
-      targetRole: "all",
+      targetRole: "administrator",
       actionUrl: "/maoshlar",
     }),
     writeServerAudit(guard.staff, "Maosh", `${row.staff.full_name}: ${label.toLowerCase()} to'landi`, `${amount} so'm · ${body.method} · ${body.month}`),

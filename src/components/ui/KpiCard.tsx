@@ -136,6 +136,15 @@ function MiniAreaSparkline({
   );
 }
 
+/** Uzun summalar kartadan chiqib ketmasligi uchun shrift o'lchamini kichraytiradi. */
+function valueSizeClass(text: string): string {
+  const len = text.length;
+  if (len > 22) return "text-[16px]";
+  if (len > 18) return "text-[18px]";
+  if (len > 15) return "text-[20px]";
+  return "text-[22px]";
+}
+
 export function KpiCard({
   label,
   value,
@@ -185,11 +194,12 @@ export function KpiCard({
         )}
       </div>
 
-      <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-end justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex-1">
           <div
             key={animKey}
-            className="pms-count-up text-[22px] font-bold leading-tight tracking-[-0.025em] tabular-nums whitespace-nowrap truncate"
+            title={String(displayValue)}
+            className={`pms-count-up ${valueSizeClass(String(displayValue))} font-bold leading-tight tracking-[-0.025em] tabular-nums whitespace-nowrap truncate`}
             style={{ color: "var(--text-0)" }}
           >
             {displayValue}
