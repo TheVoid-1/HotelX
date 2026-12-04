@@ -848,6 +848,9 @@ export function TaqvimView() {
                                 left: `calc(${leftPct}% + 3px)`,
                                 width: `calc(${widthPct}% - 6px)`,
                                 top: `${topPx}px`,
+                                // Lenta ranglari shaffof: ostidagi "bugun" ustuni ko'rinmasligi uchun qattiq fon
+                                background: "var(--bg-surface)",
+                                borderRadius: 5,
                               }}
                             >
                             <button
