@@ -33,13 +33,6 @@ export default function NotFoundPage() {
             <Home className="h-4 w-4 text-[#C5A880]" />
             Bosh sahifa / Главная
           </Link>
-          <Link
-            href="/xonalar-royxati"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D4C7B4] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#0D1B2A] hover:border-[#C5A880]"
-          >
-            <ArrowLeft className="h-4 w-4 text-[#7A5E35]" />
-            Xonalar / Номера
-          </Link>
         </div>
       </div>
     </div>

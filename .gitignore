@@ -39,3 +39,5 @@ next-env.d.ts
 .dev.vars
 .wrangler-build.log
 .wrangler-dev.log
+.site-install.log
+.site-build.log
